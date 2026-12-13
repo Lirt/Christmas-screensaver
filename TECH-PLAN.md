@@ -340,6 +340,13 @@ All in style A. "Prototyped" means a file in `design/prototypes/` shows it.
   - He walks to the clicked point. Tiles he touches shake, and their items fly off with random CSS transforms.
   - Turning him off makes him walk out, and every item flies back.
   - Nothing is sent to the server.
+  - Built in `web/src/surprise/` (`<ChristmasSurprise active containerRef tileSelector onExited/>`, mounted by `WallSurpriseSlot`;
+    dev page `/dev/surprise`). Decisions: the overlay is `position: fixed`, tracked to the container rect every frame; Čert
+    walks at ~330 px/s with eased ends; hit test = his body box vs each tile rect (once per tile per visit); items fly with
+    the Web Animations API (transform + opacity, so React-owned inline styles are never touched and "restore" = cancel); at most
+    60 flying items per tile and 720 per wall; while smashed a tile is un-clipped (`.cert-smashed`) so items fly over
+    the neighbours, with the base art clipped to the tile; re-mounted tiles are re-smashed by a 500 ms sweep;
+    `prefers-reduced-motion`: he fades instead of walking and items fade.
 
 ---
 

@@ -5,6 +5,7 @@ import { PhoneVoteLayer } from './vote/PhoneVoteLayer';
 import { WallScreen } from './wall/WallScreen';
 import { DevStage } from './stage/DevStage';
 import { DevSandbox } from './sandbox/DevSandbox';
+import { DevSurprise } from './surprise/DevSurprise';
 
 /**
  * No router library: switch on location.pathname.
@@ -16,6 +17,7 @@ export function App() {
   if (path === '/wall') return <WallScreen />;
   if (path === '/dev/stage') return <DevStage />;
   if (path === '/dev/sandbox') return <DevSandbox />;
+  if (path === '/dev/surprise') return <DevSurprise />;
   return <PhoneApp />;
 }
 
