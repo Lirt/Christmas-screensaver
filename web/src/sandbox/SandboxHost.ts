@@ -8,8 +8,8 @@ export interface AttachOptions {
   /** Frame cap: e.g. SANDBOX.gridFps (10) in the wall grid, 60 in focus/editor. */
   fps: number;
   /**
-   * Max canvas pixels per stage px (default 1). The canvas is also limited to 960x540 px. Fixed at attach time.
-   * A good value is the stage scale times devicePixelRatio.
+   * Max canvas pixels per stage px (default 1). The canvas is also limited to 960x540 px. Can be changed later with
+   * `setPixelRatioCap`. A good value is the stage scale times devicePixelRatio.
    */
   pixelRatioCap?: number;
 }
@@ -35,6 +35,8 @@ interface Rec {
   sig: string;
   fps: number;
   cap: number;
+  pixelW: number;
+  pixelH: number;
   status: string | null;
 }
 
@@ -109,7 +111,8 @@ export class SandboxHost {
     if (!SandboxHost.supported) return;
     if (this.recs.has(item.id)) this.detach(item.id);
     const cap = opts.pixelRatioCap ?? 1;
-    const rec: Rec = { item, sig: signature(item), fps: opts.fps, cap, status: null };
+    const { pixelW, pixelH } = canvasPixels(item.w, item.h, cap);
+    const rec: Rec = { item, sig: signature(item), fps: opts.fps, cap, pixelW, pixelH, status: null };
     this.recs.set(item.id, rec);
     if (this.hung.get(item.id) === rec.sig) {
       // The same code already hung a worker: do not run it again until it is edited.
@@ -118,7 +121,6 @@ export class SandboxHost {
     }
     this.hung.delete(item.id);
     const worker = this.ensureWorker();
-    const { pixelW, pixelH } = canvasPixels(item.w, item.h, cap);
     canvas.width = pixelW;
     canvas.height = pixelH;
     const offscreen = canvas.transferControlToOffscreen();
@@ -145,7 +147,21 @@ export class SandboxHost {
       return;
     }
     const { pixelW, pixelH } = canvasPixels(item.w, item.h, rec.cap);
+    rec.pixelW = pixelW;
+    rec.pixelH = pixelH;
     this.send(this.worker, { type: 'update', id: item.id, data: item.data, w: item.w, h: item.h, pixelW, pixelH, fps: rec.fps });
+  }
+
+  /** Changes the canvas resolution (e.g. the stage was scaled). Keeps the running state. Cheap when nothing changes. */
+  setPixelRatioCap(id: string, cap: number): void {
+    const rec = this.recs.get(id);
+    if (!rec || rec.cap === cap) return;
+    rec.cap = cap;
+    const { pixelW, pixelH } = canvasPixels(rec.item.w, rec.item.h, cap);
+    if (pixelW === rec.pixelW && pixelH === rec.pixelH) return;
+    rec.pixelW = pixelW;
+    rec.pixelH = pixelH;
+    if (this.worker && !this.hung.has(id)) this.send(this.worker, { type: 'resize', id, pixelW, pixelH });
   }
 
   detach(id: string): void {

@@ -9,6 +9,7 @@
  *   update {id, data, w, h, pixelW?, pixelH?, fps}     recompile, clears error/paused state
  *   remove {id}
  *   fps    {id, fps}
+ *   resize {id, pixelW, pixelH}                          backing store size only, state is kept
  *   pause / resume                                       all items (tab hidden)
  * Worker -> host messages:
  *   ready {}                                             script is up
@@ -619,6 +620,10 @@
       case 'fps':
         it = items.get(msg.id);
         if (it) it.fps = msg.fps;
+        break;
+      case 'resize':
+        it = items.get(msg.id);
+        if (it) sizeCanvas(it, msg.pixelW, msg.pixelH);
         break;
       case 'pause':
         if (!paused) {

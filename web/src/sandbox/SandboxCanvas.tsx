@@ -7,7 +7,7 @@ export interface SandboxCanvasProps {
   fps: number;
   host: SandboxHost;
   onStatus?: (status: string) => void;
-  /** Max canvas pixels per stage px (default 1), see AttachOptions. Read when the canvas is created. */
+  /** Max canvas pixels per stage px (default 1), see AttachOptions. Can change at any time. */
   pixelRatioCap?: number;
 }
 
@@ -53,6 +53,10 @@ export function SandboxCanvas({ item, fps, host, onStatus, pixelRatioCap }: Sand
   useEffect(() => {
     if (supported) host.setFps(id, fps);
   }, [host, id, fps, supported]);
+
+  useEffect(() => {
+    if (supported && pixelRatioCap) host.setPixelRatioCap(id, pixelRatioCap);
+  }, [host, id, pixelRatioCap, supported]);
 
   if (!supported) {
     return (

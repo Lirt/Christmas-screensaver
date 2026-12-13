@@ -3,3 +3,4 @@ export { SandboxHost, canvasPixels, type AttachOptions, type SandboxHostOptions,
 export { SandboxCanvas, type SandboxCanvasProps } from './SandboxCanvas';
 export { useSandbox } from './useSandbox';
 export { STATUS_ENDLESS_LOOP } from './protocol';
+export { SandboxProvider, useSandboxHost, type SandboxProviderProps } from './SandboxProvider';

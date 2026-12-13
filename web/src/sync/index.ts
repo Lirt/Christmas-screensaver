@@ -1,2 +1,23 @@
-// Placeholder: see TECH-PLAN §12 (sync).
-export {};
+// Sync client (TECH-PLAN §5, step 6).
+export {
+  useSceneStore,
+  openScene,
+  closeScene,
+  applyLocal,
+  putItem,
+  patchItem,
+  deleteItem,
+  saveNow,
+  setDragPreview,
+  resolveLocalSvgSrc,
+  getOutbox,
+  SVG_MARKUP_FIELD,
+  type SyncStatus,
+  type SceneSyncState,
+  type LocalOp,
+} from './store';
+export { useScene, useItems, useSyncStatus, useSvgResolver } from './hooks';
+export { useWallFeed, type WallFeed } from './useWallFeed';
+export { StatusPill, statusText, type StatusPillProps } from './StatusPill';
+export { api, request, ApiError, getClientId } from './api';
+export { applyOps, keepIdentity, sortItems, type ItemMap } from './merge';

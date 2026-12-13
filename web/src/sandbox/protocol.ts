@@ -18,6 +18,7 @@ export type HostToWorker =
   | { type: 'update'; id: string; data: unknown; w: number; h: number; pixelW: number; pixelH: number; fps: number }
   | { type: 'remove'; id: string }
   | { type: 'fps'; id: string; fps: number }
+  | { type: 'resize'; id: string; pixelW: number; pixelH: number }
   | { type: 'pause' }
   | { type: 'resume' };
 

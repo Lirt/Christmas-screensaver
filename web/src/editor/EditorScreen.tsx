@@ -1,7 +1,9 @@
+import type { PhoneSession } from '../session';
 import { Card, Chip, Icon, ToyButton } from '../ui';
 
 // Placeholder: TECH-PLAN §12 steps 8-9 (prototypes: PhonePortrait / PhoneLandscape).
-export function EditorScreen() {
+export function EditorScreen({ session }: { session: PhoneSession }) {
+  void session;
   return (
     <main className="bg-phone" style={{ minHeight: '100dvh', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', placeItems: 'center', padding: 20 }}>
       <Card style={{ width: 'min(100%, 380px)', display: 'grid', gap: 14 }}>
