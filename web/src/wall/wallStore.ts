@@ -1,0 +1,69 @@
+// Wall UI state (zustand). The wall never reads or writes this from outside web/src/wall/ except through the
+// documented hook points (see index.ts): `surprise` for the Christmas surprise agent.
+import { create } from 'zustand';
+import { ApiError, api } from '../sync';
+
+export interface WallState {
+  /** Scene shown in the focus view, or null for the grid. */
+  focusId: string | null;
+  /** Side menu unfolded. */
+  menuOpen: boolean;
+  /** Auto-tour running. */
+  touring: boolean;
+  /**
+   * HOOK POINT (Christmas surprise, step 16): the title bar button toggles this; `<WallSurpriseSlot/>` should
+   * render the monster while it is true and walk him out / fly the items back when it turns false.
+   */
+  surprise: boolean;
+  /** Optimistic hide state until the 3 s poll confirms it. */
+  hideOverride: Record<string, boolean>;
+  /** When this admin last toggled a scene (so the hide itself does not make the tile glow "Updated"). */
+  hideToggledAt: Record<string, number>;
+  /** An admin call returned 401: the screen goes back to the PIN. */
+  authLost: boolean;
+
+  focus: (id: string | null) => void;
+  toggleMenu: () => void;
+  startTour: () => void;
+  stopTour: () => void;
+  toggleSurprise: () => void;
+  setSurprise: (on: boolean) => void;
+  setHidden: (id: string, hidden: boolean) => Promise<void>;
+  clearOverride: (id: string) => void;
+}
+
+export const useWallStore = create<WallState>((set, get) => ({
+  focusId: null,
+  menuOpen: true,
+  touring: false,
+  surprise: false,
+  hideOverride: {},
+  hideToggledAt: {},
+  authLost: false,
+
+  focus: (id) => set({ focusId: id, touring: false }),
+  toggleMenu: () => set((s) => ({ menuOpen: !s.menuOpen })),
+  startTour: () => set({ touring: true, focusId: null }),
+  stopTour: () => set({ touring: false }),
+  toggleSurprise: () => set((s) => ({ surprise: !s.surprise })),
+  setSurprise: (on) => set({ surprise: on }),
+  clearOverride: (id) =>
+    set((s) => {
+      if (!(id in s.hideOverride)) return s;
+      const { [id]: _drop, ...rest } = s.hideOverride;
+      return { hideOverride: rest };
+    }),
+  async setHidden(id, hidden) {
+    set((s) => ({
+      hideOverride: { ...s.hideOverride, [id]: hidden },
+      hideToggledAt: { ...s.hideToggledAt, [id]: Date.now() },
+      focusId: hidden && s.focusId === id ? null : s.focusId,
+    }));
+    try {
+      await api.admin.hide(id, hidden);
+    } catch (e) {
+      get().clearOverride(id);
+      if (e instanceof ApiError && e.status === 401) set({ authLost: true });
+    }
+  },
+}));
