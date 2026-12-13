@@ -191,7 +191,15 @@ export interface WallPollResponse {
 
 export interface Ballot { first: string; second?: string; third?: string }
 
-export interface VoteCandidate { sceneId: string; nickname: string }
+export interface VoteCandidate {
+  sceneId: string;
+  nickname: string;
+  baseId: string;
+  /** Scene rev: the client refetches items (`?items=1`) when it changes. */
+  rev: number;
+  /** Only with `GET /api/vote?items=1`, so the 3 s poll stays tiny. */
+  items?: Item[];
+}
 
 export interface VoteInfo {
   state: VoteState;
@@ -200,6 +208,8 @@ export interface VoteInfo {
   /** This scene's ballot (by X-Scene-Key), if any. */
   ownBallot: Ballot | null;
   ballotCount: number;
+  /** Number of scenes (teams) that exist, hidden ones included: "23 of 31 ballots in". */
+  sceneCount: number;
 }
 
 export interface ResultRow {
