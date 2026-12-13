@@ -1,0 +1,430 @@
+[
+  {
+    "id": "tree",
+    "name": "Christmas tree",
+    "tags": [
+      "tree",
+      "christmas",
+      "pine",
+      "fir",
+      "decoration",
+      "plant"
+    ],
+    "category": "Popular",
+    "defaultWidth": 260
+  },
+  {
+    "id": "star",
+    "name": "Star",
+    "tags": [
+      "star",
+      "topper",
+      "gold",
+      "shine",
+      "night"
+    ],
+    "category": "Popular",
+    "defaultWidth": 120
+  },
+  {
+    "id": "gift",
+    "name": "Gift",
+    "tags": [
+      "gift",
+      "present",
+      "box",
+      "ribbon",
+      "surprise"
+    ],
+    "category": "Popular",
+    "defaultWidth": 140
+  },
+  {
+    "id": "snowman",
+    "name": "Snowman",
+    "tags": [
+      "snowman",
+      "snow",
+      "winter",
+      "friend",
+      "frosty",
+      "hat"
+    ],
+    "category": "Popular",
+    "defaultWidth": 200
+  },
+  {
+    "id": "reindeer",
+    "name": "Reindeer",
+    "tags": [
+      "reindeer",
+      "rudolph",
+      "animal",
+      "antlers",
+      "sleigh",
+      "red nose"
+    ],
+    "category": "Popular",
+    "defaultWidth": 240
+  },
+  {
+    "id": "sleigh",
+    "name": "Sleigh",
+    "tags": [
+      "sleigh",
+      "santa",
+      "ride",
+      "gifts",
+      "transport",
+      "flying"
+    ],
+    "category": "Popular",
+    "defaultWidth": 320
+  },
+  {
+    "id": "gingerbread",
+    "name": "Gingerbread",
+    "tags": [
+      "gingerbread",
+      "cookie",
+      "man",
+      "sweet",
+      "biscuit",
+      "food"
+    ],
+    "category": "Popular",
+    "defaultWidth": 130
+  },
+  {
+    "id": "laptop-santa-hat",
+    "name": "Laptop with Santa hat",
+    "tags": [
+      "laptop",
+      "computer",
+      "santa hat",
+      "code",
+      "it",
+      "developer",
+      "tech"
+    ],
+    "category": "Popular",
+    "defaultWidth": 210
+  },
+  {
+    "id": "bell",
+    "name": "Bell",
+    "tags": [
+      "bell",
+      "jingle",
+      "gold",
+      "ring",
+      "holly"
+    ],
+    "category": "Decor",
+    "defaultWidth": 100
+  },
+  {
+    "id": "bauble",
+    "name": "Bauble",
+    "tags": [
+      "bauble",
+      "ornament",
+      "ball",
+      "round",
+      "hang"
+    ],
+    "category": "Decor",
+    "defaultWidth": 90
+  },
+  {
+    "id": "candy-cane",
+    "name": "Candy cane",
+    "tags": [
+      "candy",
+      "cane",
+      "sweet",
+      "stripes",
+      "sugar"
+    ],
+    "category": "Decor",
+    "defaultWidth": 90
+  },
+  {
+    "id": "stocking",
+    "name": "Stocking",
+    "tags": [
+      "stocking",
+      "sock",
+      "fireplace",
+      "gift",
+      "hang"
+    ],
+    "category": "Decor",
+    "defaultWidth": 120
+  },
+  {
+    "id": "wreath",
+    "name": "Wreath",
+    "tags": [
+      "wreath",
+      "door",
+      "holly",
+      "ring",
+      "bow",
+      "green"
+    ],
+    "category": "Decor",
+    "defaultWidth": 170
+  },
+  {
+    "id": "mug",
+    "name": "Cocoa mug",
+    "tags": [
+      "mug",
+      "cocoa",
+      "hot chocolate",
+      "drink",
+      "cup",
+      "cosy"
+    ],
+    "category": "Decor",
+    "defaultWidth": 120
+  },
+  {
+    "id": "lamp-post",
+    "name": "Lamp post",
+    "tags": [
+      "lamp",
+      "street",
+      "light",
+      "lantern",
+      "glow",
+      "night"
+    ],
+    "category": "Decor",
+    "defaultWidth": 110
+  },
+  {
+    "id": "sign",
+    "name": "Signpost",
+    "tags": [
+      "sign",
+      "signpost",
+      "arrow",
+      "direction",
+      "north pole",
+      "wood"
+    ],
+    "category": "Decor",
+    "defaultWidth": 160
+  },
+  {
+    "id": "house",
+    "name": "Cottage",
+    "tags": [
+      "house",
+      "cottage",
+      "home",
+      "village",
+      "cosy",
+      "building"
+    ],
+    "category": "Decor",
+    "defaultWidth": 420
+  },
+  {
+    "id": "cookie",
+    "name": "Cookie",
+    "tags": [
+      "cookie",
+      "biscuit",
+      "sweet",
+      "snack",
+      "food",
+      "chocolate"
+    ],
+    "category": "Decor",
+    "defaultWidth": 100
+  },
+  {
+    "id": "present-pile",
+    "name": "Present pile",
+    "tags": [
+      "presents",
+      "gifts",
+      "pile",
+      "boxes",
+      "stack"
+    ],
+    "category": "Decor",
+    "defaultWidth": 220
+  },
+  {
+    "id": "candle",
+    "name": "Candle",
+    "tags": [
+      "candle",
+      "flame",
+      "light",
+      "cosy",
+      "advent",
+      "holly"
+    ],
+    "category": "Decor",
+    "defaultWidth": 80
+  },
+  {
+    "id": "train",
+    "name": "Toy train",
+    "tags": [
+      "train",
+      "toy",
+      "locomotive",
+      "steam",
+      "railway",
+      "transport"
+    ],
+    "category": "Decor",
+    "defaultWidth": 320
+  },
+  {
+    "id": "elf-hat",
+    "name": "Elf hat",
+    "tags": [
+      "elf",
+      "hat",
+      "cap",
+      "helper",
+      "green",
+      "bell"
+    ],
+    "category": "Decor",
+    "defaultWidth": 140
+  },
+  {
+    "id": "snowflake",
+    "name": "Snowflake",
+    "tags": [
+      "snowflake",
+      "snow",
+      "winter",
+      "flake",
+      "cold",
+      "ice"
+    ],
+    "category": "Weather",
+    "defaultWidth": 90
+  },
+  {
+    "id": "moon",
+    "name": "Crescent moon",
+    "tags": [
+      "moon",
+      "night",
+      "crescent",
+      "sky",
+      "sleep",
+      "luna"
+    ],
+    "category": "Weather",
+    "defaultWidth": 130
+  },
+  {
+    "id": "snow-pile",
+    "name": "Snow pile",
+    "tags": [
+      "snow",
+      "pile",
+      "drift",
+      "mound",
+      "ground",
+      "winter"
+    ],
+    "category": "Weather",
+    "defaultWidth": 260
+  },
+  {
+    "id": "cloud",
+    "name": "Cloud",
+    "tags": [
+      "cloud",
+      "sky",
+      "weather",
+      "fluffy",
+      "snow cloud"
+    ],
+    "category": "Weather",
+    "defaultWidth": 280
+  },
+  {
+    "id": "penguin",
+    "name": "Penguin",
+    "tags": [
+      "penguin",
+      "animal",
+      "bird",
+      "cute",
+      "scarf",
+      "arctic"
+    ],
+    "category": "Characters",
+    "defaultWidth": 140
+  },
+  {
+    "id": "fox",
+    "name": "Fox",
+    "tags": [
+      "fox",
+      "animal",
+      "forest",
+      "cute",
+      "orange",
+      "scarf"
+    ],
+    "category": "Characters",
+    "defaultWidth": 150
+  },
+  {
+    "id": "owl",
+    "name": "Owl",
+    "tags": [
+      "owl",
+      "bird",
+      "night",
+      "wise",
+      "forest",
+      "animal"
+    ],
+    "category": "Characters",
+    "defaultWidth": 130
+  },
+  {
+    "id": "angel",
+    "name": "Angel",
+    "tags": [
+      "angel",
+      "halo",
+      "wings",
+      "heaven",
+      "christmas",
+      "tree topper"
+    ],
+    "category": "Characters",
+    "defaultWidth": 150
+  },
+  {
+    "id": "robot-elf",
+    "name": "Robot elf",
+    "tags": [
+      "robot",
+      "elf",
+      "helper",
+      "toy",
+      "android",
+      "ai",
+      "tech"
+    ],
+    "category": "Characters",
+    "defaultWidth": 130
+  }
+]
