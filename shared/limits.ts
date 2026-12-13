@@ -17,6 +17,8 @@ export const MAX_OPS_PER_REQUEST = 100;
 export const OPS_PER_SECOND = 30;
 
 export const MAX_POINTS_PER_STROKE = 2000;
+/** Strokes in one magic-pen sketch (more strokes start a new sketch). */
+export const MAX_STROKES_PER_SKETCH = 40;
 export const MAX_ID_CHARS = 64;
 export const MAX_NAME_CHARS = 60;
 export const MAX_STATUS_CHARS = 200;

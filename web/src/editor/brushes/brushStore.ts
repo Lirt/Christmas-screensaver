@@ -1,0 +1,141 @@
+// Brush settings (kept while the tab is closed) and the stroke being drawn (read by the overlay only).
+import { create } from 'zustand';
+import type { BrushName, Point } from '@shared';
+import { GARLAND_MIXED } from '../../stage/Drawn';
+
+export type BrushId = BrushName | 'lights' | 'pen';
+
+export interface Swatch {
+  name: string;
+  /** Stored as the brush `color` (lights: ignored, `colors` is used). */
+  color: string;
+  /** Shown in the swatch; defaults to `color`. */
+  css?: string;
+  /** Light string only: the bulb colours. */
+  bulbs?: string[];
+}
+
+export interface BrushDef {
+  id: BrushId;
+  label: string;
+  /** Size slider range in stage px (none for lights and the pen). */
+  size?: { min: number; max: number; def: number };
+  swatches: Swatch[];
+  /** Room around the stroke for the stroke width, bulbs, blades, glow (px as a function of the size). */
+  pad: (size: number) => number;
+}
+
+const bulbCss = (cs: string[]) =>
+  cs.length === 1 ? cs[0] : `conic-gradient(${cs.map((c, i) => `${c} ${(i / cs.length) * 100}% ${((i + 1) / cs.length) * 100}%`).join(', ')})`;
+const bulbSwatch = (name: string, bulbs: string[]): Swatch => ({ name, color: bulbs[0], bulbs, css: bulbCss(bulbs) });
+
+export const BRUSHES: BrushDef[] = [
+  {
+    id: 'snow',
+    label: 'Snow',
+    size: { min: 20, max: 100, def: 48 },
+    swatches: [
+      { name: 'White', color: '#FFFFFF' },
+      { name: 'Ice blue', color: '#DDF1FF' },
+      { name: 'Pink frost', color: '#FFE3EE' },
+      { name: 'Warm snow', color: '#FFF3C9' },
+    ],
+    pad: (s) => s * 1.5,
+  },
+  {
+    id: 'grass',
+    label: 'Grass',
+    size: { min: 16, max: 70, def: 34 },
+    swatches: [
+      { name: 'Green', color: '#22A45D' },
+      { name: 'Dark green', color: '#187A43' },
+      { name: 'Fresh green', color: '#5AE08F' },
+      { name: 'Lime', color: '#9BCB3A' },
+    ],
+    pad: (s) => s * 1.7,
+  },
+  {
+    id: 'lights',
+    label: 'Light string',
+    swatches: [
+      bulbSwatch('Classic bulbs', ['#FF5A5A', '#FFE27A', '#5AE08F', '#6CB8F5']),
+      bulbSwatch('Warm white', ['#FFE27A', '#FFC531', '#FFB24A']),
+      bulbSwatch('Ice', ['#6CB8F5', '#FFFFFF', '#B8DDFB']),
+      bulbSwatch('Red and green', ['#FF5A5A', '#5AE08F']),
+      bulbSwatch('Candy', ['#FF5AC8', '#FFE27A', '#B58CFF']),
+    ],
+    pad: () => 32,
+  },
+  {
+    id: 'neon',
+    label: 'Neon',
+    size: { min: 8, max: 40, def: 16 },
+    swatches: [
+      { name: 'Pink', color: '#FF5AC8' },
+      { name: 'Yellow', color: '#FFE27A' },
+      { name: 'Green', color: '#5AE08F' },
+      { name: 'Blue', color: '#6CB8F5' },
+      { name: 'Red', color: '#FF5A5A' },
+      { name: 'Purple', color: '#B58CFF' },
+    ],
+    pad: (s) => s * 2.3,
+  },
+  {
+    id: 'garland',
+    label: 'Garland',
+    size: { min: 14, max: 54, def: 28 },
+    swatches: [
+      { name: 'Mixed baubles', color: GARLAND_MIXED, css: bulbCss(['#D7322A', '#FFC531', '#FFFFFF', '#6CB8F5']) },
+      { name: 'Red baubles', color: '#D7322A' },
+      { name: 'Gold baubles', color: '#FFC531' },
+      { name: 'Blue baubles', color: '#6CB8F5' },
+      { name: 'White baubles', color: '#FFFFFF' },
+    ],
+    pad: (s) => s * 1.3,
+  },
+  { id: 'pen', label: 'Magic pen', swatches: [], pad: () => 30 },
+];
+
+export const brushDef = (id: BrushId): BrushDef => BRUSHES.find((b) => b.id === id) ?? BRUSHES[0];
+
+interface PrefsState {
+  brush: BrushId;
+  /** Chosen swatch index per brush. */
+  swatch: Partial<Record<BrushId, number>>;
+  size: Partial<Record<BrushId, number>>;
+  /** The magic-pen sketch the "What is it?" field is about. */
+  hintFor: string | null;
+  setBrush: (b: BrushId) => void;
+  setSwatch: (b: BrushId, i: number) => void;
+  setSize: (b: BrushId, s: number) => void;
+  setHintFor: (id: string | null) => void;
+}
+
+export const useBrushPrefs = create<PrefsState>()((set) => ({
+  brush: 'snow',
+  swatch: {},
+  size: {},
+  hintFor: null,
+  setBrush: (brush) => set({ brush }),
+  setSwatch: (b, i) => set((s) => ({ swatch: { ...s.swatch, [b]: i } })),
+  setSize: (b, size) => set((s) => ({ size: { ...s.size, [b]: size } })),
+  setHintFor: (hintFor) => set({ hintFor }),
+}));
+
+/** Current settings of a brush resolved to values. */
+export function resolvePrefs(id: BrushId) {
+  const p = useBrushPrefs.getState();
+  const def = brushDef(id);
+  const sw = def.swatches[p.swatch[id] ?? 0] ?? def.swatches[0];
+  const size = def.size ? Math.min(def.size.max, Math.max(def.size.min, p.size[id] ?? def.size.def)) : 0;
+  return { def, swatch: sw, size };
+}
+
+// ---------- the stroke being drawn ----------
+
+export interface LiveStrokeState {
+  brush: BrushId;
+  points: Point[];
+}
+
+export const useLiveStroke = create<{ stroke: LiveStrokeState | null }>()(() => ({ stroke: null }));

@@ -5,6 +5,7 @@ import {
   MAX_EFFECTS,
   MAX_ID_CHARS,
   MAX_ITEM_SIZE,
+  MAX_STROKES_PER_SKETCH,
   MAX_NAME_CHARS,
   MAX_OPS_PER_REQUEST,
   MAX_SVG_BYTES,
@@ -52,7 +53,12 @@ export const LightsDataSchema = z.object({
   twinkle: z.boolean(),
   box,
 });
-export const SketchDataSchema = z.object({ points, hint: z.string().max(300).optional(), box });
+export const SketchDataSchema = z.object({
+  points,
+  strokes: z.array(points).max(MAX_STROKES_PER_SKETCH).optional(),
+  hint: z.string().max(300).optional(),
+  box,
+});
 export const CodeDataSchema = z.object({
   name,
   code: z.string().refine((s) => new TextEncoder().encode(s).length <= MAX_CODE_BYTES, {

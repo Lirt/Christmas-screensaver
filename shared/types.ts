@@ -60,7 +60,11 @@ export interface SvgData { name: string; svgRev: number; svg?: string }
  */
 export interface BrushData { brush: BrushName; color: string; size: number; points: Point[]; box?: [number, number] }
 export interface LightsData { points: Point[]; colors: string[]; twinkle: boolean; box?: [number, number] }
-export interface SketchData { points: Point[]; hint?: string; box?: [number, number] }
+/**
+ * Magic-pen sketch. `strokes` holds every stroke (multi-stroke sketches); `points` is the first stroke (or empty), kept
+ * for older clients and agents. Renderers use `strokes` when present, else `points`.
+ */
+export interface SketchData { points: Point[]; strokes?: Point[][]; hint?: string; box?: [number, number] }
 export interface CodeData { name: string; code: string }
 export interface TixyData {
   name: string;
