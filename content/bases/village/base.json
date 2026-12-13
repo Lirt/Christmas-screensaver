@@ -1,0 +1,159 @@
+{
+  "id": "village",
+  "name": "Snowy village",
+  "description": "Two cosy houses (left red with a green roof, right yellow with a red roof) stand on snowy ground under an evening sky with a big moon at the top right. Flat snowy roof ridges (roof_left y=430, roof_right y=430), a chimney on the right house (x=1580, y=342), two front doors and glowing windows are good places for lights, Santa, wreaths and gifts. The sky (y 0-560) and the snowy ground in front of the houses (y 900-1000) are mostly free, as is the gap between the houses (x 740-1070). Distant hills and small pines sit around y 600-720.",
+  "palette": [
+    "#3A86E8",
+    "#6CB8F5",
+    "#FFE27A",
+    "#FFFFFF",
+    "#E6F6FF",
+    "#D7322A",
+    "#FFC531",
+    "#8A5A2B",
+    "#187A43",
+    "#22A45D"
+  ],
+  "anchors": [
+    {
+      "name": "sky",
+      "kind": "area",
+      "x": 960,
+      "y": 220,
+      "w": 1800,
+      "h": 360,
+      "layer": "sky",
+      "note": "open evening sky, good for stars, a sleigh or Santa"
+    },
+    {
+      "name": "moon",
+      "kind": "area",
+      "x": 1590,
+      "y": 210,
+      "w": 240,
+      "h": 240,
+      "layer": "sky",
+      "note": "the big yellow moon; put things around or in front of it"
+    },
+    {
+      "name": "hills",
+      "kind": "area",
+      "x": 960,
+      "y": 680,
+      "w": 1800,
+      "h": 150,
+      "layer": "back",
+      "note": "distant snowy hills with small pines"
+    },
+    {
+      "name": "roof_left",
+      "kind": "surface",
+      "x": 420,
+      "y": 430,
+      "w": 180,
+      "h": 230,
+      "layer": "middle",
+      "note": "flat snowy ridge of the left (red) house"
+    },
+    {
+      "name": "roof_right",
+      "kind": "surface",
+      "x": 1400,
+      "y": 430,
+      "w": 180,
+      "h": 230,
+      "layer": "middle",
+      "note": "flat snowy ridge of the right (yellow) house"
+    },
+    {
+      "name": "chimney",
+      "kind": "surface",
+      "x": 1580,
+      "y": 342,
+      "w": 70,
+      "h": 160,
+      "layer": "middle",
+      "note": "top of the chimney on the right house, perfect for Santa legs or smoke"
+    },
+    {
+      "name": "door_left",
+      "kind": "area",
+      "x": 420,
+      "y": 775,
+      "w": 100,
+      "h": 150,
+      "layer": "middle",
+      "note": "the wooden front door of the left house (wreath spot)"
+    },
+    {
+      "name": "door_right",
+      "kind": "area",
+      "x": 1520,
+      "y": 775,
+      "w": 100,
+      "h": 150,
+      "layer": "middle",
+      "note": "the green front door of the right house"
+    },
+    {
+      "name": "window_left",
+      "kind": "area",
+      "x": 282,
+      "y": 700,
+      "w": 100,
+      "h": 100,
+      "layer": "middle",
+      "note": "a glowing window of the left house"
+    },
+    {
+      "name": "between_houses",
+      "kind": "area",
+      "x": 905,
+      "y": 640,
+      "w": 340,
+      "h": 320,
+      "layer": "middle",
+      "note": "free space between the houses, above the fence"
+    },
+    {
+      "name": "fence",
+      "kind": "surface",
+      "x": 905,
+      "y": 770,
+      "w": 340,
+      "h": 200,
+      "layer": "middle",
+      "note": "top of the little wooden fence between the houses"
+    },
+    {
+      "name": "ground",
+      "kind": "surface",
+      "x": 960,
+      "y": 930,
+      "w": 1700,
+      "h": 300,
+      "layer": "middle",
+      "note": "snowy ground in front of the houses; stand things here"
+    },
+    {
+      "name": "ground_left",
+      "kind": "surface",
+      "x": 330,
+      "y": 930,
+      "w": 520,
+      "h": 300,
+      "layer": "middle",
+      "note": "snowy ground in front of the left house"
+    },
+    {
+      "name": "ground_right",
+      "kind": "surface",
+      "x": 1590,
+      "y": 930,
+      "w": 520,
+      "h": 300,
+      "layer": "middle",
+      "note": "snowy ground in front of the right house"
+    }
+  ]
+}

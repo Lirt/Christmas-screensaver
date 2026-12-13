@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Content preview (dev only)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  body { margin: 0; font: 600 14px/1.3 system-ui, sans-serif; background: #BFE6FB; color: #17325C; padding: 16px; }
+  h1, h2 { margin: 0 0 8px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  button, select, label.chk { border: 0; border-radius: 12px; background: #fff; color: #17325C; padding: 8px 12px; font: inherit; box-shadow: 0 3px 0 #8CC8EA; cursor: pointer; }
+  button.on { background: #FFC531; box-shadow: 0 3px 0 #C98F00; }
+  #wrap { position: relative; width: 100%; max-width: 1400px; aspect-ratio: 16 / 9; background: #000; border-radius: 12px; overflow: hidden; }
+  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  #stage > img, #stage > div.layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; display: block; }
+  #anchors { position: absolute; inset: 0; pointer-events: none; }
+  .a { position: absolute; box-sizing: border-box; }
+  .a.area { border: 4px dashed #ff00aa; background: rgba(255, 0, 170, .03); }
+  .a.surface .line { position: absolute; height: 0; border-top: 5px solid #00e0ff; }
+  .a.surface .dot { position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; background: #00e0ff; border: 4px solid #003a4a; }
+  .a .lbl { position: absolute; font: 800 26px system-ui; color: #fff; background: rgba(0, 0, 0, .75); padding: 1px 8px; border-radius: 6px; white-space: nowrap; }
+  #stickers { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+  .st { background: #fff; border-radius: 14px; padding: 8px; text-align: center; box-shadow: 0 4px 0 #8CC8EA; }
+  .st .box { height: 120px; display: flex; align-items: center; justify-content: center; border-radius: 10px; }
+  .st img { max-width: 100%; max-height: 120px; }
+  .st small { display: block; opacity: .7; }
+  .bgs button { padding: 4px 10px; }
+  #log { color: #C42B34; white-space: pre; }
+</style>
+</head>
+<body>
+<h1>Content preview</h1>
+<div class="bar" id="bar"></div>
+<div class="bar"><span>Layers:</span><span id="layerBtns"></span><button id="anch" class="on">Anchors</button><span id="info"></span></div>
+<div id="wrap"><div id="stage"></div><div id="anchors"></div></div>
+<h2 style="margin-top:18px">Stickers</h2>
+<div class="bar bgs"><span>Background:</span><button data-bg="#E6F6FF">light</button><button data-bg="#3A86E8">blue</button><button data-bg="#17325C">night</button><button data-bg="#FFFFFF">white</button><button data-bg="#8A5A2B">wood</button></div>
+<div id="stickers"></div>
+<div id="log"></div>
+<script>
+const LAYERS = ['sky', 'back', 'middle', 'front'];
+const state = { base: null, layers: { sky: 1, back: 1, middle: 1, front: 1 }, anchors: true };
+const $ = id => document.getElementById(id);
+const log = m => { $('log').textContent += m + '\n'; };
+const stage = $('stage'), wrap = $('wrap');
+function fit() { const s = wrap.clientWidth / 1920; stage.style.transform = `scale(${s})`; $('anchors').style.cssText = `position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;transform:scale(${s});pointer-events:none;display:${state.anchors ? 'block' : 'none'}`; }
+addEventListener('resize', fit);
+async function loadBase(id) {
+  state.base = id;
+  const b = await (await fetch(`bases/${id}/base.json`)).json();
+  stage.innerHTML = '';
+  for (const l of LAYERS) {
+    const img = new Image(); img.src = `bases/${id}/${l}.svg`; img.dataset.layer = l;
+    img.onerror = () => log(`FAILED to load bases/${id}/${l}.svg`);
+    img.style.display = state.layers[l] ? 'block' : 'none';
+    stage.appendChild(img);
+  }
+  const A = $('anchors'); A.innerHTML = '';
+  for (const a of b.anchors) {
+    const d = document.createElement('div');
+    if (a.kind === 'area') {
+      d.className = 'a area'; Object.assign(d.style, { left: a.x - a.w / 2 + 'px', top: a.y - a.h / 2 + 'px', width: a.w + 'px', height: a.h + 'px' });
+      d.innerHTML = `<span class="lbl" style="left:4px;top:4px">${a.name}</span>`;
+    } else {
+      d.className = 'a surface'; Object.assign(d.style, { left: 0, top: 0 });
+      d.innerHTML = `<div class="line" style="left:${a.x - a.w / 2}px;top:${a.y}px;width:${a.w}px"></div><div class="dot" style="left:${a.x}px;top:${a.y}px"></div><div style="position:absolute;left:${a.x}px;top:${a.y - a.h}px;height:${a.h}px;border-left:3px dotted #00e0ff"></div><span class="lbl" style="left:${a.x + 14}px;top:${a.y - 36}px">${a.name}</span>`;
+    }
+    A.appendChild(d);
+  }
+  $('info').textContent = `${b.name}: ${b.anchors.length} anchors, palette ${b.palette.length}`;
+  fit();
+}
+async function init() {
+  const idx = await (await fetch('bases/index.json')).json();
+  const bar = $('bar');
+  for (const b of idx) { const btn = document.createElement('button'); btn.textContent = b.name; btn.onclick = () => { [...bar.children].forEach(c => c.classList.toggle('on', c === btn)); loadBase(b.id); }; bar.appendChild(btn); }
+  bar.firstChild.click();
+  for (const l of LAYERS) { const btn = document.createElement('button'); btn.textContent = l; btn.className = 'on'; btn.onclick = () => { state.layers[l] = state.layers[l] ? 0 : 1; btn.classList.toggle('on', !!state.layers[l]); stage.querySelector(`[data-layer=${l}]`).style.display = state.layers[l] ? 'block' : 'none'; }; $('layerBtns').appendChild(btn); }
+  $('anch').onclick = e => { state.anchors = !state.anchors; e.target.classList.toggle('on', state.anchors); fit(); };
+  const list = await (await fetch('stickers/stickers.json')).json();
+  const cats = {};
+  for (const s of list) { const d = document.createElement('div'); d.className = 'st'; d.innerHTML = `<div class="box"></div><b>${s.name}</b><small>${s.id} · ${s.category} · ${s.defaultWidth}px</small>`;
+    const img = new Image(); img.src = `stickers/${s.id}.svg`; img.alt = s.name; img.onerror = () => log(`FAILED to load stickers/${s.id}.svg`); d.firstChild.appendChild(img); $('stickers').appendChild(d); }
+  document.querySelectorAll('[data-bg]').forEach(b => b.onclick = () => document.querySelectorAll('.st .box').forEach(x => x.style.background = b.dataset.bg));
+}
+init().catch(e => log(String(e)));
+</script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+{
+  "id": "workshop",
+  "name": "Elf workshop",
+  "description": "The inside of a cosy elf workshop. The cream wall has a window with a snowy night outside in the middle (x 800-1120, y 190-590), shelves on the left (y 380 and 590), a workbench under them (top at y 776) and a brick fireplace with a wooden mantel on the right (mantel at y 500, x 1380-1840). Wooden floor with a round rug starts at y 880. Wooden ceiling beams run along the top (y 0-120) and bunting hangs top left. Most of the wall, the mantel, the bench top and the floor are free to decorate.",
+  "palette": [
+    "#FBE3B5",
+    "#8A5A2B",
+    "#B07A44",
+    "#D7322A",
+    "#FFC531",
+    "#22A45D",
+    "#17325C",
+    "#D2603F",
+    "#FFFFFF"
+  ],
+  "anchors": [
+    {
+      "name": "wall",
+      "kind": "area",
+      "x": 960,
+      "y": 330,
+      "w": 1760,
+      "h": 380,
+      "layer": "back",
+      "note": "the whole cream wallpaper wall (window, shelves and chimney breast are on it)"
+    },
+    {
+      "name": "wall_left",
+      "kind": "area",
+      "x": 640,
+      "y": 420,
+      "w": 130,
+      "h": 400,
+      "layer": "back",
+      "note": "narrow bare wall between the shelves and the window curtain"
+    },
+    {
+      "name": "window",
+      "kind": "area",
+      "x": 960,
+      "y": 390,
+      "w": 320,
+      "h": 400,
+      "layer": "middle",
+      "note": "the window glass: snowy night outside with moon and falling snow"
+    },
+    {
+      "name": "windowsill",
+      "kind": "surface",
+      "x": 960,
+      "y": 590,
+      "w": 340,
+      "h": 170,
+      "layer": "middle",
+      "note": "the wooden sill below the window"
+    },
+    {
+      "name": "shelf_top",
+      "kind": "surface",
+      "x": 360,
+      "y": 380,
+      "w": 300,
+      "h": 190,
+      "layer": "middle",
+      "note": "upper wooden shelf; books on the far left, the rest is free"
+    },
+    {
+      "name": "shelf_bottom",
+      "kind": "surface",
+      "x": 400,
+      "y": 590,
+      "w": 280,
+      "h": 170,
+      "layer": "middle",
+      "note": "lower wooden shelf; two small gifts on the far left"
+    },
+    {
+      "name": "workbench",
+      "kind": "surface",
+      "x": 420,
+      "y": 776,
+      "w": 420,
+      "h": 190,
+      "layer": "middle",
+      "note": "top of the elf workbench (paint can on the left, hammer on the right)"
+    },
+    {
+      "name": "fireplace_mantel",
+      "kind": "surface",
+      "x": 1610,
+      "y": 500,
+      "w": 420,
+      "h": 200,
+      "layer": "middle",
+      "note": "wooden mantel above the fire, hang stockings or stand figurines"
+    },
+    {
+      "name": "fireplace",
+      "kind": "area",
+      "x": 1610,
+      "y": 760,
+      "w": 170,
+      "h": 220,
+      "layer": "middle",
+      "note": "the glowing firebox with logs and flames"
+    },
+    {
+      "name": "chimney_breast",
+      "kind": "area",
+      "x": 1610,
+      "y": 300,
+      "w": 300,
+      "h": 340,
+      "layer": "middle",
+      "note": "brick wall above the mantel"
+    },
+    {
+      "name": "ceiling",
+      "kind": "area",
+      "x": 960,
+      "y": 70,
+      "w": 1800,
+      "h": 110,
+      "layer": "back",
+      "note": "wooden ceiling beams, hang garlands and lanterns"
+    },
+    {
+      "name": "floor",
+      "kind": "surface",
+      "x": 960,
+      "y": 985,
+      "w": 1500,
+      "h": 280,
+      "layer": "middle",
+      "note": "wooden floor with a round rug in the middle"
+    }
+  ]
+}
