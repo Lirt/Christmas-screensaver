@@ -30,8 +30,7 @@ export function LayersTab() {
         {view3d ? 'Back to flat view' : 'Show layers in 3D'}
       </button>
       <div className="ed-layer-grid" role="radiogroup" aria-label="Active layer for new items">
-        {/* Front first, like a stack seen from the viewer. */}
-        {[...LAYERS].reverse().map((l) => (
+        {LAYERS.map((l) => (
           <button
             key={l}
             role="radio"

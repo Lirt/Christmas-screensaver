@@ -141,6 +141,7 @@ body.ed-lock {
   max-width: calc(100% - 150px);
 }
 .ed-pill-btn {
+  text-align: left;
   border: 0;
   padding: 0;
   background: none;
@@ -269,10 +270,6 @@ button.ed-menu-item:focus-visible {
 }
 .ed-banner > svg {
   flex: none;
-}
-.ed-banner--paused {
-  width: auto;
-  padding: 10px 14px;
 }
 [data-layout='landscape'] .ed-banner,
 [data-layout='laptop'] .ed-banner {
@@ -493,8 +490,9 @@ button.ed-menu-item:focus-visible {
   overflow-y: auto;
 }
 .ed-tab--rail {
-  flex: none;
-  height: 58px;
+  flex: 1 1 0;
+  max-height: 58px;
+  min-height: 40px;
 }
 .ed-rail-toggle {
   margin-top: auto;
@@ -659,7 +657,6 @@ button.ed-menu-item:focus-visible {
   display: none;
 }
 .ed-chips--wrap,
-[data-layout='landscape'] .ed-chips,
 [data-layout='laptop'] .ed-chips {
   flex-wrap: wrap;
   overflow: visible;

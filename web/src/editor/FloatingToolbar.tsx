@@ -10,7 +10,7 @@ const COUNT = 5;
 export const TOOLBAR_W = COUNT * BTN + (COUNT - 1) * GAP + PAD * 2;
 const TOOLBAR_H = BTN + PAD * 2;
 
-export function FloatingToolbar() {
+export function FloatingToolbar({ minTop = 62 }: { minTop?: number }) {
   const id = useEditor((s) => s.selectedId);
   const view = useEditor((s) => s.view);
   const vp = useEditor((s) => s.viewport);
@@ -29,7 +29,7 @@ export function FloatingToolbar() {
   const right = view.tx + (item.x + hw) * view.scale;
   if (right < vp.x0 || left > vp.x1 || bottom < vp.y0 || top > vp.y1) return null;
 
-  const minY = vp.y0 + 62; // below the corner pill
+  const minY = vp.y0 + minTop; // below the corner pill (and the rotate tip)
   const rotateRoom = 52; // the rotate handle sits above the box
   let y = top - rotateRoom - TOOLBAR_H;
   if (y < minY) y = bottom + 22;

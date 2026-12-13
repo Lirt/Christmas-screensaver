@@ -42,7 +42,10 @@ export function SelectionOverlay() {
     const p = clientToStagePoint(e.clientX, e.clientY);
     const it = d.item0;
     if (d.kind === 'resize') {
-      const f = Math.hypot(p.x - it.x, p.y - it.y) / d0Safe(d.d0);
+      // Grow by how far the finger moved away from the centre, relative to the half diagonal (not to where the
+      // finger started, which may be close to the centre on a tiny item).
+      const half = Math.hypot(it.w, it.h) / 2 || 1;
+      const f = Math.max(0.05, 1 + (Math.hypot(p.x - it.x, p.y - it.y) - d.d0) / half);
       setDragPreview(it.id, sizeFor(it, it.w * f));
     } else {
       let rot = it.rot + ((Math.atan2(p.y - it.y, p.x - it.x) - d.a0) * 180) / Math.PI;
@@ -75,7 +78,10 @@ export function SelectionOverlay() {
   };
 
   const handle = 26 * k;
-  const hit = 48 * k;
+  const hit = 44 * k;
+  // Keep the resize hit area off the item's middle, so a small item can still be dragged by its centre.
+  const minSide = Math.min(item.w, item.h) / k; // screen px
+  const out = Math.max(4, 22 - minSide / 2 + 6) * k;
   const border = 2.5 * k;
   const stem = 30 * k;
   const handlers = (kind: Drag['kind']) => ({
@@ -116,7 +122,7 @@ export function SelectionOverlay() {
           <div
             className="ed-sel-hit ed-sel-hit--resize"
             aria-label="Resize"
-            style={{ width: hit, height: hit, right: -hit / 2 - border * 2, bottom: -hit / 2 - border * 2 }}
+            style={{ width: hit, height: hit, right: -hit / 2 - border * 2 - out, bottom: -hit / 2 - border * 2 - out }}
             {...handlers('resize')}
           >
             <div className="ed-sel-handle" style={{ width: handle, height: handle, borderWidth: border }} />
@@ -127,4 +133,3 @@ export function SelectionOverlay() {
   );
 }
 
-const d0Safe = (d: number) => (d > 0 ? d : 1);

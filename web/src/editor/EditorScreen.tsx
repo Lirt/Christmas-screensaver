@@ -85,13 +85,26 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
 
   const right = geo.rightInset + (layout === 'laptop' ? 16 : 10);
   const bottom = geo.bottomInset + (layout === 'laptop' ? 16 : 10);
-  const topMsg = readOnly ? 'paused' : layout === 'portrait' && rotateTip && !view3d ? 'rotate' : null;
+  const topMsg = !readOnly && layout === 'portrait' && rotateTip && !view3d ? 'rotate' : null;
+
+  // The voting pill (vote/PhoneVoteLayer) floats bottom-centre: keep it clear of the sheet, zoom pill and panels.
+  const floatBottom = layout === 'portrait' ? geo.bottomInset + 56 : 0;
+  const floatRight = geo.rightInset;
+  useEffect(() => {
+    const st = document.documentElement.style;
+    st.setProperty('--ed-float-bottom', `${floatBottom}px`);
+    st.setProperty('--ed-float-right', `${floatRight}px`);
+    return () => {
+      st.removeProperty('--ed-float-bottom');
+      st.removeProperty('--ed-float-right');
+    };
+  }, [floatBottom, floatRight]);
 
   return (
     <div className="ed-root bg-phone" data-layout={layout}>
       <SceneView baseId={baseId} />
       <SelectionGuard />
-      <FloatingToolbar />
+      <FloatingToolbar minTop={topMsg ? 124 : 62} />
 
       <div className="ed-topleft">
         <button className="ed-pill-btn" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-label="Your scene: menu">
@@ -136,14 +149,7 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
         </button>
       </div>
 
-      {topMsg === 'paused' ? (
-        <div className="ed-banner ed-banner--paused" role="status" style={{ maxWidth: Math.min(360, w - geo.rightInset - 20) }}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFC531" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M8 5v14M16 5v14" />
-          </svg>
-          <div>Voting is on, so editing is paused. Your scene stays as it is.</div>
-        </div>
-      ) : topMsg === 'rotate' ? (
+      {topMsg === 'rotate' ? (
         <div className="ed-banner" role="note">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFC531" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <rect x="7" y="2" width="10" height="20" rx="2" />

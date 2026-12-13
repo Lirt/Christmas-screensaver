@@ -113,6 +113,12 @@ export function SceneView({ baseId }: { baseId: string | null }) {
     itemHit.current = null;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const p = hostPt(e.clientX, e.clientY);
+    if (e.isPrimary && pointers.current.size) {
+      // A new first finger: any pointer we still track lost its pointerup somewhere. Start clean.
+      cancelCurrent();
+      pointers.current.clear();
+      g.current = { kind: 'idle' };
+    }
     pointers.current.set(e.pointerId, p);
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
