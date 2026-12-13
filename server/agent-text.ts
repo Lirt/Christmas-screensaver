@@ -180,7 +180,7 @@ ${SVG_EXAMPLE}`;
 
     case 'code':
       return `CODE GUIDE (add_code)
-The code defines function draw(ctx, t, w, h): ctx is a 2D canvas context, t is time in seconds, w and h the canvas size in px (the item's box, at most 960 x 540). The canvas is cleared before each frame and is transparent: draw only the object. Top-level code runs once, so state (arrays, counters) defined outside draw() persists. Helpers in scope: lerp, ease, spring, loop, noise, rand(seed), TAU, PALETTE. Plain Math always works too.
+The code defines function draw(ctx, t, w, h): ctx is a 2D canvas context, t is time in seconds, w and h the canvas size in px (the item's box, at most 960 x 540). The canvas is cleared before each frame and is transparent: draw only the object. Top-level code runs once, so state (arrays, counters) defined outside draw() persists. Helpers in scope: lerp(a,b,k), ease(k) in-out cubic 0..1, spring(k) 0..1 with overshoot, loop(t, period) sawtooth 0..1, noise(x,y?,z?) Perlin 0..1, rand(seed) returns a seeded random() giving 0..1, TAU, PALETTE (object: skyDark, sky, moon, snow, snowBlue, wood, pine, pineLight, bulbRed, bulbYellow, bulbGreen, red, yellow, green, greenLight, navy, gold, silver, bronze). Plain Math always works too.
 Rules: no network, no DOM, no imports/exports, no eval, no endless loops (a frame must finish in a few ms; the item is paused if it is too slow and shown with an error status). The code is checked for syntax errors when you add it; runtime errors appear in the item's status in get_my_scene so you can fix it with update_item. Max ${MAX_CODE_BYTES} bytes. Keep the same flat, chunky, palette-based style as SVGs.
 Example, falling snow (add_code width 600, height 400):
 ${CODE_EXAMPLE}`;
@@ -243,7 +243,7 @@ export function buildPrompt(
     );
   } else if (type === 'code') {
     parts.push(
-      `FORMAT RULES (JavaScript canvas)\n- Define exactly one function: function draw(ctx, t, w, h). ctx is a 2D canvas context, t is time in seconds, w and h are the canvas size in px. The canvas is transparent and cleared every frame; draw only the object.\n- Top-level code runs once (keep state there). Helpers in scope: lerp, ease, spring, loop, noise, rand(seed), TAU, PALETTE; Math works too.\n- No network, no DOM, no import/export, no eval, no endless loops. Max ${MAX_CODE_BYTES} bytes.\n- Example:\n${CODE_EXAMPLE}`,
+      `FORMAT RULES (JavaScript canvas)\n- Define exactly one function: function draw(ctx, t, w, h). ctx is a 2D canvas context, t is time in seconds, w and h are the canvas size in px. The canvas is transparent and cleared every frame; draw only the object.\n- Top-level code runs once (keep state there). Helpers in scope: lerp(a,b,k), ease(k) in-out cubic 0..1, spring(k) 0..1 with overshoot, loop(t, period) sawtooth 0..1, noise(x,y?,z?) Perlin 0..1, rand(seed) returns a seeded random() giving 0..1, TAU, PALETTE (object: skyDark, sky, moon, snow, snowBlue, wood, pine, pineLight, bulbRed, bulbYellow, bulbGreen, red, yellow, green, greenLight, navy, gold, silver, bronze); Math works too.\n- No network, no DOM, no import/export, no eval, no endless loops. Max ${MAX_CODE_BYTES} bytes.\n- Example:\n${CODE_EXAMPLE}`,
     );
   } else {
     parts.push(
