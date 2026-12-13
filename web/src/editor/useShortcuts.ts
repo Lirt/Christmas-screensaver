@@ -1,0 +1,59 @@
+// Laptop keyboard shortcuts (TECH-PLAN §10 Editor, step 18).
+//   Cmd/Ctrl+Z undo · Cmd/Ctrl+S save now · Delete/Backspace delete · Cmd/Ctrl+D duplicate
+//   arrows nudge 4 px (Shift = 40 px) · [ ] send backward / bring forward · Escape deselect / leave 3D
+import { useEffect } from 'react';
+import { saveNow } from '../sync';
+import { useEditor } from './editorStore';
+import { bringForward, duplicateItem, nudge, removeItem, sendBackward, undo } from './actions';
+
+const NUDGE = 4;
+
+export function useShortcuts() {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t?.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="dialog"]')) return;
+      const mod = e.metaKey || e.ctrlKey;
+      const key = e.key.toLowerCase();
+      const ed = useEditor.getState();
+      if (mod && key === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        void undo();
+        return;
+      }
+      if (mod && key === 's') {
+        e.preventDefault();
+        void saveNow();
+        return;
+      }
+      if (e.key === 'Escape') {
+        if (ed.view3d) ed.setView3d(false);
+        else ed.select(null);
+        return;
+      }
+      const id = ed.selectedId;
+      if (!id || ed.view3d) return;
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        removeItem(id);
+      } else if (mod && key === 'd') {
+        e.preventDefault();
+        void duplicateItem(id);
+      } else if (!mod && e.key.startsWith('Arrow')) {
+        e.preventDefault();
+        const step = e.shiftKey ? NUDGE * 10 : NUDGE;
+        const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
+        const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
+        nudge(id, dx, dy);
+      } else if (!mod && e.key === '[') {
+        e.preventDefault();
+        sendBackward(id);
+      } else if (!mod && e.key === ']') {
+        e.preventDefault();
+        bringForward(id);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+}
