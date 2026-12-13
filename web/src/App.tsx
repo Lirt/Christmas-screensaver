@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { JoinScreen } from './join/JoinScreen';
 import { EditorScreen } from './editor/EditorScreen';
 import { WallScreen } from './wall/WallScreen';
+import { DevStage } from './stage/DevStage';
 
 /**
  * No router library: switch on location.pathname.
@@ -11,6 +12,7 @@ import { WallScreen } from './wall/WallScreen';
 export function App() {
   const path = location.pathname.replace(/\/+$/, '') || '/';
   if (path === '/wall') return <WallScreen />;
+  if (path === '/dev/stage') return <DevStage />;
   return <PhoneApp />;
 }
 

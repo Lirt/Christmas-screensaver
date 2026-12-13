@@ -45,9 +45,14 @@ export interface ItemBase {
 export interface StickerData { sticker: string }
 /** The markup lives in the `svgs` table and is served at /svg/:itemId/:svgRev.svg. */
 export interface SvgData { name: string; svgRev: number }
-export interface BrushData { brush: BrushName; color: string; size: number; points: Point[] }
-export interface LightsData { points: Point[]; colors: string[]; twinkle: boolean }
-export interface SketchData { points: Point[]; hint?: string }
+/**
+ * Drawn kinds (brush, lights, sketch): `points` are measured in a box of size `box` ([w, h], stage px, top-left
+ * origin). When `box` is missing it is the item's own w,h. Resizing an item only changes w,h, so the drawing scales
+ * (uniformly, centred) without rewriting the points.
+ */
+export interface BrushData { brush: BrushName; color: string; size: number; points: Point[]; box?: [number, number] }
+export interface LightsData { points: Point[]; colors: string[]; twinkle: boolean; box?: [number, number] }
+export interface SketchData { points: Point[]; hint?: string; box?: [number, number] }
 export interface CodeData { name: string; code: string }
 export interface TixyData {
   name: string;

@@ -1,0 +1,183 @@
+// Inline SVG for the drawn kinds (brush, lights, sketch). Generated only from numbers: no user markup.
+import { useId, type ReactNode } from 'react';
+import type { BrushItem, LightsItem, SketchItem } from '@shared';
+import { hash01, samplePolyline, smoothPath } from './geometry';
+
+const BULB_COLORS = ['#FF5A5A', '#FFE27A', '#5AE08F', '#6CB8F5'];
+const BAUBLE_COLORS = ['#D7322A', '#FFC531', '#FFFFFF', '#6CB8F5'];
+
+function DrawnSvg({ box, w, h, children }: { box?: [number, number]; w: number; h: number; children: ReactNode }) {
+  const bw = box?.[0] || w || 1;
+  const bh = box?.[1] || h || 1;
+  return (
+    <svg
+      className="stage-drawn"
+      viewBox={`0 0 ${bw} ${bh}`}
+      preserveAspectRatio="xMidYMid meet"
+      width="100%"
+      height="100%"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  );
+}
+
+export function BrushView({ item }: { item: BrushItem }) {
+  const { brush, color, size, points, box } = item.data;
+  const uid = useId().replace(/:/g, '');
+  const d = smoothPath(points);
+  const sz = Math.max(2, size || 20);
+  let body: ReactNode;
+
+  switch (brush) {
+    case 'snow': {
+      const dots = samplePolyline(points, Math.max(10, sz * 0.7)).map((s) => {
+        const a = hash01(s.i * 7 + 1) * Math.PI * 2;
+        const dist = sz * (0.55 + hash01(s.i * 13 + 5) * 0.6);
+        return (
+          <circle
+            key={s.i}
+            cx={s.x + Math.cos(a) * dist}
+            cy={s.y + Math.sin(a) * dist}
+            r={Math.max(1.5, sz * (0.06 + hash01(s.i * 3 + 2) * 0.08))}
+            fill="#FFFFFF"
+          />
+        );
+      });
+      body = (
+        <>
+          <path d={d} fill="none" stroke="#CFE8F7" strokeWidth={sz} strokeLinecap="round" strokeLinejoin="round" transform={`translate(0 ${sz * 0.12})`} />
+          <path d={d} fill="none" stroke={color || '#FFFFFF'} strokeWidth={sz} strokeLinecap="round" strokeLinejoin="round" />
+          {dots}
+        </>
+      );
+      break;
+    }
+    case 'grass': {
+      const base = color || '#22A45D';
+      const blades = samplePolyline(points, Math.max(6, sz * 0.45)).map((s) => {
+        const len = sz * (0.7 + hash01(s.i * 11) * 0.8);
+        const lean = (hash01(s.i * 5 + 3) - 0.5) * 0.9;
+        const tx = s.x + Math.sin(lean) * len;
+        const ty = s.y - Math.cos(lean) * len;
+        return (
+          <path
+            key={s.i}
+            d={`M${s.x} ${s.y}Q${(s.x + tx) / 2 + lean * 4} ${(s.y + ty) / 2} ${tx} ${ty}`}
+            fill="none"
+            stroke={s.i % 3 === 0 ? '#187A43' : s.i % 3 === 1 ? base : '#5AE08F'}
+            strokeWidth={Math.max(2, sz * 0.18)}
+            strokeLinecap="round"
+          />
+        );
+      });
+      body = (
+        <>
+          <path d={d} fill="none" stroke="#187A43" strokeWidth={sz * 0.6} strokeLinecap="round" strokeLinejoin="round" />
+          {blades}
+        </>
+      );
+      break;
+    }
+    case 'neon': {
+      const c = color || '#FF5AC8';
+      body = (
+        <>
+          <defs>
+            <filter id={`neon${uid}`} x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation={sz * 0.6} />
+            </filter>
+          </defs>
+          <path d={d} fill="none" stroke={c} strokeWidth={sz * 1.6} strokeLinecap="round" strokeLinejoin="round" filter={`url(#neon${uid})`} opacity={0.9} />
+          <path d={d} fill="none" stroke={c} strokeWidth={sz} strokeLinecap="round" strokeLinejoin="round" />
+          <path d={d} fill="none" stroke="#FFFFFF" strokeWidth={sz * 0.35} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} />
+        </>
+      );
+      break;
+    }
+    case 'garland':
+    default: {
+      const palette = [color && color !== '#187A43' ? color : BAUBLE_COLORS[0], ...BAUBLE_COLORS.slice(1)];
+      const baubles = samplePolyline(points, Math.max(24, sz * 1.8)).map((s) => (
+        <g key={s.i}>
+          <circle cx={s.x} cy={s.y + sz * 0.35} r={sz * 0.42} fill={palette[s.i % palette.length]} />
+          <circle cx={s.x - sz * 0.13} cy={s.y + sz * 0.22} r={sz * 0.11} fill="#FFFFFF" opacity={0.7} />
+        </g>
+      ));
+      body = (
+        <>
+          <path d={d} fill="none" stroke="#0F5A30" strokeWidth={sz} strokeLinecap="round" strokeLinejoin="round" transform={`translate(0 ${sz * 0.1})`} />
+          <path d={d} fill="none" stroke="#187A43" strokeWidth={sz} strokeLinecap="round" strokeLinejoin="round" />
+          <path d={d} fill="none" stroke="#2FA36B" strokeWidth={sz * 0.45} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={`${sz * 0.3} ${sz * 0.5}`} />
+          {baubles}
+        </>
+      );
+    }
+  }
+  return (
+    <DrawnSvg box={box} w={item.w} h={item.h}>
+      {body}
+    </DrawnSvg>
+  );
+}
+
+export function LightsView({ item, twinkle = true }: { item: LightsItem; twinkle?: boolean }) {
+  const { points, colors, box } = item.data;
+  const cs = colors && colors.length ? colors : BULB_COLORS;
+  const d = smoothPath(points);
+  const bulbs = samplePolyline(points, 40, 20);
+  const on = twinkle && item.data.twinkle;
+  return (
+    <DrawnSvg box={box} w={item.w} h={item.h}>
+      <path d={d} fill="none" stroke="#17325C" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" />
+      {bulbs.map((b) => {
+        const c = cs[b.i % cs.length];
+        // Bulbs hang below the wire, perpendicular to it (always on the lower side).
+        let nx = -Math.sin(b.angle);
+        let ny = Math.cos(b.angle);
+        if (ny < 0) {
+          nx = -nx;
+          ny = -ny;
+        }
+        const cx = b.x + nx * 11;
+        const cy = b.y + ny * 11;
+        const deg = (Math.atan2(ny, nx) * 180) / Math.PI - 90;
+        return (
+          <g key={b.i} transform={`rotate(${deg} ${cx} ${cy})`}>
+            <rect x={cx - 4.5} y={cy - 12} width={9} height={7} rx={2} fill="#2C4A70" />
+            <ellipse
+              className={on ? 'stage-bulb' : undefined}
+              style={on ? { animationDelay: `${-((b.i * 0.37) % 1.6).toFixed(2)}s`, color: c } : undefined}
+              cx={cx}
+              cy={cy + 3}
+              rx={8}
+              ry={10}
+              fill={c}
+            />
+            <ellipse cx={cx - 2.5} cy={cy} rx={2.2} ry={3.2} fill="#FFFFFF" opacity={0.65} />
+          </g>
+        );
+      })}
+    </DrawnSvg>
+  );
+}
+
+export function SketchView({ item }: { item: SketchItem }) {
+  const { points, box, hint } = item.data;
+  const bw = box?.[0] || item.w;
+  const bh = box?.[1] || item.h;
+  const fs = Math.max(16, Math.min(36, Math.min(item.w, item.h) * 0.075));
+  return (
+    <div className="stage-sketch">
+      <div className="stage-sketch-box" />
+      <DrawnSvg box={[bw, bh]} w={item.w} h={item.h}>
+        <path d={smoothPath(points)} fill="none" stroke="#17325C" strokeWidth={Math.max(4, Math.min(bw, bh) * 0.02)} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} />
+      </DrawnSvg>
+      <div className="stage-sketch-label" style={{ fontSize: fs }}>
+        <span>Ask your AI to make it nice</span>
+        {hint ? <span className="stage-sketch-hint">“{hint}”</span> : null}
+      </div>
+    </div>
+  );
+}
