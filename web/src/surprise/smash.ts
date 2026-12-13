@@ -90,8 +90,10 @@ function clipBackdrop(el: HTMLElement) {
   const b = box.getBoundingClientRect();
   const k = b.width / box.offsetWidth;
   if (!k) return;
-  const cs = getComputedStyle(host).borderRadius || getComputedStyle(el).borderRadius;
-  const radius = parseFloat(cs) || 0;
+  // the tile usually does the rounding (overflow hidden + border): inner radius = radius - border
+  const tcs = getComputedStyle(el);
+  const radius = parseFloat(getComputedStyle(host).borderRadius) || Math.max(0, (parseFloat(tcs.borderTopLeftRadius) || 0) - (parseFloat(tcs.borderTopWidth) || 0));
+  host.style.borderRadius = `${radius}px`;
   const t = Math.max(0, (h.top - b.top) / k);
   const l = Math.max(0, (h.left - b.left) / k);
   const r = Math.max(0, (b.right - h.right) / k);
@@ -101,6 +103,7 @@ function clipBackdrop(el: HTMLElement) {
 }
 
 function unclipBackdrop(el: HTMLElement) {
+  el.querySelector<HTMLElement>('.stage-host')?.style.removeProperty('border-radius');
   for (const img of el.querySelectorAll<HTMLElement>('.stage-base')) img.style.removeProperty('clip-path');
 }
 
