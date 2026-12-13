@@ -1,5 +1,7 @@
 import { Icon } from '../ui';
 import { useWallData } from './context';
+import { useAdminVote } from '../vote/wall';
+import { voteButtonLabel } from './wallActions';
 import { useWallStore } from './wallStore';
 
 /**
@@ -8,6 +10,7 @@ import { useWallStore } from './wallStore';
  */
 export function WallTitleBar({ onOpenVoting }: { onOpenVoting: () => void }) {
   const { shown } = useWallData();
+  const voteState = useAdminVote().state;
   const startTour = useWallStore((s) => s.startTour);
   const surprise = useWallStore((s) => s.surprise);
   const toggleSurprise = useWallStore((s) => s.toggleSurprise);
@@ -20,7 +23,7 @@ export function WallTitleBar({ onOpenVoting }: { onOpenVoting: () => void }) {
         Auto-tour
       </button>
       <button type="button" className="wall-btn wall-btn--yellow" onClick={onOpenVoting}>
-        Open voting
+        {voteButtonLabel(voteState)}
       </button>
       <button
         type="button"

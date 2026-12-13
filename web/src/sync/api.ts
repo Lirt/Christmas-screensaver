@@ -116,8 +116,9 @@ export const api = {
 
   pollWall: (since: number, signal?: AbortSignal) => request<WallPollResponse>(`/api/wall?since=${since}`, { signal }),
 
-  /** Vote state + candidates; with a key, also this scene's own ballot. */
-  getVote: (key?: string | null) => request<VoteInfo>('/api/vote', { key }),
+  /** Vote state + candidates; with a key, also this scene's own ballot. `withItems` adds every candidate's items. */
+  getVote: (key?: string | null, withItems = false) =>
+    request<VoteInfo>(withItems ? '/api/vote?items=1' : '/api/vote', { key }),
 
   putBallot: (key: string, ballot: Ballot) =>
     request<Partial<VoteInfo> & { ok?: boolean }>('/api/vote/ballot', { method: 'PUT', key, body: ballot }),
@@ -128,6 +129,8 @@ export const api = {
     hide: (sceneId: string, hidden: boolean) =>
       request<{ ok?: boolean }>(`/api/admin/scenes/${enc(sceneId)}/hide`, { method: 'POST', body: { hidden } }),
     vote: (state: VoteState) => request<AdminVoteResponse>('/api/admin/vote', { method: 'POST', body: { state } }),
+    /** Clears every ballot (voting state is untouched). */
+    voteReset: () => request<{ ok: boolean; ballotCount: number }>('/api/admin/vote/reset', { method: 'POST', body: {} }),
     results: () => request<ResultsResponse>('/api/admin/results'),
     exportAll: () => request<AdminExport>('/api/admin/export'),
   },
