@@ -1,0 +1,496 @@
+# Christmas Screensaver: technical plan
+
+Written 2026-12-13. Deadline: the meetup on Tuesday 2026-12-15 evening.
+
+**Where things are:**
+- `christmas-screensaver.md`: product decisions and brainstorm history (rounds 1–11). Where it conflicts with this plan, this plan wins.
+- `design/`: the accepted UI prototypes (style A "Toy workshop") and a guide to them. Live canvas: https://claude.ai/artifact/5zspTG6G16ehiKJQ1MxxWe
+- This file: how to build it, in build order (§12).
+
+The user handed all technical decisions and the screens that weren't prototyped to Claude. Everything below is
+decided unless it is marked **Could**.
+
+---
+
+## 1. Decisions made in this plan
+
+| Question | Decision |
+|---|---|
+| Coordinates | Virtual **1920×1080 stage**, origin top-left. An item's `x, y` is its **centre**, `w, h` its size, `rot` in degrees. Agents handle pixel numbers better than 0–1 |
+| Hidden scenes and voting | A hidden scene is **not on the ballot** and gets no points. It can still vote |
+| Tie-breaker | Total points → more 1st places → more 2nd places → otherwise a shared place |
+| Editing during voting | **Paused** while voting is open and after results. Admin can reopen editing (state back to `closed`) |
+| Changing the ballot | Allowed, by any team member, until voting closes |
+| Image upload | **Could** (PNG/JPG/GIF as a sticker) |
+| Base scenes v1 | 4 placeholders: Snowy village, Winter forest, Elf workshop, Snowfield. Swapping one is a content change only (§11) |
+| Laptop editor | Same app. At ≥ 900 px width the panel is docked on the right (340 px), always open, and stickers can be dragged in |
+| Wall layout | Plain tile grid (as prototyped) |
+| Screens without a prototype | Built straight in code in style A (§10 lists them) |
+
+---
+
+## 2. Stack and hosting
+
+- **One TypeScript repo, one Node process.** Node 22, Express, `better-sqlite3`, `@modelcontextprotocol/sdk`, `zod`,
+  `@xmldom/xmldom` (SVG sanitising), `qrcode`, `nanoid`. **Could:** `@resvg/resvg-js` for the agent snapshot PNG.
+- **Web:** Vite + React + TypeScript, `zustand` for state. Fonts self-hosted with `@fontsource/lilita-one` and
+  `@fontsource/nunito`, so the venue Wi-Fi doesn't need Google Fonts.
+- **Hosting:** a public HTTPS host with a persistent disk for SQLite: Fly.io (1 machine + 1 GB volume) or Railway
+  with a volume. It has to be public: phones may be on mobile data, and the Claude app's custom connector only
+  reaches public URLs. **Backup:** run on a laptop and expose it with `cloudflared tunnel --url http://localhost:3000`.
+- **Deploy in the very first step** (§12, step 1), so HTTPS, the MCP endpoint and phones are tested from the start.
+
+```
+christmas-screensaver/
+  shared/        types.ts (Item, Scene, Op), limits.ts, anchors.ts
+  server/        index.ts, db.ts, api/*.ts, mcp.ts, svg-sanitize.ts, vote.ts, snapshot.ts (Could)
+  web/           index.html, src/{stage,editor,wall,join,vote,sync,sandbox,ui}/
+  content/       bases/<id>/{sky,back,middle,front}.svg + base.json, stickers/<id>.svg + stickers.json
+  scripts/       loadtest.ts, seed.ts
+  design/        accepted prototypes (reference only)
+```
+
+Dev: `vite` with a proxy to the server. Prod: the server also serves `web/dist` and `content/`.
+
+---
+
+## 3. Data model
+
+### SQLite (WAL mode, file on the volume)
+
+```sql
+CREATE TABLE scenes (
+  id        TEXT PRIMARY KEY,          -- nanoid
+  nickname  TEXT NOT NULL,             -- as typed first, shown on the wall
+  name_key  TEXT NOT NULL UNIQUE,      -- lower-cased, spaces collapsed: the identity
+  key       TEXT NOT NULL UNIQUE,      -- secret, 16 chars: API and MCP access (/mcp/<key>)
+  base_id   TEXT,                      -- null until a base scene is picked
+  hidden    INTEGER NOT NULL DEFAULT 0,
+  rev       INTEGER NOT NULL,          -- global seq of the last change
+  agent_at  INTEGER,                   -- last MCP call (for the "agent connected" light)
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE items (
+  id        TEXT PRIMARY KEY,          -- made by the client (nanoid) or the server (MCP)
+  scene_id  TEXT NOT NULL REFERENCES scenes(id),
+  layer     TEXT NOT NULL,             -- sky | back | middle | front
+  z         REAL NOT NULL,             -- order inside the layer
+  kind      TEXT NOT NULL,             -- sticker | svg | brush | lights | sketch | code | tixy | image(Could)
+  x REAL, y REAL, w REAL, h REAL, rot REAL DEFAULT 0, flip INTEGER DEFAULT 0,
+  effects   TEXT DEFAULT '[]',         -- JSON array: sway, bob, spin, blink, glow, pulse
+  data      TEXT NOT NULL,             -- JSON, depends on kind (below)
+  status    TEXT,                      -- code/tixy runtime status: ok | error: … | paused
+  rev       INTEGER NOT NULL,
+  deleted   INTEGER NOT NULL DEFAULT 0 -- tombstone: delete beats edit
+);
+CREATE TABLE svgs     (item_id TEXT, rev INTEGER, body TEXT, PRIMARY KEY (item_id, rev));
+CREATE TABLE ops_seen (op_id TEXT PRIMARY KEY, at INTEGER);           -- idempotent resend
+CREATE TABLE ballots  (scene_id TEXT PRIMARY KEY, first TEXT NOT NULL, second TEXT, third TEXT, updated_at INTEGER);
+CREATE TABLE settings (k TEXT PRIMARY KEY, v TEXT);                    -- seq, vote_state
+```
+
+`seq` is one global counter. Every write bumps it and stamps the item and its scene with the new value, so
+"what changed since X" is a single indexed query for both the editor and the wall.
+
+### Item `data` per kind
+
+| kind | data |
+|---|---|
+| sticker | `{ sticker: "reindeer" }`, from the library |
+| svg | `{ name, svgRev }`. The markup is in `svgs` and served as a file (§6) |
+| brush | `{ brush: "snow"\|"grass"\|"neon"\|"garland", color, size, points: [[x,y],…] }`, points relative to the item box, simplified (Ramer–Douglas–Peucker) |
+| lights | `{ points, colors: [...], twinkle: true }`, a string of bulbs along a path (made by the "Light string" brush) |
+| sketch | `{ points, hint? }`, a magic-pen scribble waiting for an agent |
+| code | `{ name, code }`, max 20 KB |
+| tixy | `{ name, expr, cols, rows, shape: "dot"\|"square"\|"star"\|"flake"\|"bulb", colors: [pos, neg] }` |
+
+---
+
+## 4. Rendering (one `<Stage>` component everywhere)
+
+- The stage is a fixed **1920×1080 box scaled with CSS `transform: scale()`** into its container. The same component
+  serves the editor, wall tiles, focus, auto-tour, vote cards and the results podium.
+- **4 layer `<div>`s** stacked: Sky, Back, Middle, Front. Each layer starts with the base scene's SVG for that layer
+  (`<img>`), followed by the items sorted by `z`.
+- Items are absolutely positioned wrappers: `translate(x-w/2, y-h/2) rotate(rot) scaleX(flip)`. Effects are CSS
+  keyframes on the wrapper (sway, bob, spin, blink, glow, pulse). "Follow path" is **Could**.
+- **sticker / svg / image:** `<img src>`. SVG animations (SMIL, CSS) keep running and scripts never run.
+- **brush / lights / sketch:** inline `<svg>` that our own code generates from the numbers. This is safe because no
+  user markup is involved. Lights twinkle with CSS.
+- **code / tixy:** `<canvas>` handed to the sandbox worker (§8).
+- **3D layer view:** the same 4 layers with `perspective`, `preserve-3d` and `translateZ` per layer (values in
+  `design/prototypes/PhonePortrait.dc.html`). Free orbit with cardboard card edges stays an experiment.
+- **Wall performance:** tiles are full stages scaled down. Code/tixy run at 10 fps in grid view and at full speed in
+  focus/tour. If the wall laptop struggles, show code items as their last frame in the grid.
+
+---
+
+## 5. Sync, saving, offline
+
+**Ops** are the only way to change a scene, from the editor and from MCP alike:
+
+```ts
+type Op =
+  | { opId: string; type: "put";    item: Item }                      // create or replace
+  | { opId: string; type: "patch";  id: string; fields: Partial<Item> } // field-level, e.g. move
+  | { opId: string; type: "delete"; id: string };
+```
+
+- **Server rules:**
+  - Ops are applied in arrival order.
+  - A `patch` merges field by field, so two people moving and recolouring the same item both win.
+  - A `put`/`patch` on a deleted item is ignored (delete beats edit).
+  - An `opId` seen before returns OK without being applied again.
+- **Editor:** each change is applied locally first and appended to an **outbox in `localStorage`**. The outbox is
+  flushed **2 s after the last change**, and immediately on **Save**. A drag sends one op when it ends.
+- **Polling:**
+  - The editor calls `GET /api/scenes/:id?since=<rev>` every **2 s**. The answer has changed items, tombstones, the vote state and `agent_at`.
+  - The client applies the server items, then re-applies any still-pending outbox ops on top.
+  - MCP and teammate edits show up within about 2 s.
+- **Status pill** (top-left): Saved · Saving… · Offline, N changes kept on this device · Editing paused for voting.
+  On HTTP 423 (voting) the outbox keeps the ops and retries when editing reopens.
+- **Wall:** `GET /api/wall?since=<seq>` every **3 s** returns the changed scenes (meta + items). A tile whose rev
+  changed gets the glow and "Updated" badge for 20 s.
+- **Load:** 40 editors × 0.5 req/s + the wall ≈ 25 req/s of small SQLite reads, fine on one small machine.
+
+---
+
+## 6. HTTP API
+
+All JSON. Editor calls carry the scene key in `X-Scene-Key`. Admin calls need the admin cookie.
+
+| Method & path | Purpose |
+|---|---|
+| `POST /api/join {nickname}` | Find or create the scene by `name_key`. Returns `{scene, key, isNew, editors}`. Nickname: 2–16 chars of letters, digits, space and `- _ . &` |
+| `POST /api/scenes/:id/base {baseId}` | Pick or switch the base scene |
+| `GET /api/scenes/:id?since=rev` | Poll own scene (§5) |
+| `POST /api/scenes/:id/ops {ops}` | Apply ops → `{rev, results}`. Returns 423 while voting |
+| `POST /api/items/:id/status {status}` | Sandbox reports a runtime error or pause |
+| `GET /svg/:itemId/:rev.svg` | Sanitised SVG. Headers: `Cache-Control: immutable`, `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox`, `nosniff` |
+| `GET /api/wall?since=seq` | Wall poll (no keys in the answer) |
+| `GET /api/vote` · `PUT /api/vote/ballot` | Vote state, candidates and own ballot · save the ballot `{first, second?, third?}` |
+| `POST /api/admin/login {pin}` | 4-digit PIN → HttpOnly session cookie |
+| `POST /api/admin/scenes/:id/hide {hidden}` | Eye toggle |
+| `POST /api/admin/vote {state}` | `closed` → `open` → `revealed`, or back to `closed` (reopens editing) |
+| `GET /api/admin/results` | Points, places, ballot count |
+| `GET /api/admin/export` | **Could:** all scenes as JSON, to keep after the event |
+
+**Rate limits are per scene, never per IP**, because the whole meetup sits behind one Wi-Fi NAT. Ops are capped at
+30/s per scene. After 5 wrong PIN tries in total, the PIN form locks for 60 s.
+
+---
+
+## 7. MCP server
+
+- **Endpoint** `POST /mcp/:key`: Streamable HTTP, **stateless** (a new `McpServer` + transport per request,
+  `sessionIdGenerator: undefined`). The key in the URL picks the scene, so setup needs no headers. Check the
+  current SDK README for exact import paths.
+- **Server `instructions`** cover:
+  - what the app is, the 1920×1080 stage, the 4 layers, and "call `get_my_scene` first"
+  - style rules: flat, chunky, toy-like, the style A palette, no outlines thinner than 4 px
+  - SVG limits: ≤ 150 KB, no external references; animated SVG (SMIL/CSS) is welcome
+
+  They are short and repeated in the tool descriptions, because not every client reads server instructions.
+- Every tool call updates `agent_at`, which lights "Agent connected" in the editor's AI tab.
+
+| Tool | Input → output |
+|---|---|
+| `get_my_scene` | `{include_snapshot?}` → base scene description, **anchors**, layers, items (id, kind, name, layer, box, status), vote state, snapshot PNG (**Could**) |
+| `get_guide` | `{topic: style\|svg\|code\|tixy\|placement}` → longer how-to with examples |
+| `list_stickers` | `{query?}` → library stickers (id, name, tags) |
+| `add_sticker` | `{sticker, at, width?, layer?}` → id |
+| `add_svg` | `{svg, name, at, width, layer?, effects?}` → id, or sanitiser errors |
+| `add_code` | `{code, name, at, width, height, layer?}` → id. The server first compiles it with `new vm.Script(...)` (compile only, never run) and returns syntax errors |
+| `add_tixy` | `{expr, name, at, width, height, cols?, rows?, shape?, colors?, layer?}` → id |
+| `update_item` | `{id, …fields}`: move, resize, layer, effects, new svg/code |
+| `delete_item` | `{id}` |
+| `get_sketches` | → each sketch: id, box, nearby anchor, hint, strokes as SVG path |
+| `replace_sketch` | `{id, svg}` → the sketch becomes an `svg` item in the same box and layer |
+
+**`at`** is an anchor name (`"roof_left"`), `{anchor, dx, dy}`, or `{x, y}`:
+- A *surface* anchor (ground, roof, windowsill) puts the item's bottom centre on the point.
+- An *area* anchor (sky, wall) centres the item and spreads out repeated items.
+
+Runtime errors of code items come back through `status` in `get_my_scene`, so the agent can fix its code.
+
+**Connect panel commands** (URL = `https://<host>/mcp/<key>`):
+- Claude Code: `claude mcp add --transport http xmas <URL>`
+- Codex: `codex mcp add xmas --url <URL>`
+- Gemini CLI: `gemini mcp add --transport http xmas <URL>`
+- Cursor `~/.cursor/mcp.json`: `{"mcpServers":{"xmas":{"url":"<URL>"}}}`
+- VS Code `.vscode/mcp.json`: `{"servers":{"xmas":{"type":"http","url":"<URL>"}}}`
+- Claude app: Settings → Connectors → Add custom connector → paste the URL
+- Anything else: "Connect to the MCP server at <URL> and decorate my Christmas scene."
+
+**Without an agent:**
+- **Copy AI prompt** copies a prompt with the scene description, anchors and format rules, ending with "answer with
+  one SVG" (or code, or tixy).
+- **Paste SVG / code** detects the type: `<svg` → svg, `function draw` → code, a single expression using
+  `t, i, x, y` → tixy. It shows a preview, then "Add to scene".
+
+---
+
+## 8. Code and tixy sandbox
+
+- **Code contract:**
+  - The code defines `function draw(ctx, t, w, h)`. `t` is seconds.
+  - Top-level code runs once, so `let` state persists between frames.
+  - Helpers in scope: `lerp, ease, spring, loop, noise, rand(seed), TAU, PALETTE`.
+  - The canvas is cleared before each frame.
+- **Tixy contract:** `(t, i, x, y)` with the `Math` functions in scope. The return value can be:
+  - a number (tixy rules: size, and sign → colour)
+  - a colour string
+  - an emoji
+  - `{size, color, shape}`
+- **One worker per scene view**, loaded from `/sandbox.js`.
+  - The worker has its own response header `Content-Security-Policy: script-src 'self' 'unsafe-eval'; connect-src 'none'`: it can compile user code but can't reach the network.
+  - Before compiling, the worker also deletes `fetch`, `XMLHttpRequest`, `WebSocket`, `importScripts`, `EventSource`, `indexedDB` and `caches`.
+- Canvases go to the worker with `transferControlToOffscreen()`, at most 960×540 px each.
+- **Budget:** the worker measures each item every frame.
+  - Over 8 ms on average → throttled to 15 fps.
+  - Over 25 ms → paused with status `paused: too slow`.
+- **Watchdog:** the worker sends a heartbeat every frame.
+  - If none arrives for 1 s (an endless loop), the main thread terminates the worker.
+  - It marks that scene's code items `paused` and restarts only the tixy items.
+  - Editing an item clears its paused state.
+- Errors (`error: ReferenceError … line 3`) show on the item in the editor and go to the server through the status
+  endpoint.
+
+---
+
+## 9. Security and limits
+
+- **App CSP:** `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self'; frame-ancestors 'none'`.
+- **SVG sanitiser** (server, before storing):
+  - Parse as XML. The root must be `<svg>`.
+  - Keep only an allowlist: shape, gradient, filter, text, `use`/`symbol` and animation elements.
+  - Drop `script`, `foreignObject`, `iframe`, every `on*` attribute, and any `href` that isn't `#…` or `data:image/(png|jpeg|gif)`.
+  - Strip `@import` and external `url()` inside `<style>`.
+  - Add a `viewBox` if it's missing.
+  - Limits: ≤ 150 KB and ≤ 5000 elements.
+  - `<img>` rendering plus the CSP on `/svg/` mean a case the sanitiser misses still can't run script.
+- **Limits:** 300 items per scene, 3 MB of SVG per scene, 20 KB per code item, request body ≤ 1 MB.
+- **Nicknames** are only ever rendered as text. Admin hide is the moderation tool.
+- **Who can edit:** anyone who types a nickname edits that scene. That is the team feature, by design. The scene key
+  mainly keeps the wall API from handing out edit rights.
+- `ADMIN_PIN` comes from an env var. The session cookie is HttpOnly and SameSite=Strict.
+
+---
+
+## 10. Screens
+
+All in style A. "Prototyped" means a file in `design/prototypes/` shows it.
+
+- **Join** (prototyped):
+  - Flow: nickname → if the name exists, a "join the team" sheet → base scene picker → editor with 3 first-visit tips.
+  - A returning device skips the nickname (stored in `localStorage`, with a "Not you?" link).
+- **Editor** (prototyped):
+  - Portrait and landscape as on the canvas. The open panel may take about 40 % of the screen, because it covers
+    the scene and collapses.
+  - Laptop: docked panel and drag and drop.
+  - Keys: Delete, Cmd/Ctrl+Z (own undo stack of inverse ops), Cmd/Ctrl+D, arrows to nudge, `[` `]` for order.
+- **Edit tab:** selected item's name and layer, effect chips (Sway, Glow, Blink, Spin, Bob), Size and Turn sliders.
+- **AI & code tab:**
+  - Agent status light; the MCP URL with Copy; agent chips that show the matching command.
+  - Copy AI prompt; Paste SVG / code.
+  - Write code: a textarea with Run and inline errors.
+  - Tixy panel: expression, grid, shape, colours, and examples from `christmas-screensaver.md` §6.
+- **Brushes:**
+  - Draw with one finger while the Brushes tab is open; two fingers pan.
+  - Magic pen makes a `sketch` item with a dashed box, the text "Ask your AI to make it nice" and an optional hint field.
+- **Voting on the phone** (prototyped): banner sheet when voting opens → rank 1st/2nd/3rd → check & send → sent.
+- **Wall** (prototyped): grid, side menu, focus, eye, Updated glow, QR. Built in code in the same style:
+  - **PIN screen**: 4 big digit buttons.
+  - **Auto-tour**: full-screen scene for 8 s each, crossfade, big nickname, QR stays; updated scenes first.
+  - **Voting overlay**: "Vote on your phone" + QR + ballot count.
+  - **Results**: podium reveal 3rd → 2nd → 1st, with the scenes playing live.
+- **Christmas surprise (Čert):**
+  - A client-only overlay on the wall. The character is an SVG in parts (body, horns, tail, chain, sack, legs) with a CSS walk cycle.
+  - He walks to the clicked point. Tiles he touches shake, and their items fly off with random CSS transforms.
+  - Turning him off makes him walk out, and every item flies back.
+  - Nothing is sent to the server.
+
+---
+
+## 11. Content
+
+- **Base scenes:** `content/bases/<id>/` holds 4 layer SVGs (1920×1080) and `base.json`:
+  `{id, name, description (for agents), palette, anchors: [{name, kind: surface|area, x, y, w, h, layer, note}]}`.
+  - Village anchors, for example: `sky, moon, roof_left, roof_right, chimney, door_left, between_houses, ground, ground_left, ground_right, hills`.
+  - Placeholder art for all 4 is in `design/prototypes/JoinFlow.dc.html` (320×180, scale ×6).
+- **Stickers:** about 30 SVGs in style A (flat shapes, the palette, chunky).
+  - Examples: tree, star, gift, snowman, reindeer, sleigh, bell, bauble, candy cane, gingerbread, stocking, wreath,
+    mug, penguin, fox, owl, lamp post, sign, snowflake, moon, house, elf hat, cookie, present pile, candle, angel,
+    train, robot elf, laptop with a Santa hat.
+  - `stickers.json` holds id, name, tags, category and default width.
+  - Categories: Popular, Decor, Weather, Characters, My creations.
+
+---
+
+## 12. Build plan: components in order
+
+Build the components one by one, in this order. Each step ends deployed and working. **Must** = the meetup
+works without it failing. **Should** = the fun extras; cut these first if time runs out. **Could** = only with time left.
+Step 3 can run in parallel with everything (a separate agent). Steps 8–9 (editor) and 10 (wall) can also run in
+parallel once steps 4–6 are done.
+
+### Step 1: Skeleton and deploy (Must)
+- Builds: repo layout from §2, Express server serving a Vite React app, SQLite file on the volume, deploy to the host.
+- Done when: the app's URL opens over HTTPS on a phone and the server survives a restart with its DB intact.
+
+### Step 2: Shared types and limits (Must)
+- Builds: `shared/types.ts` (Scene, Item per kind, Op, vote state), `limits.ts` (§9), anchor types.
+- Done when: server and web both import them; `tsc` passes.
+
+### Step 3: Content pack v0 (Must, parallel)
+- Builds: 4 base scenes with layer SVGs + `base.json` with anchors; ~30 stickers + `stickers.json` (§11).
+- Depends on: step 2 (anchor format).
+- Done when: every file loads as an `<img>` and looks right on the 1920×1080 stage.
+
+### Step 4: `<Stage>` renderer (Must)
+- Builds: scaling, 4 layers, base scene layers, sticker/svg items, effects, the 3D layer view transform (§4).
+- Depends on: steps 2, 3 (one base scene is enough to start).
+- Done when: a hard-coded scene renders the same in a 390 px box and full screen, and the 3D toggle animates.
+
+### Step 5: Server core (Must)
+- Builds: DB schema (§3), `join`, `base`, `ops` (field-level patch, tombstones, idempotent opIds), scene poll, wall
+  poll, `/svg/` route with the sanitiser (§9), per-scene rate limits.
+- Depends on: steps 1, 2.
+- Done when: a script can join, send ops twice (applied once), poll changes, and get a sanitised SVG back.
+
+### Step 6: Sync client (Must)
+- Builds: local store, outbox in `localStorage`, 2 s debounce + Save flush, 2 s polling with re-applying pending ops,
+  status pill states, offline badge (§5).
+- Depends on: step 5.
+- Done when: two browsers editing one scene converge; going offline, editing, and reconnecting loses nothing.
+
+### Step 7: Join flow (Must)
+- Builds: nickname screen with dice, "already has a scene" sheet, base scene picker, remembered nickname, "Not you?".
+- Depends on: steps 4, 5, 6. Prototype: `JoinFlow.dc.html`.
+- Done when: a new nickname lands in an empty scene with the chosen base, an existing one joins that scene.
+
+### Step 8: Editor shell (Must)
+- Builds: portrait sheet, landscape rail + panel, laptop docked panel; tabs; collapse; corner pill + Save; zoom pill,
+  double-tap, pinch, pan, minimap; "turn your phone" tip.
+- Depends on: step 4. Prototypes: `PhonePortrait.dc.html`, `PhoneLandscape.dc.html`.
+- Done when: the layout matches the prototypes on a real iPhone and Android phone in both orientations, and the
+  scene starts whole in portrait.
+
+### Step 9: Editing items (Must)
+- Builds: Add tab (categories, search, tap to place in the view centre, drag in on laptop); select; move, pinch-resize,
+  rotate; floating toolbar (effects, forward, back, delete); Edit tab (§10); Layers tab with active layer and 3D view.
+- Depends on: steps 6, 8.
+- Done when: a user can build a decorated scene by hand on a phone and every change survives a reload.
+
+### Step 10: Admin wall (Must)
+- Builds: PIN screen, tile grid with 3 s polling, Updated glow + badge, focus view with big nickname, side menu with
+  focus and eye, hide/unhide via API, QR tile from the public URL.
+- Depends on: steps 4, 5. Prototype: `ToyWall.dc.html`.
+- Done when: phones joining and editing show up on the wall within a few seconds, and hidden scenes disappear.
+
+### Step 11: MCP server (Must)
+- Builds: stateless Streamable HTTP endpoint, server instructions, tools from §7 except the sketch tools, anchor
+  placement, `agent_at`.
+- Depends on: step 5.
+- Done when: Claude Code, Codex and the Claude app (custom connector) connect to the deployed URL, read the scene and
+  add an SVG on the roof that appears in the editor and on the wall.
+
+### Step 12: AI & code tab (Must)
+- Builds: Connect panel (URL, Copy, per-agent commands, status light), Copy AI prompt, Paste SVG / code box with type
+  detection and preview.
+- Depends on: steps 9, 11.
+- Done when: a user without an agent can paste an SVG from a chatbot and see it in the scene.
+
+### Step 13: Voting (Must)
+- Builds: vote state machine, edit freeze (423), ballot API with validation, phone screens (opens sheet, rank, check &
+  send, sent + ballot count), wall voting overlay, results podium with the tie-breaker.
+- Depends on: steps 7, 10. Prototype: `VoteFlow.dc.html`.
+- Done when: a full round (open → ballots from several phones and a team → close → reveal) gives the right places.
+
+### Step 14: Code and tixy (Should)
+- Builds: sandbox worker with CSP, budget and watchdog (§8); code and tixy items in `<Stage>`; Write code and Tixy
+  panels; `add_code` / `add_tixy` tools; status reporting.
+- Depends on: steps 4, 11, 12.
+- Done when: a snowfall tixy and a `draw()` animation run on the phone and the wall, and `while(true){}` only pauses
+  that item.
+
+### Step 15: Auto-tour (Should)
+- Builds: full-screen tour on the wall (§10), start/stop from the title bar.
+- Depends on: step 10.
+
+### Step 16: Christmas surprise / Čert (Should)
+- Builds: the 2D character, walk-to-click, tile smashing, fly-back on exit (§10). Wall only.
+- Depends on: step 10.
+
+### Step 17: Brushes and magic pen (Should)
+- Builds: Snow, Grass, Light string, Neon and Garland brushes; magic pen sketch items; `get_sketches` /
+  `replace_sketch` tools.
+- Depends on: steps 9, 11.
+- Done when: "make my sketch nice" in an agent turns a scribble into an SVG in place.
+
+### Step 18: Polish (Should)
+- Builds: first-visit tips (spotlight, 3 steps, "?" to replay), laptop keyboard shortcuts, undo.
+- Depends on: steps 7–9.
+
+### Could (only with time left)
+Agent snapshot PNG (resvg), image upload, follow-path effect, admin export, admin "lock scene", free-orbit 3D view.
+
+### Before the meetup
+Stop adding features first. Then:
+- Run `scripts/loadtest.ts` (40 fake editors sending ops and polling for 10 minutes).
+- Test on iPhone Safari, Android Chrome and a laptop.
+- Back up the DB.
+- Go through §13.
+
+---
+
+## 13. Meetup checklist
+
+- Wall laptop: Chrome full-screen (kiosk), sleep and screen saver off, projector at 1920×1080, sound off.
+- Open the wall, log in with the PIN, check that the QR scans from the back of the room.
+- Seed one demo scene (e.g. "Santa's helpers") so the wall isn't empty when people arrive.
+- Test the venue Wi-Fi with a phone. Keep the tunnel command ready.
+- Have one agent connected beforehand (Claude Code) for a live demo: "ask your agent to draw a reindeer on the roof".
+- After the event: export the scenes and wipe the DB.
+
+---
+
+## 14. Style A tokens
+
+Taken from the prototypes in `design/prototypes/`.
+
+- **Fonts:** Lilita One for headings, big buttons and nicknames on the wall; Nunito 600/700/800 for everything else.
+- **Text:** navy `#17325C` (darker `#0B1D3A`); secondary `#4A5F80` and `#2C4A70`; error `#C42B34`.
+- **Brand colours:**
+  - Red `#D7322A`, bottom shadow `#9E1F19`.
+  - Yellow `#FFC531`, shadow `#C98F00`.
+  - Green `#187A43` (shadow `#0F5A30`) and `#22A45D` (shadow `#13703D`).
+  - Disabled `#C9D3DE`, shadow `#A9B6C4`.
+- **Phone background:** `#BFE6FB` with a white dot pattern: `radial-gradient(rgba(255,255,255,.6) 1.5px, transparent 1.6px)` on a 24 px grid.
+  - Fields: `#EEF7FD`. Card shadow: `#8CC8EA`.
+- **Wall background:** `#1F5FC4` with the same dots at 28 px; shadow `#123E85`.
+- **Medals:** gold `#FFC531`, silver `#C9D6E3`, bronze `#E59A5C`.
+- **Scene palette:**
+  - Sky `#3A86E8` / `#6CB8F5`, moon `#FFE27A`.
+  - Snow `#FFFFFF` / `#E6F6FF`, wood `#8A5A2B`, pine `#187A43` / `#2FA36B`.
+  - Bulbs `#FF5A5A`, `#FFE27A`, `#5AE08F`.
+- **Shapes:**
+  - "Toy buttons": solid fill, no border, radius 14–18 px, hard bottom shadow `0 4–6px 0 <darker>` with no blur.
+  - Chips and pills: radius 999 px.
+  - Cards: white, radius 18–22 px, `0 5px 0 #8CC8EA`.
+  - Touch targets at least 44 px.
+- **Icons:** inline stroke SVGs, 2.2–3 px stroke, round caps. No emoji in the UI.
+- **Motion:** pulse ring for "Updated" and the tips spotlight. Respect `prefers-reduced-motion`.
+
+---
+
+## 15. Risks
+
+| Risk | Plan |
+|---|---|
+| Time | Follow the order in §12. Cut Should steps from the bottom up |
+| Venue Wi-Fi | Public host, tiny payloads, offline outbox. Phones on mobile data still work |
+| Wall laptop too slow with many code items | 10 fps in grid view, last frame only as a fallback |
+| MCP client quirks | Stateless Streamable HTTP, tested with 3 clients in step 11. Copy prompt / Paste box always works |
+| Someone vandalises a scene by typing its nickname | Admin hide. **Could:** admin "lock scene" |
+| Bad SVG / code | Sanitiser + `<img>` + CSP; sandbox worker with watchdog |

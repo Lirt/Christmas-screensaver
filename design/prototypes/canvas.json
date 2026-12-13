@@ -1,0 +1,148 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-13T17:30:00Z"
+  },
+  "title": "Christmas screensaver UI prototypes",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "PhonePortrait.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "1 · Phone editor · portrait",
+      "is_interactive": true
+    },
+    "PhoneLandscape.dc.html": {
+      "x": 470,
+      "y": 0,
+      "w": 844,
+      "h": 390,
+      "title": "1 · Phone editor · landscape",
+      "is_interactive": true
+    },
+    "JoinFlow.dc.html": {
+      "x": 0,
+      "y": 1364,
+      "w": 1680,
+      "h": 904,
+      "title": "2 · Join flow · phone",
+      "is_interactive": true
+    },
+    "VoteFlow.dc.html": {
+      "x": 0,
+      "y": 2788,
+      "w": 1680,
+      "h": 904,
+      "title": "3 · Voting · phone",
+      "is_interactive": true
+    },
+    "ToyWall.dc.html": {
+      "x": 0,
+      "y": 4212,
+      "w": 1280,
+      "h": 720,
+      "title": "4 · Admin wall · projector",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "PhonePortrait.dc.html",
+    "PhoneLandscape.dc.html",
+    "JoinFlow.dc.html",
+    "VoteFlow.dc.html",
+    "ToyWall.dc.html"
+  ],
+  "notes": {
+    "intro": {
+      "x": 1400,
+      "y": 0,
+      "w": 420,
+      "size": 24,
+      "fill": "green",
+      "text": "Accepted designs only: style A \"Toy workshop\". Build these. Rejected looks (pixel, paper, candy) and the first editor draft were removed; they stay in the version history. Spec: TECH-PLAN.md in the repo (section \"Style A tokens\" has fonts, colours and button shapes). Screens not drawn here are built in code in the same style. Scenes, names and the QR code are placeholders."
+    },
+    "tE": {
+      "x": 0,
+      "y": -260,
+      "w": 240,
+      "kind": "title1",
+      "maxW": 1820,
+      "text": "1 · Phone editor: scene first, small tabbed controls"
+    },
+    "how2": {
+      "x": 470,
+      "y": 480,
+      "w": 400,
+      "size": 24,
+      "fill": "blue",
+      "text": "Try it in Play: tap a tab to open it, tap the same tab again to collapse the panel. Zoom with + / − or double-tap the scene, then drag to move around; the minimap shows where you are. Layers tab → Show layers in 3D. Pinch zoom and dragging items come in the real app; here the star only shows the selection and its floating toolbar."
+    },
+    "tJ": {
+      "x": 0,
+      "y": 1104,
+      "text": "2 · Join: QR → nickname → base scene → first tips",
+      "kind": "title1",
+      "maxW": 1680,
+      "w": 240
+    },
+    "how3": {
+      "x": 1740,
+      "y": 1424,
+      "w": 360,
+      "size": 24,
+      "fill": "green",
+      "text": "Try it in Play: type a nickname or tap the dice. Type a name that already exists (Team Rudolf, Marta, Gingerbros…) and the yellow tag jumps to phone 2: same name = same scene, so you join that team. Pick a base scene in phone 3; phone 4 uses it. Step through the tips with Next; the ? button brings them back. The 4 base scenes are placeholders."
+    },
+    "tV": {
+      "x": 0,
+      "y": 2528,
+      "text": "3 · Voting on the phone",
+      "kind": "title1",
+      "maxW": 1680,
+      "w": 240
+    },
+    "how4": {
+      "x": 1740,
+      "y": 2848,
+      "w": 360,
+      "size": 24,
+      "fill": "blue",
+      "text": "Try it in Play: tap scenes in phone 2 to rank them, tap again to remove. Phones 3 and 4 follow your picks. Sending needs a 1st place. My call: editing pauses while voting is open, so nobody changes their scene mid-vote. Hidden scenes are not on the ballot. Results reveal on the wall is built straight in code."
+    },
+    "tW": {
+      "x": 0,
+      "y": 3952,
+      "w": 240,
+      "kind": "title1",
+      "maxW": 1680,
+      "text": "4 · Admin wall on the projector"
+    },
+    "how": {
+      "x": 1340,
+      "y": 4212,
+      "w": 400,
+      "size": 24,
+      "fill": "green",
+      "text": "Try it in Play: fold the side menu, click a name or tile to focus it, use the eye to hide a scene. Real app: a 4-digit PIN screen first; \"Christmas surprise\" starts the Čert monster (wall only, nothing saved). Built in code in this style: PIN screen, auto-tour, voting overlay with QR, results podium, Čert."
+    }
+  },
+  "designSystems": [],
+  "attachments": {},
+  "noteOrder": [
+    "intro",
+    "tE",
+    "how2",
+    "tJ",
+    "how3",
+    "tV",
+    "how4",
+    "tW",
+    "how"
+  ]
+}
