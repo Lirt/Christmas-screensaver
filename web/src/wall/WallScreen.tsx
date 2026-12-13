@@ -1,19 +1,48 @@
-import { Card, Icon, Pill, ToyButton } from '../ui';
+import { useEffect, useState } from 'react';
+import { api } from '../sync';
+import { useWallUnit } from './hooks';
+import { PinScreen } from './PinScreen';
+import { Wall } from './Wall';
+import { useWallStore } from './wallStore';
+import './wall.css';
 
-// Placeholder: TECH-PLAN §12 step 10 (prototype: design/prototypes/ToyWall.dc.html).
-export function WallScreen() {
+type Auth = 'checking' | 'pin' | 'wall';
+
+/**
+ * /wall: PIN screen until `GET /api/admin/me` says admin, then the wall (TECH-PLAN §10).
+ * `onOpenVoting` is the hook point for the "Open voting" button (see wallActions.ts).
+ */
+export function WallScreen({ onOpenVoting }: { onOpenVoting?: () => void }) {
+  const [auth, setAuth] = useState<Auth>('checking');
+  const authLost = useWallStore((s) => s.authLost);
+  const u = useWallUnit();
+
+  useEffect(() => {
+    let dead = false;
+    const check = () =>
+      api.admin
+        .me()
+        .then((r) => !dead && setAuth(r.admin ? 'wall' : 'pin'))
+        .catch(() => {
+          if (!dead) setTimeout(check, 2000); // server not reachable yet: keep trying
+        });
+    void check();
+    return () => {
+      dead = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (authLost) {
+      useWallStore.setState({ authLost: false });
+      setAuth('pin');
+    }
+  }, [authLost]);
+
+  if (auth === 'wall') return <Wall onOpenVoting={onOpenVoting} />;
   return (
-    <main className="bg-wall" style={{ minHeight: '100dvh', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', placeItems: 'center', padding: 24 }}>
-      <Card onWall style={{ width: 'min(100%, 520px)', display: 'grid', gap: 16, textAlign: 'center', color: 'var(--navy)' }}>
-        <h1 style={{ fontSize: 44, color: 'var(--red)' }}>The Wall</h1>
-        <p style={{ margin: 0, color: 'var(--ink-2)' }}>Admin wall goes here.</p>
-        <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
-          <ToyButton variant="green" icon="play">Auto-tour</ToyButton>
-          <ToyButton variant="yellow" icon="star">Open voting</ToyButton>
-          <ToyButton variant="white" onWall icon="qr">Join</ToyButton>
-        </div>
-        <div><Pill tone="yellow"><Icon name="sparkle" size={14} /> Updated</Pill></div>
-      </Card>
+    <main className="wall-frame" style={{ '--u': `${u}px` } as React.CSSProperties}>
+      {auth === 'pin' ? <PinScreen onDone={() => setAuth('wall')} /> : null}
     </main>
   );
 }

@@ -1,28 +1,370 @@
-import { Card, Icon, Pill, ToyButton } from '../ui';
-import { useHealth } from '../ui/useHealth';
-import { LAYERS } from '@shared';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { BASES_INDEX_URL, NICKNAME_MAX, NICKNAME_MIN, NICKNAME_RE, cleanNickname, type Item, type JoinResponse } from '@shared';
+import { useSession } from '../session';
+import { api, ApiError } from '../sync/api';
+import { Stage } from '../stage';
+import { Icon, Sheet, ToyButton } from '../ui';
+import { randomNickname } from './nicknames';
+import { NotYouLink } from './NotYouLink';
+import './join.css';
 
-// Placeholder: TECH-PLAN §12 step 7 (prototype: design/prototypes/JoinFlow.dc.html).
+/**
+ * Join flow (TECH-PLAN §10, prototype design/prototypes/JoinFlow.dc.html).
+ *   no session           -> nickname screen (+ "name already has a scene" sheet)
+ *   session, no baseId   -> base scene picker
+ * App.tsx shows the editor as soon as the session has a baseId.
+ */
 export function JoinScreen() {
-  const health = useHealth();
+  const session = useSession((s) => s.session);
+  if (session && !session.baseId) return <BasePicker />;
+  return <NicknameStep />;
+}
+
+// ---------- shared bits ----------
+
+interface BaseInfo {
+  id: string;
+  name: string;
+}
+
+const FALLBACK_BASES: BaseInfo[] = [
+  { id: 'village', name: 'Snowy village' },
+  { id: 'forest', name: 'Winter forest' },
+  { id: 'workshop', name: 'Elf workshop' },
+  { id: 'snowfield', name: 'Snowfield' },
+];
+
+/** Short card captions from the prototype. */
+const BASE_BLURB: Record<string, string> = {
+  village: 'Roofs and chimneys',
+  forest: 'Night pines, frozen lake',
+  workshop: 'The North Pole factory',
+  snowfield: 'Draw everything yourself',
+};
+
+function useBases(): BaseInfo[] {
+  const [bases, setBases] = useState<BaseInfo[]>(FALLBACK_BASES);
+  useEffect(() => {
+    let alive = true;
+    fetch(BASES_INDEX_URL)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((list: unknown) => {
+        if (!alive || !Array.isArray(list)) return;
+        const ok = list.filter((b): b is BaseInfo => !!b && typeof b.id === 'string' && typeof b.name === 'string');
+        // Prototype order first (village, forest, workshop, snowfield), unknown bases after.
+        const rank = (id: string) => {
+          const n = FALLBACK_BASES.findIndex((b) => b.id === id);
+          return n < 0 ? 99 : n;
+        };
+        if (ok.length) setBases([...ok].sort((a, b) => rank(a.id) - rank(b.id)));
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return bases;
+}
+
+/** A 16:9 box showing a base scene (and optionally a scene's items) with real layer art. */
+function ScenePreview({
+  baseId,
+  items = [],
+  label,
+  className,
+}: {
+  baseId: string | null;
+  items?: Item[];
+  label?: string;
+  className?: string;
+}) {
   return (
-    <main className="bg-phone" style={{ minHeight: '100dvh', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', placeItems: 'center', padding: 20 }}>
-      <Card style={{ width: 'min(100%, 380px)', display: 'grid', gap: 14, textAlign: 'center' }}>
-        <h1 style={{ fontSize: 30, color: 'var(--red)' }}>Christmas Screensaver</h1>
-        <p style={{ margin: 0, color: 'var(--ink-2)' }}>
-          Join screen goes here. Layers: {LAYERS.join(', ')}.
-        </p>
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
-          <Pill tone={health && health !== 'error' ? 'green' : 'red'}>
-            <Icon name={health && health !== 'error' ? 'check' : 'close'} size={14} />
-            {health === null ? 'Checking server' : health === 'error' ? 'Server offline' : `Server ok, seq ${health.seq}`}
-          </Pill>
+    <div className={['join-preview', className].filter(Boolean).join(' ')}>
+      <Stage baseId={baseId} items={items} mode="grid" fit="cover" />
+      {label && <div className="join-preview__label">{label}</div>}
+    </div>
+  );
+}
+
+function errorText(e: unknown): string {
+  if (e instanceof ApiError) {
+    if (e.isNetwork) return "Can't reach the server. Check your Wi-Fi and tap the button to try again.";
+    if (e.status === 400) return e.message && !/^HTTP \d+$/.test(e.message) ? e.message : 'That nickname does not work. Try another one.';
+    if (e.status === 401 || e.status === 403 || e.status === 404)
+      return 'Your scene was not found on the server. Tap "Not you?" and join again.';
+    if (e.status === 429) return 'Too many tries at once. Wait a moment and tap the button again.';
+    return 'Something went wrong on the server. Tap the button to try again.';
+  }
+  return 'Something went wrong. Tap the button to try again.';
+}
+
+function validateNickname(raw: string): string | null {
+  const n = cleanNickname(raw);
+  if (!n) return null; // empty: no message, button just stays disabled
+  if (n.length < NICKNAME_MIN) return `Use at least ${NICKNAME_MIN} characters.`;
+  if (n.length > NICKNAME_MAX) return `Keep it to ${NICKNAME_MAX} characters or fewer (now ${n.length}).`;
+  if (!NICKNAME_RE.test(n)) return 'Letters, digits, spaces and - _ . & only, please.';
+  return null;
+}
+
+function Header() {
+  return (
+    <div className="join-title">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+        <path d="M17 3l3.2 8 8.6.7-6.6 5.6 2.1 8.4L17 21l-7.3 4.7 2.1-8.4-6.6-5.6 8.6-.7L17 3z" fill="#FFC531" stroke="#C98F00" strokeWidth="1.5" strokeLinejoin="round" />
+      </svg>
+      <h1>Christmas Screensaver</h1>
+    </div>
+  );
+}
+
+function Hill() {
+  return (
+    <svg className="join-hill" viewBox="0 0 390 60" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 34Q100 6 195 28T390 20V60H0Z" fill="#FFFFFF" />
+      <path d="M28 34L38 12L48 34ZM334 26L345 4L356 26Z" fill="#187A43" />
+    </svg>
+  );
+}
+
+// ---------- step 1: nickname ----------
+
+function NicknameStep() {
+  const setSession = useSession((s) => s.setSession);
+  const [name, setName] = useState('');
+  const [touched, setTouched] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [team, setTeam] = useState<{ res: JoinResponse; items: Item[] | null } | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const problem = validateNickname(name);
+  const valid = cleanNickname(name).length > 0 && problem === null;
+
+  const submit = async (e?: FormEvent) => {
+    e?.preventDefault();
+    if (!valid || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await api.join(cleanNickname(name));
+      if (res.isNew) {
+        setSession({ nickname: res.scene.nickname, sceneId: res.scene.id, key: res.key, baseId: res.scene.baseId, tipsSeen: false });
+        return;
+      }
+      setTeam({ res, items: null });
+      // Best effort: show the team's scene and item count in the sheet.
+      api
+        .pollScene(res.scene.id, res.key, 0)
+        .then((p) => setTeam((t) => (t && t.res === res ? { res, items: p.items } : t)))
+        .catch(() => {});
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const joinTeam = () => {
+    if (!team) return;
+    const { scene, key } = team.res;
+    setSession({ nickname: scene.nickname, sceneId: scene.id, key, baseId: scene.baseId, tipsSeen: false });
+  };
+
+  const pickAnother = () => {
+    setTeam(null);
+    setTimeout(() => {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    }, 0);
+  };
+
+  const showProblem = touched && problem;
+  return (
+    <main className="bg-phone join-screen">
+      <div className="join-body join-body--nick">
+        <div className="join-col">
+          <Header />
+          <ScenePreview baseId="village" className="join-art" />
+          <p className="join-tagline">Build a tiny Christmas scene. Tonight it plays on the big screen.</p>
         </div>
-        <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
-          <ToyButton variant="yellow" icon="dice">Surprise me</ToyButton>
-          <ToyButton variant="green" icon="play">Let's go</ToyButton>
+        <form className="join-col" onSubmit={submit} noValidate>
+          <div className="toy-card join-nickcard">
+            <label htmlFor="nick" className="join-label">
+              Your nickname
+            </label>
+            <div className="join-nickrow">
+              <input
+                id="nick"
+                ref={inputRef}
+                className={`join-input${showProblem ? ' is-bad' : ''}`}
+                value={name}
+                autoComplete="off"
+                autoCapitalize="words"
+                autoCorrect="off"
+                spellCheck={false}
+                enterKeyHint="go"
+                placeholder="elf42"
+                aria-invalid={showProblem ? true : undefined}
+                aria-describedby="nick-msg"
+                onChange={(e) => {
+                  setName(e.target.value);
+                  setTouched(true);
+                  setError(null);
+                }}
+              />
+              <ToyButton
+                variant="yellow"
+                size="lg"
+                iconOnly
+                icon="dice"
+                aria-label="Random nickname"
+                onClick={() => {
+                  setName(randomNickname(name));
+                  setTouched(true);
+                  setError(null);
+                }}
+              />
+            </div>
+            <div id="nick-msg" className="join-msg" role="status" aria-live="polite">
+              {showProblem ? (
+                <span className="join-msg__bad">{problem}</span>
+              ) : error ? (
+                <span className="join-msg__bad">{error}</span>
+              ) : (
+                <span className="join-msg__hint">
+                  <TeamIcon />
+                  Same nickname = same scene. Building as a team? Everyone types the same name.
+                </span>
+              )}
+              {showProblem && error ? <span className="join-msg__bad"> {error}</span> : null}
+            </div>
+          </div>
+          <ToyButton type="submit" variant={valid && !busy ? 'red' : 'disabled'} size="lg" block className="join-go" disabled={!valid || busy}>
+            {busy ? 'One moment...' : "Let's go"}
+            {!busy && <Icon name="chevron-right" size={24} strokeWidth={3} />}
+          </ToyButton>
+          <p className="join-foot">
+            No account, no password.
+            <br />
+            Only your nickname is shown on the big screen.
+          </p>
+        </form>
+      </div>
+      <Hill />
+
+      <Sheet open={!!team} onClose={pickAnother}>
+        {team && (
+          <div className="join-team">
+            <ScenePreview baseId={team.res.scene.baseId} items={team.items ?? []} label={team.res.scene.nickname} />
+            <h2 className="join-team__title">“{team.res.scene.nickname}” already has a scene</h2>
+            <p className="join-team__meta">{teamMeta(team.res, team.items)}</p>
+            <ToyButton variant="green-dark" size="lg" block onClick={joinTeam}>
+              <TeamIcon white />
+              Join the team
+            </ToyButton>
+            <button type="button" className="join-outline" onClick={pickAnother}>
+              Pick a different name
+            </button>
+          </div>
+        )}
+      </Sheet>
+    </main>
+  );
+}
+
+function teamMeta(res: JoinResponse, items: Item[] | null): string {
+  const parts: string[] = [];
+  // The join call itself counts this device as an editor: show only the others.
+  const others = Math.max(0, res.editors - 1);
+  if (others > 0) parts.push(`${others} ${others === 1 ? 'elf' : 'elves'} building now`);
+  if (items) parts.push(items.length === 0 ? 'no items yet' : `${items.length} ${items.length === 1 ? 'item' : 'items'}`);
+  const head = parts.join(' · ');
+  const tail = 'Same name = same scene: you build it together.';
+  return head ? `${head}. ${tail}` : tail;
+}
+
+function TeamIcon({ white }: { white?: boolean }) {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={white ? '#fff' : 'currentColor'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="toy-icon">
+      <circle cx="9" cy="8" r="3" />
+      <path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" />
+      <circle cx="17" cy="9" r="2.5" />
+      <path d="M16 14.2c2.8.3 5 2.8 5 5.8" />
+    </svg>
+  );
+}
+
+// ---------- step 2: base scene ----------
+
+function BasePicker() {
+  const session = useSession((s) => s.session)!;
+  const updateSession = useSession((s) => s.updateSession);
+  const bases = useBases();
+  const [picked, setPicked] = useState('village');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const current = useMemo(() => bases.find((b) => b.id === picked) ?? bases[0], [bases, picked]);
+
+  const start = async () => {
+    if (busy || !current) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await api.setBase(session.sceneId, session.key, current.id);
+      updateSession({ baseId: current.id }); // App switches to the editor
+    } catch (err) {
+      setError(errorText(err));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <main className="bg-phone join-screen">
+      <div className="join-body join-body--base">
+        <div className="join-col">
+          <div className="join-topbar">
+            <NotYouLink label="Back" className="join-backbtn" aria-label="Back to nickname" />
+            <div className="toy-pill join-namepill">
+              <span className="join-avatar">{session.nickname.charAt(0).toUpperCase()}</span>
+              <span>Hi, {session.nickname}!</span>
+            </div>
+          </div>
+          <h1 className="join-h1">Pick your scene</h1>
+          <p className="join-sub">This is your background. Add stickers, lights and code on top. You can switch it later.</p>
+          <ScenePreview baseId={current?.id ?? null} label={current?.name} className="join-bigpreview" />
         </div>
-      </Card>
+        <div className="join-col">
+          <div className="join-cards" role="radiogroup" aria-label="Base scene">
+            {bases.map((b) => {
+              const on = b.id === current?.id;
+              return (
+                <button key={b.id} type="button" role="radio" aria-checked={on} className={`join-basecard${on ? ' is-on' : ''}`} onClick={() => setPicked(b.id)}>
+                  <ScenePreview baseId={b.id} className="join-basecard__thumb" />
+                  <span className="join-basecard__name">{b.name}</span>
+                  {BASE_BLURB[b.id] && <span className="join-basecard__desc">{BASE_BLURB[b.id]}</span>}
+                  {on && (
+                    <span className="join-basecard__tick">
+                      <Icon name="check" size={16} strokeWidth={3.4} />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          <div className="join-msg join-msg--center" role="status" aria-live="polite">
+            {error && <span className="join-msg__bad">{error}</span>}
+          </div>
+          <ToyButton variant={busy ? 'disabled' : 'red'} size="lg" block className="join-go" onClick={start} disabled={busy}>
+            {busy ? 'One moment...' : 'Start decorating'}
+            {!busy && <Icon name="chevron-right" size={24} strokeWidth={3} />}
+          </ToyButton>
+          <p className="join-foot">
+            Not {session.nickname}? <NotYouLink label="Use another nickname" />
+          </p>
+        </div>
+      </div>
+      <Hill />
     </main>
   );
 }
