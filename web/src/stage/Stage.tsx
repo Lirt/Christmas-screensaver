@@ -13,6 +13,7 @@ import {
 } from 'react';
 import { LAYERS, SANDBOX, STAGE_H, STAGE_W, baseLayerUrl, type Item, type Layer, type SvgItem } from '@shared';
 import { ItemView, defaultSvgSrc } from './ItemView';
+import { SandboxProvider } from '../sandbox';
 import { computeFit, type StageFit, type ViewTransform } from './geometry';
 import './stage.css';
 
@@ -48,6 +49,8 @@ export interface StageProps {
   stageRef?: Ref<HTMLDivElement>;
   /** The container element (what fills the parent, overflow hidden). */
   hostRef?: Ref<HTMLDivElement>;
+  /** Runtime status of code/tixy items ('ok' | 'error: ...' | 'paused: ...'), deduped. The editor reports it to the server. */
+  onCodeStatus?: (itemId: string, status: string) => void;
 }
 
 /** Prototype stage was ~370 px wide; 3D values from PhonePortrait.dc.html are scaled to the 1920 px stage. */
@@ -100,6 +103,7 @@ export function Stage({
   resolveSvgSrc,
   stageRef,
   hostRef,
+  onCodeStatus,
 }: StageProps) {
   const host = useRef<HTMLDivElement | null>(null);
   const fitT = useStageFit(host, fit);
@@ -123,6 +127,7 @@ export function Stage({
 
   const cls = ['stage-host', `stage--${mode}`, view3d && 'stage--3d', className].filter(Boolean).join(' ');
   return (
+    <SandboxProvider onStatus={onCodeStatus}>
     <div
       className={cls}
       style={style}
@@ -159,6 +164,7 @@ export function Stage({
         {children != null ? <div className="stage-overlay">{children}</div> : null}
       </div>
     </div>
+    </SandboxProvider>
   );
 }
 

@@ -13,6 +13,7 @@ import { register as registerVote } from './api/vote';
 import { register as registerAdmin } from './api/admin';
 import { register as registerMcp } from './mcp';
 import { register as registerSvg } from './svg-sanitize';
+import { register as registerSandbox } from './sandbox-route';
 
 if (!ADMIN_PIN_SET) {
   console.warn(`[warn] ADMIN_PIN is not set. Using the default PIN 1225. Set ADMIN_PIN in production.`);
@@ -43,6 +44,7 @@ registerVote(app);
 registerAdmin(app);
 registerSvg(app); // GET /svg/:itemId/:rev.svg
 registerMcp(app); // POST /mcp/:key
+registerSandbox(app); // GET /sandbox.js
 
 // Unknown API / asset paths are real 404s, never the SPA shell.
 app.use(['/api', '/svg', '/mcp', '/content'], (_req, res) => {

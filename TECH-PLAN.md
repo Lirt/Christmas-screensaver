@@ -38,6 +38,7 @@ decided unless it is marked **Could**.
 | Drawn items scale | brush/lights/sketch `data.box?: [w,h]` is the box the points are measured in (default: the item's w,h). Resizing changes only w,h; the drawing scales uniformly, centred |
 | Stage API | `web/src/stage`: `<Stage>` fits 1920×1080 with `fit` or takes the editor's `viewTransform {scale,tx,ty}`; `useStageFit`, `clientToStage(El)`; 3D view = prototype values ×(1920/370). Wall tiles (`mode="grid"`) use a static glow |
 | Sync client | `web/src/sync`: visible items = server items + acked-but-not-yet-polled ops + outbox + drag preview. Outbox in `localStorage` (`xmas.outbox.<sceneId>`); a rejected op is dropped and logged; a rejected batch is retried one op at a time. Requests carry `X-Client-Id` (`xmas.clientId`) |
+| Sandbox worker | **Plain hand-written JS**, no build step: `web/src/sandbox/sandbox-worker.js`, served at `GET /sandbox.js` by `server/sandbox-route.ts` (own CSP, `no-cache`). The server prepends `self.__SANDBOX_CFG = {...SANDBOX, maxStatusChars}` from `shared/limits.ts`, so the budgets and blocked globals live in one place. Works unchanged in dev (Vite proxies `/sandbox.js` to :3000) and in the Docker image (`COPY web`). Host side: `web/src/sandbox/` (`SandboxHost`, `<SandboxCanvas>`, `useSandbox`), dev page `/dev/sandbox` |
 | Deploy | Step 1 ships `Dockerfile`, `fly.toml`, `README.md` but was **not** deployed (no flyctl or credentials on the build machine). Deploying is a manual step: see README |
 
 ---
@@ -266,6 +267,20 @@ Runtime errors of code items come back through `status` in `get_my_scene`, so th
   - If none arrives for 1 s (an endless loop), the main thread terminates the worker.
   - It marks that scene's code items `paused` and restarts only the tixy items.
   - Editing an item clears its paused state.
+- **Details decided while building (step 14):**
+  - Helpers: `lerp(a,b,k)`, `ease(k)` (in-out cubic), `spring(k)` (0..1, overshoots), `loop(t, period=1)` (sawtooth 0..1),
+    `noise(x,y?,z?)` (Perlin, **0..1**), `rand(seed)` (returns a function giving 0..1), `TAU`, `PALETTE` (frozen object:
+    `skyDark sky moon snow snowBlue wood pine pineLight bulbRed bulbYellow bulbGreen red yellow green greenLight navy wall gold silver bronze`).
+    Tixy has the same helpers plus every `Math` function and constant (bare `sin`, `PI`, ...).
+  - Code: `draw(ctx, t, w, h)` gets `w,h` = item box in stage px and the context is pre-scaled to them; the canvas backing store is at most 960x540 px.
+    User code is compiled inside an inner function, so `const lerp = ...` at top level is fine.
+  - Tixy: `y = 0` is the top row; a boolean `true` counts as 1; an arrow function `(t,i,x,y) => ...` or a body with `return` is accepted too.
+    Colour string = `#hex`, `rgb()/hsl()...` or a CSS name; any other short string is drawn as a glyph.
+  - Blocked in the worker (deleted and shadowed in the compile scope): the §8 list plus `postMessage, Worker, SharedWorker, BroadcastChannel, WebTransport, close, self, globalThis`. It is a guard against accidents, not a hostile-code boundary.
+  - Budget: the first 3 frames of an item get 4x the pause limit (JIT warm-up). A throttled item stays throttled until edited.
+  - The worker posts `busy {id}` before running user code, so after a watchdog kill only the item that was running is marked `paused: endless loop?` and all others are re-attached on a new worker (unknown culprit: all code items paused, tixy restarted). The same code is not run again until edited.
+  - Integration: `<Stage>` wraps itself in `<SandboxProvider onStatus={onCodeStatus}>` (one worker per Stage); `stage/CodeCanvas.tsx` renders `<SandboxCanvas>` from the provider's host and shows a status badge. `Stage` takes an optional `onCodeStatus(itemId, status)` for the editor to report statuses to the server.
+  - Canvases transfer only once: `<SandboxCanvas>` creates a fresh `<canvas>` in an effect (StrictMode-safe) and re-creates it when the host says `onReattachNeeded`.
 - Errors (`error: ReferenceError … line 3`) show on the item in the editor and go to the server through the status
   endpoint.
 

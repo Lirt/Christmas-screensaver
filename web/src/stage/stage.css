@@ -251,3 +251,27 @@
     transition: none;
   }
 }
+
+/* Live code/tixy canvas (step 14): transparent, the code draws the picture. */
+.stage-code--live {
+  background: none;
+  border-radius: 0;
+}
+.stage-code-badge {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: rgba(23, 50, 92, 0.85);
+  color: #ffe27a;
+  font-family: var(--font-body, sans-serif);
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
