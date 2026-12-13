@@ -3,7 +3,7 @@ import { useHealth } from '../ui/useHealth';
 import { LAYERS } from '@shared';
 
 // Placeholder: TECH-PLAN §12 step 7 (prototype: design/prototypes/JoinFlow.dc.html).
-export function JoinScreen({ onDone }: { onDone: () => void }) {
+export function JoinScreen() {
   const health = useHealth();
   return (
     <main className="bg-phone" style={{ minHeight: '100dvh', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', placeItems: 'center', padding: 20 }}>
@@ -20,7 +20,7 @@ export function JoinScreen({ onDone }: { onDone: () => void }) {
         </div>
         <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
           <ToyButton variant="yellow" icon="dice">Surprise me</ToyButton>
-          <ToyButton variant="green" icon="play" onClick={onDone}>Let's go</ToyButton>
+          <ToyButton variant="green" icon="play">Let's go</ToyButton>
         </div>
       </Card>
     </main>

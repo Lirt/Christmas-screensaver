@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useSession } from './session';
 import { JoinScreen } from './join/JoinScreen';
 import { EditorScreen } from './editor/EditorScreen';
 import { WallScreen } from './wall/WallScreen';
@@ -17,7 +17,8 @@ export function App() {
 }
 
 function PhoneApp() {
-  // Placeholder flow; the join/editor agents replace this with the real session store.
-  const [screen, setScreen] = useState<'join' | 'editor'>('join');
-  return screen === 'join' ? <JoinScreen onDone={() => setScreen('editor')} /> : <EditorScreen />;
+  // See web/src/session.ts for the flow. Voting screens overlay the editor (vote/).
+  const session = useSession((s) => s.session);
+  if (!session || !session.baseId) return <JoinScreen />;
+  return <EditorScreen session={session} />;
 }
