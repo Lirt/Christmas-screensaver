@@ -29,6 +29,8 @@ export const LayerSchema = z.enum(LAYERS);
 export const EffectSchema = z.enum(EFFECTS);
 export const PointSchema = z.tuple([num(), num()]);
 const points = z.array(PointSchema).max(MAX_POINTS_PER_STROKE);
+/** Natural box [w, h] the points of a drawn item are measured in (see BrushData). */
+const box = z.tuple([num(0, MAX_ITEM_SIZE), num(0, MAX_ITEM_SIZE)]).optional();
 
 export const StickerDataSchema = z.object({ sticker: z.string().min(1).max(MAX_ID_CHARS) });
 /** `svg` is the transient raw markup (see SvgData). The server strips it before storing. */
@@ -42,13 +44,15 @@ export const BrushDataSchema = z.object({
   color: colour,
   size: num(0, 500),
   points,
+  box,
 });
 export const LightsDataSchema = z.object({
   points,
   colors: z.array(colour).max(16),
   twinkle: z.boolean(),
+  box,
 });
-export const SketchDataSchema = z.object({ points, hint: z.string().max(300).optional() });
+export const SketchDataSchema = z.object({ points, hint: z.string().max(300).optional(), box });
 export const CodeDataSchema = z.object({
   name,
   code: z.string().refine((s) => new TextEncoder().encode(s).length <= MAX_CODE_BYTES, {
