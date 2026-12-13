@@ -1,0 +1,409 @@
+/* Christmas surprise (Čert): overlay, walk cycle and tile effects. Transforms and opacity only. */
+
+.cert-overlay {
+  position: fixed;
+  z-index: 40;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.cert-overlay[data-capturing='true'] {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* the actor: positioned every frame with translate3d; --cert-h is set by the controller */
+.cert-actor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: var(--cert-h, 240px);
+  aspect-ratio: 240 / 300;
+  will-change: transform;
+  pointer-events: none;
+}
+.cert-flip {
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 100%;
+}
+.cert-actor.is-left .cert-flip {
+  transform: scaleX(-1);
+}
+.cert-actor.is-fading {
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.cert-svg * {
+  transform-box: view-box;
+}
+.cert-svg,
+.cert-svg g {
+  overflow: visible;
+}
+
+/* ---- idle ---- */
+.cert-bob {
+  transform-origin: 120px 286px;
+  animation: cert-breathe 2.4s ease-in-out infinite;
+}
+.cert-tail {
+  transform-origin: 86px 214px;
+  animation: cert-wag 1.1s ease-in-out infinite alternate;
+}
+.cert-chain {
+  transform-origin: 174px 214px;
+  animation: cert-jingle 1.6s ease-in-out infinite alternate;
+}
+.cert-sack {
+  transform-origin: 66px 120px;
+  animation: cert-sack-sway 2.4s ease-in-out infinite alternate;
+}
+.cert-head {
+  transform-origin: 128px 140px;
+  animation: cert-head-idle 3.2s ease-in-out infinite alternate;
+}
+.cert-eye {
+  animation: cert-blink 4.2s infinite;
+}
+.cert-eye + .cert-eye {
+  animation-delay: 0s;
+}
+.cert-arm-front {
+  transform-origin: 150px 152px;
+}
+.cert-arm-back {
+  transform-origin: 98px 152px;
+}
+.cert-leg-a {
+  transform-origin: 96px 226px;
+}
+.cert-leg-b {
+  transform-origin: 144px 226px;
+}
+.cert-hop {
+  transform-origin: 120px 286px;
+}
+.cert-hop.is-hopping {
+  animation: cert-hop 0.7s cubic-bezier(0.3, 0.1, 0.3, 1);
+}
+.cert-sack.is-bumped {
+  animation: cert-sack-bump 0.35s ease-out;
+}
+
+/* ---- walking ---- */
+.cert-actor.is-walking .cert-bob {
+  animation: cert-bob 0.5s ease-in-out infinite;
+}
+.cert-actor.is-walking .cert-leg-a {
+  animation: cert-swing 0.5s ease-in-out infinite alternate;
+}
+.cert-actor.is-walking .cert-leg-b {
+  animation: cert-swing 0.5s ease-in-out infinite alternate-reverse;
+}
+.cert-actor.is-walking .cert-arm-front {
+  animation: cert-arm 0.5s ease-in-out infinite alternate-reverse;
+}
+.cert-actor.is-walking .cert-arm-back {
+  animation: cert-arm-small 0.5s ease-in-out infinite alternate;
+}
+.cert-actor.is-walking .cert-tail {
+  animation: cert-wag 0.28s ease-in-out infinite alternate;
+}
+.cert-actor.is-walking .cert-chain {
+  animation: cert-jingle 0.25s ease-in-out infinite alternate;
+}
+.cert-actor.is-walking .cert-sack {
+  animation: cert-sack-sway 0.5s ease-in-out infinite alternate;
+}
+.cert-actor.is-walking .cert-head {
+  animation: cert-head-walk 0.5s ease-in-out infinite alternate;
+}
+
+/* ---- waving goodbye (chain jingles with the arm) ---- */
+.cert-actor.is-waving .cert-arm-front {
+  animation:
+    cert-wave-up 0.35s ease-out forwards,
+    cert-wave 0.32s 0.35s ease-in-out infinite alternate;
+}
+.cert-actor.is-waving .cert-chain {
+  animation: cert-jingle 0.2s ease-in-out infinite alternate;
+}
+
+@keyframes cert-breathe {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.015, 1.03);
+  }
+}
+@keyframes cert-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.2deg);
+  }
+  50% {
+    transform: translateY(-9px) rotate(1.2deg);
+  }
+}
+@keyframes cert-swing {
+  from {
+    transform: rotate(-26deg);
+  }
+  to {
+    transform: rotate(26deg);
+  }
+}
+@keyframes cert-arm {
+  from {
+    transform: rotate(-28deg);
+  }
+  to {
+    transform: rotate(28deg);
+  }
+}
+@keyframes cert-arm-small {
+  from {
+    transform: rotate(-6deg);
+  }
+  to {
+    transform: rotate(6deg);
+  }
+}
+@keyframes cert-wag {
+  from {
+    transform: rotate(-14deg);
+  }
+  to {
+    transform: rotate(16deg);
+  }
+}
+@keyframes cert-jingle {
+  from {
+    transform: rotate(-10deg);
+  }
+  to {
+    transform: rotate(14deg);
+  }
+}
+@keyframes cert-sack-sway {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(4deg);
+  }
+}
+@keyframes cert-head-idle {
+  from {
+    transform: rotate(-2deg);
+  }
+  to {
+    transform: rotate(2.5deg);
+  }
+}
+@keyframes cert-head-walk {
+  from {
+    transform: rotate(1.5deg) translateY(0);
+  }
+  to {
+    transform: rotate(-1.5deg) translateY(-2px);
+  }
+}
+@keyframes cert-blink {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes cert-hop {
+  0% {
+    transform: translateY(0) scale(1.05, 0.93);
+  }
+  25% {
+    transform: translateY(-34px) scale(0.96, 1.06);
+  }
+  55% {
+    transform: translateY(0) scale(1.06, 0.92);
+  }
+  75% {
+    transform: translateY(-9px) scale(1, 1);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+@keyframes cert-sack-bump {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.14, 0.9);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes cert-wave-up {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-122deg);
+  }
+}
+@keyframes cert-wave {
+  from {
+    transform: rotate(-140deg);
+  }
+  to {
+    transform: rotate(-104deg);
+  }
+}
+
+/* ---- hint + puffs ---- */
+.cert-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--navy, #17325c);
+  font: 800 16px/1.2 Nunito, system-ui, sans-serif;
+  box-shadow: 0 4px 0 var(--card-shadow-color, #8cc8ea);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  animation: cert-hint 8s 1.6s forwards;
+}
+.cert-overlay.has-clicked .cert-hint {
+  display: none;
+}
+@keyframes cert-hint {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  8%,
+  88% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+.cert-puff {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* ---- tile effects (applied to the wall's tile elements) ---- */
+/* While smashed, items fly out of the tile: lift the tile above its neighbours and un-clip the stage. */
+.cert-smashed {
+  z-index: 6;
+  overflow: visible !important;
+}
+.cert-smashed .stage-host,
+.cert-smashed .stage-layer {
+  overflow: visible !important;
+  contain: none !important;
+}
+/* the sky gradient is the layer's own background and would spill out; paint it on the (tile-sized) host instead */
+.cert-smashed .stage-layer--sky {
+  background: none !important;
+}
+.cert-smashed .stage-host {
+  background: linear-gradient(180deg, #3a86e8 0%, #3a86e8 40%, #6cb8f5 100%);
+}
+.cert-shake {
+  animation: cert-tile-shake 0.6s ease-out;
+}
+.cert-settle {
+  animation: cert-tile-settle 0.55s ease-out;
+}
+/* individual transform properties so the tile's own `transform` is never overridden */
+@keyframes cert-tile-shake {
+  0% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+  12% {
+    translate: -9px 3px;
+    rotate: -2deg;
+    scale: 1.03;
+  }
+  26% {
+    translate: 8px -3px;
+    rotate: 1.8deg;
+  }
+  40% {
+    translate: -6px 2px;
+    rotate: -1.2deg;
+  }
+  56% {
+    translate: 5px -1px;
+    rotate: 0.9deg;
+  }
+  74% {
+    translate: -2px 1px;
+    rotate: -0.4deg;
+  }
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+}
+@keyframes cert-tile-settle {
+  0% {
+    scale: 1;
+  }
+  35% {
+    scale: 1.035;
+  }
+  65% {
+    scale: 0.99;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+/* ---- reduced motion: no walk cycle, he just fades; items only fade ---- */
+@media (prefers-reduced-motion: reduce) {
+  .cert-overlay *,
+  .cert-overlay {
+    animation: none !important;
+  }
+  .cert-hint {
+    opacity: 1;
+  }
+  .cert-actor {
+    transition: opacity 0.4s;
+  }
+  .cert-shake,
+  .cert-settle {
+    animation: none !important;
+  }
+}
