@@ -1,0 +1,18 @@
+[
+  {
+    "id": "village",
+    "name": "Snowy village"
+  },
+  {
+    "id": "forest",
+    "name": "Winter forest"
+  },
+  {
+    "id": "snowfield",
+    "name": "Snowfield"
+  },
+  {
+    "id": "workshop",
+    "name": "Elf workshop"
+  }
+]

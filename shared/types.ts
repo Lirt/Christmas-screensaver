@@ -43,8 +43,16 @@ export interface ItemBase {
 }
 
 export interface StickerData { sticker: string }
-/** The markup lives in the `svgs` table and is served at /svg/:itemId/:svgRev.svg. */
-export interface SvgData { name: string; svgRev: number }
+/**
+ * The markup lives in the `svgs` table and is served (sanitised) at /svg/:itemId/:svgRev.svg.
+ *
+ * `svg` is a TRANSIENT, write-only field. A client or MCP tool that wants to create or change the picture sends
+ * the raw markup in `data.svg` (with any `svgRev`, e.g. 0) on a `put`, or in a `patch`'s `data`. The server
+ * sanitises it, stores it under a new rev, sets `svgRev` itself and strips `svg` before storing `data`.
+ * Items read back from the server never contain `svg`. A put/patch without `svg` keeps the existing picture
+ * (a new svg item without markup is rejected).
+ */
+export interface SvgData { name: string; svgRev: number; svg?: string }
 /**
  * Drawn kinds (brush, lights, sketch): `points` are measured in a box of size `box` ([w, h], stage px, top-left
  * origin). When `box` is missing it is the item's own w,h. Resizing an item only changes w,h, so the drawing scales
@@ -111,6 +119,10 @@ export interface OpResult {
   ok: boolean;
   /** Machine-readable-ish reason when ok is false (e.g. 'deleted', 'too_many_items', 'invalid: ...'). */
   error?: string;
+  /** For svg puts/patches that carried markup: the rev the sanitised markup was stored under. */
+  svgRev?: number;
+  /** Sanitiser notes (things that were dropped), if any. */
+  warnings?: string[];
 }
 
 export interface OpsRequest { ops: Op[] }

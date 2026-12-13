@@ -1,0 +1,149 @@
+{
+  "id": "forest",
+  "name": "Winter forest",
+  "description": "A deep-blue starry night over a snowy pine forest. A huge pine (the big tree, x~1330, tip at y~140) stands on the right and several tall pines frame the left and right edges. In the middle is an open clearing with a frozen pond (x 600-880, y~900), a sled-track path and a small stump. A big yellow moon is at the top left. The sky, the clearing and the snowy forest floor (y 900-1000) are mostly free.",
+  "palette": [
+    "#17325C",
+    "#2B4E86",
+    "#FFE27A",
+    "#FFFFFF",
+    "#DCEBF7",
+    "#187A43",
+    "#22A45D",
+    "#146B3A",
+    "#8A5A2B",
+    "#9FD4F2"
+  ],
+  "anchors": [
+    {
+      "name": "sky",
+      "kind": "area",
+      "x": 1000,
+      "y": 200,
+      "w": 1500,
+      "h": 300,
+      "layer": "sky",
+      "note": "dark starry night sky"
+    },
+    {
+      "name": "moon",
+      "kind": "area",
+      "x": 400,
+      "y": 210,
+      "w": 230,
+      "h": 230,
+      "layer": "sky",
+      "note": "big yellow moon, top left"
+    },
+    {
+      "name": "tree_tops",
+      "kind": "area",
+      "x": 960,
+      "y": 480,
+      "w": 1800,
+      "h": 130,
+      "layer": "back",
+      "note": "the band of distant tree tops along the horizon"
+    },
+    {
+      "name": "big_tree",
+      "kind": "area",
+      "x": 1330,
+      "y": 560,
+      "w": 380,
+      "h": 560,
+      "layer": "middle",
+      "note": "the huge Christmas-tree-like pine on the right; hang baubles and lights here"
+    },
+    {
+      "name": "big_tree_top",
+      "kind": "surface",
+      "x": 1330,
+      "y": 140,
+      "w": 40,
+      "h": 140,
+      "layer": "middle",
+      "note": "the tip of the big tree, perfect for a star"
+    },
+    {
+      "name": "left_trees",
+      "kind": "area",
+      "x": 300,
+      "y": 640,
+      "w": 500,
+      "h": 500,
+      "layer": "middle",
+      "note": "two tall pines on the left edge"
+    },
+    {
+      "name": "clearing",
+      "kind": "area",
+      "x": 760,
+      "y": 640,
+      "w": 560,
+      "h": 340,
+      "layer": "middle",
+      "note": "open space between the trees, snowy clearing above the pond"
+    },
+    {
+      "name": "pond",
+      "kind": "surface",
+      "x": 740,
+      "y": 900,
+      "w": 380,
+      "h": 220,
+      "layer": "middle",
+      "note": "frozen pond, good for skaters and penguins"
+    },
+    {
+      "name": "stump",
+      "kind": "surface",
+      "x": 1038,
+      "y": 830,
+      "w": 50,
+      "h": 120,
+      "layer": "middle",
+      "note": "a small tree stump"
+    },
+    {
+      "name": "path",
+      "kind": "area",
+      "x": 1030,
+      "y": 930,
+      "w": 240,
+      "h": 260,
+      "layer": "middle",
+      "note": "a pale sled-track path winding into the forest"
+    },
+    {
+      "name": "ground",
+      "kind": "surface",
+      "x": 960,
+      "y": 950,
+      "w": 1700,
+      "h": 300,
+      "layer": "middle",
+      "note": "snowy forest floor in front of the trees"
+    },
+    {
+      "name": "ground_left",
+      "kind": "surface",
+      "x": 330,
+      "y": 950,
+      "w": 520,
+      "h": 300,
+      "layer": "middle",
+      "note": "snow at the foot of the left trees"
+    },
+    {
+      "name": "ground_right",
+      "kind": "surface",
+      "x": 1590,
+      "y": 950,
+      "w": 520,
+      "h": 300,
+      "layer": "middle",
+      "note": "snow at the foot of the right trees"
+    }
+  ]
+}

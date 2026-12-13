@@ -13,7 +13,6 @@ import {
   type Item,
   type ItemPatch,
   type Op,
-  type OpResult,
   type Scene,
   type ScenePollResponse,
   type VoteState,
@@ -252,7 +251,7 @@ async function flush(s: Session): Promise<void> {
       const r = results.get(op.opId);
       if (!r) continue; // not processed (should not happen): resend next time
       acked.add(op.opId);
-      if (r.ok) s.settling.push({ op: withServerSvgRev(op, (r as OpResult & { svgRev?: number }).svgRev), rev: res.rev });
+      if (r.ok) s.settling.push({ op: withServerSvgRev(op, r.svgRev), rev: res.rev });
       else {
         lastError = `${op.type} rejected: ${r.error ?? 'unknown'}`;
         console.warn('[sync] op rejected, dropped', op, r.error);

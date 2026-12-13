@@ -5,7 +5,7 @@ import type { Layer } from './types';
 /**
  * A named place on a base scene.
  * - surface: (x, y) is the point where an item's BOTTOM CENTRE sits (ground, roof, windowsill).
- *   `w` is the usable width along the surface, `h` is ignored (use 0).
+ *   `w` is the usable width along the surface, `h` is a suggested max item height.
  * - area: (x, y) is the CENTRE of a box `w` x `h` (sky, wall). Repeated items are spread inside it.
  */
 export interface Anchor {
@@ -48,7 +48,7 @@ export interface Sticker {
 
 // ---------- URLs of static content (served from /content) ----------
 
-export const BASES_INDEX_URL = '/content/bases/index.json'; // BaseScene[] (optional convenience index)
+export const BASES_INDEX_URL = '/content/bases/index.json'; // [{id, name}] in display order
 export const STICKERS_URL = '/content/stickers/stickers.json'; // Sticker[]
 export const baseJsonUrl = (baseId: string) => `/content/bases/${baseId}/base.json`;
 export const baseLayerUrl = (baseId: string, layer: Layer) => `/content/bases/${baseId}/${layer}.svg`;
