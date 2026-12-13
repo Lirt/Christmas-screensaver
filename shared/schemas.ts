@@ -7,6 +7,7 @@ import {
   MAX_ITEM_SIZE,
   MAX_NAME_CHARS,
   MAX_OPS_PER_REQUEST,
+  MAX_SVG_BYTES,
   MAX_POINTS_PER_STROKE,
   MAX_STATUS_CHARS,
   MAX_TIXY_EXPR_CHARS,
@@ -30,7 +31,12 @@ export const PointSchema = z.tuple([num(), num()]);
 const points = z.array(PointSchema).max(MAX_POINTS_PER_STROKE);
 
 export const StickerDataSchema = z.object({ sticker: z.string().min(1).max(MAX_ID_CHARS) });
-export const SvgDataSchema = z.object({ name, svgRev: z.number().int().min(0).max(1e9) });
+/** `svg` is the transient raw markup (see SvgData). The server strips it before storing. */
+export const SvgDataSchema = z.object({
+  name,
+  svgRev: z.number().int().min(0).max(1e9),
+  svg: z.string().max(MAX_SVG_BYTES).optional(),
+});
 export const BrushDataSchema = z.object({
   brush: z.enum(BRUSHES),
   color: colour,

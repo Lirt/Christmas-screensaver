@@ -1,6 +1,122 @@
-import type { Express } from 'express';
+// Scene routes: base scene, poll, ops, item status (TECH-PLAN §5, §6).
+import fs from 'node:fs';
+import path from 'node:path';
+import type { Express, Request, Response } from 'express';
+import { z } from 'zod';
+import {
+  ItemStatusRequestSchema,
+  MAX_OPS_PER_REQUEST,
+  OPS_PER_SECOND,
+  SetBaseRequestSchema,
+} from '@shared';
+import type { Item, OpsResponse, ScenePollResponse, SetBaseResponse } from '@shared';
+import { CONTENT_DIR } from '../config';
+import { db, nextSeq, transaction } from '../db';
+import { applyOps, getScene, rowToItem, setItemStatus } from '../ops';
+import { checkSceneKey, editingOpen, getVoteState, requireSceneKey, touchEditor } from '../state';
 
-// TODO: scenes routes (see TECH-PLAN §6). Owned by whoever builds the scenes feature; edit only this file.
+const BASE_ID_RE = /^[a-z0-9-]{1,32}$/;
+const BASES_DIR = path.join(CONTENT_DIR, 'bases');
+
+/** Valid shape, and (once content exists) a real base scene. */
+function baseExists(baseId: string): boolean {
+  if (!BASE_ID_RE.test(baseId)) return false;
+  if (!fs.existsSync(BASES_DIR)) return true; // content not built yet: shape check only
+  if (fs.existsSync(path.join(BASES_DIR, baseId, 'base.json'))) return true;
+  try {
+    const index = JSON.parse(fs.readFileSync(path.join(BASES_DIR, 'index.json'), 'utf8')) as unknown;
+    return Array.isArray(index) && index.some((b) => (typeof b === 'string' ? b : (b as { id?: string })?.id) === baseId);
+  } catch {
+    return false;
+  }
+}
+
+// ---------- per-scene token bucket for ops ----------
+
+const BURST = Math.max(120, MAX_OPS_PER_REQUEST); // a full request of ops must always fit
+const buckets = new Map<string, { tokens: number; at: number }>();
+
+/** Takes `cost` tokens. Returns 0 if allowed, else the ms to wait. */
+function takeTokens(sceneId: string, cost: number): number {
+  const now = Date.now();
+  const b = buckets.get(sceneId) ?? { tokens: BURST, at: now };
+  b.tokens = Math.min(BURST, b.tokens + ((now - b.at) / 1000) * OPS_PER_SECOND);
+  b.at = now;
+  buckets.set(sceneId, b);
+  if (b.tokens < cost) return Math.ceil(((cost - b.tokens) / OPS_PER_SECOND) * 1000);
+  b.tokens -= cost;
+  return 0;
+}
+
+const badRequest = (res: Response, err?: z.ZodError) =>
+  void res.status(400).json({ error: 'bad_request', message: err?.issues[0] ? `${err.issues[0].path.join('.')} ${err.issues[0].message}` : undefined });
+
+const setBase = db.prepare(`UPDATE scenes SET base_id = ?, rev = ? WHERE id = ?`);
+const changedItems = db.prepare(`SELECT * FROM items WHERE scene_id = ? AND rev > ? AND deleted = 0 ORDER BY z, rev`);
+const deletedItems = db.prepare(`SELECT id FROM items WHERE scene_id = ? AND rev > ? AND deleted = 1`);
+const itemScene = db.prepare(`SELECT scene_id FROM items WHERE id = ? AND deleted = 0`);
+
 export function register(app: Express): void {
-  void app;
+  app.post('/api/scenes/:id/base', requireSceneKey, (req, res) => {
+    const parsed = SetBaseRequestSchema.safeParse(req.body);
+    if (!parsed.success) return badRequest(res, parsed.error);
+    if (!baseExists(parsed.data.baseId)) {
+      res.status(400).json({ error: 'unknown_base' });
+      return;
+    }
+    if (!editingOpen()) {
+      res.status(423).json({ error: 'voting' });
+      return;
+    }
+    const id = String(req.params.id);
+    transaction(() => setBase.run(parsed.data.baseId, nextSeq(), id));
+    const body: SetBaseResponse = { scene: getScene(id)! };
+    res.json(body);
+  });
+
+  app.get('/api/scenes/:id', requireSceneKey, (req, res) => {
+    const id = String(req.params.id);
+    const since = Math.max(0, Math.floor(Number(req.query.since) || 0));
+    touchEditor(id, req);
+    const scene = getScene(id)!;
+    const items: Item[] = (changedItems.all(id, since) as unknown as Parameters<typeof rowToItem>[0][]).map(rowToItem);
+    const deleted = since > 0 ? (deletedItems.all(id, since) as unknown as { id: string }[]).map((r) => r.id) : [];
+    const body: ScenePollResponse = { scene, items, deleted, rev: scene.rev, voteState: getVoteState() };
+    res.set('Cache-Control', 'no-store').json(body);
+  });
+
+  app.post('/api/scenes/:id/ops', requireSceneKey, (req: Request, res: Response) => {
+    const id = String(req.params.id);
+    if (!editingOpen()) {
+      res.status(423).json({ error: 'voting' });
+      return;
+    }
+    const parsed = z.object({ ops: z.array(z.unknown()).max(MAX_OPS_PER_REQUEST) }).safeParse(req.body);
+    if (!parsed.success) return badRequest(res, parsed.error);
+    const waitMs = takeTokens(id, parsed.data.ops.length);
+    if (waitMs > 0) {
+      res.set('Retry-After', String(Math.max(1, Math.ceil(waitMs / 1000)))).status(429).json({ error: 'rate_limited', retryAfterMs: waitMs });
+      return;
+    }
+    touchEditor(id, req);
+    const body: OpsResponse = applyOps(id, parsed.data.ops, { source: 'editor' });
+    res.json(body);
+  });
+
+  app.post('/api/items/:id/status', (req, res) => {
+    const itemId = String(req.params.id);
+    const row = itemScene.get(itemId) as { scene_id: string } | undefined;
+    if (!row) {
+      res.status(404).json({ error: 'not_found' });
+      return;
+    }
+    if (checkSceneKey(row.scene_id, req) !== 'ok') {
+      res.status(403).json({ error: 'forbidden' });
+      return;
+    }
+    const parsed = ItemStatusRequestSchema.safeParse(req.body);
+    if (!parsed.success) return badRequest(res, parsed.error);
+    setItemStatus(row.scene_id, itemId, parsed.data.status);
+    res.json({ ok: true });
+  });
 }
