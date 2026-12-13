@@ -1,6 +1,27 @@
+// GET /api/wall?since=seq: the wall's poll (TECH-PLAN §5, §6). Public read, never includes scene keys.
 import type { Express } from 'express';
+import type { WallPollResponse } from '@shared';
+import { currentSeq, db } from '../db';
+import { getSceneItems, rowToScene } from '../ops';
+import { getVoteState } from '../state';
+import { publicUrl } from '../util';
 
-// TODO: wall routes (see TECH-PLAN §6). Owned by whoever builds the wall feature; edit only this file.
+const changedScenes = db.prepare(`SELECT * FROM scenes WHERE rev > ? ORDER BY rev`);
+const ballotCount = db.prepare(`SELECT COUNT(*) AS n FROM ballots`);
+
 export function register(app: Express): void {
-  void app;
+  app.get('/api/wall', (req, res) => {
+    const since = Math.max(0, Math.floor(Number(req.query.since) || 0));
+    const seq = currentSeq(); // read first: anything written later is picked up by the next poll
+    const rows = changedScenes.all(since) as unknown as Parameters<typeof rowToScene>[0][];
+    const voteState = getVoteState();
+    const body: WallPollResponse = {
+      seq,
+      scenes: rows.map((r) => ({ scene: rowToScene(r), items: getSceneItems(r.id) })),
+      voteState,
+      publicUrl: publicUrl(req),
+      ...(voteState !== 'closed' ? { ballotCount: (ballotCount.get() as { n: number }).n } : {}),
+    };
+    res.set('Cache-Control', 'no-store').json(body);
+  });
 }
