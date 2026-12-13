@@ -257,8 +257,27 @@ function addedSummary(kind: string, name: string, id: string, p: { x: number; y:
   return `Added ${kind} "${name}" (id ${id}) ${p.anchor ? `at ${p.anchor}, ` : ''}centre (${r1(p.x)}, ${r1(p.y)}), ${r1(s.w)} x ${r1(s.h)} px, layer ${p.layer}.`;
 }
 
-function pathD(points: readonly (readonly [number, number])[]): string {
-  return points.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${r1(x)} ${r1(y)}`).join(' ');
+type SketchItem = Extract<Item, { kind: 'sketch' }>;
+
+/** Every stroke of a sketch (multi-stroke sketches keep them in `strokes`; `points` is the first stroke). */
+function strokesOf(d: SketchItem['data']): (readonly (readonly [number, number])[])[] {
+  return d.strokes?.length ? d.strokes : d.points.length ? [d.points] : [];
+}
+
+/**
+ * All strokes as one SVG path `d` (one subpath per stroke) in item-local coordinates: origin = top-left of the item,
+ * viewBox "0 0 w h". Points are stored in `data.box`; the renderer fits that box into the item uniformly and centred,
+ * so the same mapping is applied here (identical unless the user resized the sketch).
+ */
+function sketchPathD(s: SketchItem): string {
+  const bw = s.data.box?.[0] || s.w || 1;
+  const bh = s.data.box?.[1] || s.h || 1;
+  const k = Math.min(s.w / bw, s.h / bh);
+  const ox = (s.w - bw * k) / 2;
+  const oy = (s.h - bh * k) / 2;
+  return strokesOf(s.data)
+    .map((st) => st.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${r1(ox + x * k)} ${r1(oy + y * k)}`).join(' '))
+    .join(' ');
 }
 
 const UPDATABLE_NOTE =
@@ -601,11 +620,11 @@ export function buildServer(sceneId: string): McpServer {
 
   tool(
     'get_sketches',
-    'List the user\'s magic-pen sketches: scribbles they drew and want you to turn into a nice picture. Each has an id, its box on the stage, the nearest anchor, an optional hint (what the user says it is) and its strokes as an SVG path `d` in item-local coordinates (origin = top-left of the box, so use viewBox "0 0 w h"). Redraw each as a proper SVG in the house style that fills the same box, then call replace_sketch.',
+    'List the user\'s magic-pen sketches: scribbles they drew and want you to turn into a nice picture. Each has an id, its box on the stage, the nearest anchor, an optional hint (what the user says it is) and all its strokes (one or more) as one SVG path `d` (a subpath per stroke) in item-local coordinates (origin = top-left of the box, so use viewBox "0 0 w h"). Redraw each as a proper SVG in the house style that fills the same box, then call replace_sketch.',
     {},
     true,
     (_a, c) => {
-      const sketches = c.items.filter((i): i is Extract<Item, { kind: 'sketch' }> => i.kind === 'sketch');
+      const sketches = c.items.filter((i): i is SketchItem => i.kind === 'sketch');
       if (!sketches.length) return ok('The user has no sketches waiting. (They draw them with the magic pen in the Brushes tab.)', []);
       const out = sketches.map((s) => ({
         id: s.id,
@@ -614,7 +633,8 @@ export function buildServer(sceneId: string): McpServer {
         nearestAnchor: c.base ? (nearestAnchor(s, c.base.anchors)?.name ?? null) : null,
         hint: s.data.hint ?? null,
         viewBox: `0 0 ${r1(s.w)} ${r1(s.h)}`,
-        pathD: pathD(s.data.points),
+        strokeCount: strokesOf(s.data).length,
+        pathD: sketchPathD(s),
       }));
       return ok(
         `${out.length} sketch${out.length === 1 ? '' : 'es'}. For each: draw a clean, cute SVG in the house style that fills the same box (use viewBox "0 0 w h" of the sketch, follow the path as a guide for shape and position), then call replace_sketch with the id and the SVG. It keeps the same box and layer.`,

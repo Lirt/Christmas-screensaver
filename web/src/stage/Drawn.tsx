@@ -5,6 +5,10 @@ import { hash01, samplePolyline, smoothPath } from './geometry';
 
 const BULB_COLORS = ['#FF5A5A', '#FFE27A', '#5AE08F', '#6CB8F5'];
 const BAUBLE_COLORS = ['#D7322A', '#FFC531', '#FFFFFF', '#6CB8F5'];
+/** The garland brush's "mixed baubles" colour (also its default). Any other colour makes baubles of that colour. */
+export const GARLAND_MIXED = '#187A43';
+/** Line width of magic-pen strokes, in the sketch's own box px. */
+export const SKETCH_STROKE = 10;
 
 function DrawnSvg({ box, w, h, children }: { box?: [number, number]; w: number; h: number; children: ReactNode }) {
   const bw = box?.[0] || w || 1;
@@ -45,10 +49,19 @@ export function BrushView({ item }: { item: BrushItem }) {
           />
         );
       });
+      // Lumpy cushion: overlapping puffs along the stroke (soft blue shadow underneath), plus a few flakes around.
+      const puffs = samplePolyline(points, Math.max(8, sz * 0.4), 0);
+      const puffR = (i: number) => sz * (0.55 + hash01(i * 17 + 9) * 0.14);
       body = (
         <>
-          <path d={d} fill="none" stroke="#CFE8F7" strokeWidth={sz} strokeLinecap="round" strokeLinejoin="round" transform={`translate(0 ${sz * 0.12})`} />
+          <path d={d} fill="none" stroke="#CFE8F7" strokeWidth={sz} strokeLinecap="round" strokeLinejoin="round" transform={`translate(0 ${sz * 0.14})`} />
+          {puffs.map((s) => (
+            <circle key={`b${s.i}`} cx={s.x} cy={s.y + sz * 0.14} r={puffR(s.i) * 0.96} fill="#CFE8F7" />
+          ))}
           <path d={d} fill="none" stroke={color || '#FFFFFF'} strokeWidth={sz} strokeLinecap="round" strokeLinejoin="round" />
+          {puffs.map((s) => (
+            <circle key={`w${s.i}`} cx={s.x} cy={s.y - sz * 0.04} r={puffR(s.i) * 0.9} fill={color || '#FFFFFF'} />
+          ))}
           {dots}
         </>
       );
@@ -98,7 +111,9 @@ export function BrushView({ item }: { item: BrushItem }) {
     }
     case 'garland':
     default: {
-      const palette = [color && color !== '#187A43' ? color : BAUBLE_COLORS[0], ...BAUBLE_COLORS.slice(1)];
+      const single = color && color !== GARLAND_MIXED ? color : null;
+      // One chosen colour: mostly that colour with a gold (or red) bauble every third one. Default: mixed.
+      const palette = single ? [single, single, single.toUpperCase() === '#FFC531' ? '#D7322A' : '#FFC531'] : BAUBLE_COLORS;
       const baubles = samplePolyline(points, Math.max(24, sz * 1.8)).map((s) => (
         <g key={s.i}>
           <circle cx={s.x} cy={s.y + sz * 0.35} r={sz * 0.42} fill={palette[s.i % palette.length]} />
@@ -164,15 +179,15 @@ export function LightsView({ item, twinkle = true }: { item: LightsItem; twinkle
 }
 
 export function SketchView({ item }: { item: SketchItem }) {
-  const { points, box, hint } = item.data;
+  const { points, strokes, box, hint } = item.data;
   const bw = box?.[0] || item.w;
   const bh = box?.[1] || item.h;
-  const fs = Math.max(16, Math.min(36, Math.min(item.w, item.h) * 0.075));
+  const fs = Math.max(22, Math.min(40, Math.min(item.w, item.h) * 0.075));
   return (
     <div className="stage-sketch">
       <div className="stage-sketch-box" />
       <DrawnSvg box={[bw, bh]} w={item.w} h={item.h}>
-        <path d={smoothPath(points)} fill="none" stroke="#17325C" strokeWidth={Math.max(4, Math.min(bw, bh) * 0.02)} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} />
+        <path d={(strokes?.length ? strokes : [points]).map(smoothPath).join('')} fill="none" stroke="#17325C" strokeWidth={SKETCH_STROKE} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} />
       </DrawnSvg>
       <div className="stage-sketch-label" style={{ fontSize: fs }}>
         <span>Ask your AI to make it nice</span>
