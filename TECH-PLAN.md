@@ -26,12 +26,22 @@ decided unless it is marked **Could**.
 | Laptop editor | Same app. At ≥ 900 px width the panel is docked on the right (340 px), always open, and stickers can be dragged in |
 | Wall layout | Plain tile grid (as prototyped) |
 | Screens without a prototype | Built straight in code in style A (§10 lists them) |
+| SQLite driver | Built-in **`node:sqlite`** (`DatabaseSync`), not better-sqlite3: no native build. Local Node 26, prod image `node:24-slim`. WAL mode. The experimental warning is hidden by `server/quiet.ts` (import it first) |
+| Repo shape | **One root `package.json`**, ESM, no workspaces. One root `tsconfig.json` (`npm run typecheck` covers `shared/`, `server/`, `web/src`). Server runs with `tsx` in dev (`tsx watch`) and prod (`tsx server/index.ts`), no server build. Web: Vite, root `web/`, output `web/dist` |
+| Shared imports | `@shared` → `shared/` (barrel `shared/index.ts`), works in Vite, `tsc` and `tsx`. Server may use it or relative paths |
+| Routing in the web app | No router library: `App.tsx` switches on `location.pathname`. `/` = phone app (join → editor, voting is a state inside), `/wall` = admin wall |
+| Server modules | Each feature file exports `register(app: Express)`, wired in `server/index.ts`: `api/{join,scenes,wall,vote,admin}.ts`, `mcp.ts`, `svg-sanitize.ts` (also owns `GET /svg/...`). `db.ts` exports `db`, `nextSeq()`, `currentSeq()`, `getSetting/putSetting`, `transaction(fn)`. `config.ts` holds env (`PORT`, `DATA_DIR`, `ADMIN_PIN`, `PUBLIC_URL`) and `APP_CSP`; `util.ts` has `publicUrl(req)` |
+| Config | `PORT` (3000), `DATA_DIR` (`./data`, gitignored), `ADMIN_PIN` (default `1225`, warns if unset), `PUBLIC_URL` (optional, falls back to the request host) |
+| Content formats | `content/bases/<id>/base.json` is one `BaseScene`; `content/stickers/stickers.json` is a plain `Sticker[]`; files at `/content/bases/<id>/<layer>.svg` and `/content/stickers/<id>.svg` (URL helpers in `shared/anchors.ts`) |
+| Anchor placement | `resolveAt()` in `shared/anchors.ts` is the one implementation (MCP and editor both use it). Surface anchor: bottom centre on the point. Area anchor: centre. Repeats spread by the `existingCountAtAnchor` argument. Result is clamped so the item stays inside the stage |
+| UI kit | `web/src/ui/` (`theme.css` tokens as CSS variables, `ToyButton`, `Card`, `Chip`, `Pill`, `Sheet`, `Icon`). Import from `../ui`. Backgrounds: classes `bg-phone` and `bg-wall` |
+| Deploy | Step 1 ships `Dockerfile`, `fly.toml`, `README.md` but was **not** deployed (no flyctl or credentials on the build machine). Deploying is a manual step: see README |
 
 ---
 
 ## 2. Stack and hosting
 
-- **One TypeScript repo, one Node process.** Node 22, Express, `better-sqlite3`, `@modelcontextprotocol/sdk`, `zod`,
+- **One TypeScript repo, one Node process.** Node 22.13+ (built-in `node:sqlite`), Express, `@modelcontextprotocol/sdk`, `zod`,
   `@xmldom/xmldom` (SVG sanitising), `qrcode`, `nanoid`. **Could:** `@resvg/resvg-js` for the agent snapshot PNG.
 - **Web:** Vite + React + TypeScript, `zustand` for state. Fonts self-hosted with `@fontsource/lilita-one` and
   `@fontsource/nunito`, so the venue Wi-Fi doesn't need Google Fonts.

@@ -1,0 +1,215 @@
+// The contract between server, web and MCP. Mirrors TECH-PLAN §3, §5, §6.
+
+// ---------- Layers and effects ----------
+
+/** Drawing order, back to front: sky is drawn first. */
+export const LAYERS = ['sky', 'back', 'middle', 'front'] as const;
+export type Layer = (typeof LAYERS)[number];
+
+export const EFFECTS = ['sway', 'bob', 'spin', 'blink', 'glow', 'pulse'] as const;
+export type Effect = (typeof EFFECTS)[number];
+
+export const BRUSHES = ['snow', 'grass', 'neon', 'garland'] as const;
+export type BrushName = (typeof BRUSHES)[number];
+
+export const TIXY_SHAPES = ['dot', 'square', 'star', 'flake', 'bulb'] as const;
+export type TixyShape = (typeof TIXY_SHAPES)[number];
+
+export const ITEM_KINDS = ['sticker', 'svg', 'brush', 'lights', 'sketch', 'code', 'tixy', 'image'] as const;
+export type ItemKind = (typeof ITEM_KINDS)[number];
+
+// ---------- Items ----------
+
+/** A point inside an item's box, in stage px, relative to the box's top-left corner. */
+export type Point = [number, number];
+
+/** Fields shared by every item. x,y is the CENTRE of the item; w,h its size; rot in degrees. */
+export interface ItemBase {
+  id: string;
+  layer: Layer;
+  /** Order inside the layer (higher is in front). */
+  z: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  rot: number;
+  flip: boolean;
+  effects: Effect[];
+  /** code/tixy runtime status: 'ok' | 'error: ...' | 'paused: ...'. */
+  status?: string | null;
+  /** Set by the server (global seq of last change). Clients may omit it on put. */
+  rev?: number;
+}
+
+export interface StickerData { sticker: string }
+/** The markup lives in the `svgs` table and is served at /svg/:itemId/:svgRev.svg. */
+export interface SvgData { name: string; svgRev: number }
+export interface BrushData { brush: BrushName; color: string; size: number; points: Point[] }
+export interface LightsData { points: Point[]; colors: string[]; twinkle: boolean }
+export interface SketchData { points: Point[]; hint?: string }
+export interface CodeData { name: string; code: string }
+export interface TixyData {
+  name: string;
+  expr: string;
+  cols: number;
+  rows: number;
+  shape: TixyShape;
+  /** [positive colour, negative colour] */
+  colors: [string, string];
+}
+/** Could: uploaded PNG/JPG/GIF as a data URL or served path. */
+export interface ImageData { src: string; name?: string }
+
+export type StickerItem = ItemBase & { kind: 'sticker'; data: StickerData };
+export type SvgItem = ItemBase & { kind: 'svg'; data: SvgData };
+export type BrushItem = ItemBase & { kind: 'brush'; data: BrushData };
+export type LightsItem = ItemBase & { kind: 'lights'; data: LightsData };
+export type SketchItem = ItemBase & { kind: 'sketch'; data: SketchData };
+export type CodeItem = ItemBase & { kind: 'code'; data: CodeData };
+export type TixyItem = ItemBase & { kind: 'tixy'; data: TixyData };
+export type ImageItem = ItemBase & { kind: 'image'; data: ImageData };
+
+export type Item =
+  | StickerItem
+  | SvgItem
+  | BrushItem
+  | LightsItem
+  | SketchItem
+  | CodeItem
+  | TixyItem
+  | ImageItem;
+
+export type ItemDataByKind = {
+  sticker: StickerData;
+  svg: SvgData;
+  brush: BrushData;
+  lights: LightsData;
+  sketch: SketchData;
+  code: CodeData;
+  tixy: TixyData;
+  image: ImageData;
+};
+
+// ---------- Ops (TECH-PLAN §5) ----------
+
+/** Fields a patch may change. `id` and `kind` can never change. `data` is replaced as a whole. */
+export type ItemPatch = Partial<Omit<ItemBase, 'id'>> & { data?: Item['data'] };
+
+export type Op =
+  | { opId: string; type: 'put'; item: Item }
+  | { opId: string; type: 'patch'; id: string; fields: ItemPatch }
+  | { opId: string; type: 'delete'; id: string };
+
+export interface OpResult {
+  opId: string;
+  ok: boolean;
+  /** Machine-readable-ish reason when ok is false (e.g. 'deleted', 'too_many_items', 'invalid: ...'). */
+  error?: string;
+}
+
+export interface OpsRequest { ops: Op[] }
+export interface OpsResponse { rev: number; results: OpResult[] }
+
+// ---------- Scenes ----------
+
+export type VoteState = 'closed' | 'open' | 'revealed';
+
+/** What clients see. Never contains the secret key. */
+export interface Scene {
+  id: string;
+  nickname: string;
+  /** null until a base scene is picked. */
+  baseId: string | null;
+  hidden: boolean;
+  rev: number;
+  /** ms epoch of the last MCP call, or null. */
+  agentAt: number | null;
+  createdAt: number;
+}
+
+// ---------- API payloads (TECH-PLAN §6) ----------
+
+export interface ApiError { error: string; message?: string }
+
+export interface HealthResponse { ok: true; seq: number }
+
+export interface JoinRequest { nickname: string }
+export interface JoinResponse {
+  scene: Scene;
+  /** Secret scene key: send as X-Scene-Key; MCP URL is /mcp/<key>. */
+  key: string;
+  isNew: boolean;
+  /** Number of devices/people known to be editing this scene (best effort). */
+  editors: number;
+}
+
+export interface SetBaseRequest { baseId: string }
+export interface SetBaseResponse { scene: Scene }
+
+export interface ScenePollResponse {
+  scene: Scene;
+  /** Items changed since `since` (non-deleted). */
+  items: Item[];
+  /** Ids of items deleted since `since`. */
+  deleted: string[];
+  rev: number;
+  voteState: VoteState;
+}
+
+export interface ItemStatusRequest { status: string | null }
+
+export interface WallScene { scene: Scene; items: Item[] }
+export interface WallPollResponse {
+  seq: number;
+  /** Changed scenes with ALL their current items. Hidden scenes are included with hidden=true. */
+  scenes: WallScene[];
+  voteState: VoteState;
+  publicUrl: string;
+  /** Number of ballots cast, so the wall can show it while voting is open. */
+  ballotCount?: number;
+}
+
+// ---------- Voting ----------
+
+export interface Ballot { first: string; second?: string; third?: string }
+
+export interface VoteCandidate { sceneId: string; nickname: string }
+
+export interface VoteInfo {
+  state: VoteState;
+  /** Visible (non-hidden) scenes. Empty unless state is 'open' or 'revealed'. */
+  candidates: VoteCandidate[];
+  /** This scene's ballot (by X-Scene-Key), if any. */
+  ownBallot: Ballot | null;
+  ballotCount: number;
+}
+
+export interface ResultRow {
+  sceneId: string;
+  nickname: string;
+  /** 3 for 1st, 2 for 2nd, 1 for 3rd. */
+  points: number;
+  firsts: number;
+  seconds: number;
+  thirds: number;
+  /** 1-based; tied rows share a place. */
+  place: number;
+}
+export interface ResultsResponse {
+  state: VoteState;
+  ballotCount: number;
+  rows: ResultRow[];
+}
+
+// ---------- Admin ----------
+
+export interface AdminLoginRequest { pin: string }
+export interface AdminLoginResponse { ok: boolean; retryAfterMs?: number }
+export interface AdminHideRequest { hidden: boolean }
+export interface AdminVoteRequest { state: VoteState }
+export interface AdminVoteResponse { state: VoteState }
+/** GET /api/admin/me: used by the wall to know whether to show the PIN screen. */
+export interface AdminMeResponse { admin: boolean }
+/** Could: GET /api/admin/export */
+export interface AdminExport { exportedAt: number; scenes: WallScene[] }

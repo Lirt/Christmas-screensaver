@@ -1,0 +1,369 @@
+/* Style A "Toy workshop" tokens and shared look (TECH-PLAN §14). */
+@import '@fontsource/lilita-one/400.css';
+@import '@fontsource/nunito/600.css';
+@import '@fontsource/nunito/700.css';
+@import '@fontsource/nunito/800.css';
+
+:root {
+  /* text */
+  --navy: #17325c;
+  --navy-dark: #0b1d3a;
+  --ink-2: #4a5f80;
+  --ink-3: #2c4a70;
+  --error: #c42b34;
+
+  /* brand colours and their hard bottom shadows */
+  --red: #d7322a;
+  --red-shadow: #9e1f19;
+  --yellow: #ffc531;
+  --yellow-shadow: #c98f00;
+  --green: #187a43;
+  --green-shadow: #0f5a30;
+  --green-2: #22a45d;
+  --green-2-shadow: #13703d;
+  --disabled: #c9d3de;
+  --disabled-shadow: #a9b6c4;
+
+  /* phone */
+  --phone-bg: #bfe6fb;
+  --field: #eef7fd;
+  --card-shadow-color: #8cc8ea;
+  --dot: rgba(255, 255, 255, 0.6);
+
+  /* wall */
+  --wall-bg: #1f5fc4;
+  --wall-shadow: #123e85;
+  --wall-dot: rgba(255, 255, 255, 0.18);
+
+  /* medals */
+  --gold: #ffc531;
+  --silver: #c9d6e3;
+  --bronze: #e59a5c;
+
+  /* scene palette */
+  --sky-1: #3a86e8;
+  --sky-2: #6cb8f5;
+  --moon: #ffe27a;
+  --snow-1: #ffffff;
+  --snow-2: #e6f6ff;
+  --wood: #8a5a2b;
+  --pine-1: #187a43;
+  --pine-2: #2fa36b;
+  --bulb-red: #ff5a5a;
+  --bulb-yellow: #ffe27a;
+  --bulb-green: #5ae08f;
+
+  /* shapes */
+  --r-btn: 16px;
+  --r-card: 20px;
+  --r-pill: 999px;
+  --r-field: 14px;
+  --touch: 44px;
+  --shadow-card: 0 5px 0 var(--card-shadow-color);
+  --shadow-card-wall: 0 5px 0 var(--wall-shadow);
+
+  /* fonts */
+  --font-head: 'Lilita One', 'Nunito', system-ui, sans-serif;
+  --font-body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* motion */
+  --ease-pop: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  font-family: var(--font-body);
+  font-weight: 700;
+  color: var(--navy);
+  background: var(--phone-bg);
+  overscroll-behavior: none;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+a {
+  color: var(--navy);
+}
+a:hover {
+  color: var(--navy-dark);
+}
+h1,
+h2,
+h3 {
+  font-family: var(--font-head);
+  font-weight: 400;
+  margin: 0;
+}
+:focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
+}
+
+/* ---------- backgrounds ---------- */
+.bg-phone {
+  background-color: var(--phone-bg);
+  background-image: radial-gradient(var(--dot) 1.5px, transparent 1.6px);
+  background-size: 24px 24px;
+  color: var(--navy);
+}
+.bg-wall {
+  background-color: var(--wall-bg);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.6) 1.5px, transparent 1.6px);
+  background-size: 28px 28px;
+  color: #fff;
+}
+
+/* ---------- ToyButton ---------- */
+.toy-btn {
+  --bg: var(--red);
+  --sh: var(--red-shadow);
+  --fg: #fff;
+  --depth: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--touch);
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--r-btn);
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-head);
+  font-size: 18px;
+  line-height: 1;
+  box-shadow: 0 var(--depth) 0 var(--sh);
+  transform: translateY(0);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+  user-select: none;
+  touch-action: manipulation;
+}
+.toy-btn:active:not(:disabled) {
+  transform: translateY(var(--depth));
+  box-shadow: 0 0 0 var(--sh);
+}
+.toy-btn--red {
+  --bg: var(--red);
+  --sh: var(--red-shadow);
+}
+.toy-btn--yellow {
+  --bg: var(--yellow);
+  --sh: var(--yellow-shadow);
+  --fg: var(--navy);
+}
+.toy-btn--green {
+  --bg: var(--green-2);
+  --sh: var(--green-2-shadow);
+}
+.toy-btn--green-dark {
+  --bg: var(--green);
+  --sh: var(--green-shadow);
+}
+.toy-btn--white {
+  --bg: #fff;
+  --sh: var(--card-shadow-color);
+  --fg: var(--navy);
+}
+.toy-btn--disabled,
+.toy-btn:disabled {
+  --bg: var(--disabled);
+  --sh: var(--disabled-shadow);
+  --fg: #fff;
+  cursor: not-allowed;
+}
+.toy-btn--sm {
+  --depth: 4px;
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 15px;
+  border-radius: 14px;
+}
+.toy-btn--lg {
+  --depth: 6px;
+  min-height: 56px;
+  padding: 0 28px;
+  font-size: 22px;
+  border-radius: 18px;
+}
+.toy-btn--icon {
+  padding: 0;
+  width: var(--touch);
+}
+.toy-btn--icon.toy-btn--sm {
+  width: 36px;
+}
+.toy-btn--icon.toy-btn--lg {
+  width: 56px;
+}
+.toy-btn--block {
+  display: flex;
+  width: 100%;
+}
+.toy-btn--wall-shadow {
+  --sh: var(--wall-shadow);
+}
+
+/* ---------- Card ---------- */
+.toy-card {
+  background: #fff;
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-card);
+  padding: 16px;
+}
+.toy-card--wall {
+  box-shadow: var(--shadow-card-wall);
+}
+.toy-card--flat {
+  box-shadow: none;
+}
+
+/* ---------- Chip ---------- */
+.toy-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: #fff;
+  color: var(--navy);
+  font-weight: 800;
+  font-size: 14px;
+  box-shadow: 0 3px 0 var(--card-shadow-color);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+.toy-chip:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 var(--card-shadow-color);
+}
+.toy-chip--active {
+  background: var(--navy);
+  color: #fff;
+  box-shadow: 0 3px 0 var(--navy-dark);
+}
+
+/* ---------- Pill (status / badge) ---------- */
+.toy-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--r-pill);
+  background: #fff;
+  color: var(--navy);
+  font-weight: 800;
+  font-size: 13px;
+  line-height: 1.2;
+  box-shadow: 0 3px 0 var(--card-shadow-color);
+}
+.toy-pill--green {
+  background: var(--green-2);
+  color: #fff;
+  box-shadow: 0 3px 0 var(--green-2-shadow);
+}
+.toy-pill--yellow {
+  background: var(--yellow);
+  box-shadow: 0 3px 0 var(--yellow-shadow);
+}
+.toy-pill--red {
+  background: var(--red);
+  color: #fff;
+  box-shadow: 0 3px 0 var(--red-shadow);
+}
+.toy-pill--navy {
+  background: var(--navy);
+  color: #fff;
+  box-shadow: 0 3px 0 var(--navy-dark);
+}
+
+/* ---------- Sheet (bottom sheet) ---------- */
+.toy-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(11, 29, 58, 0.35);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: toy-fade 0.18s ease-out;
+}
+.toy-sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: 85dvh;
+  overflow: auto;
+  background: #fff;
+  border-radius: 26px 26px 0 0;
+  box-shadow: 0 -5px 0 var(--card-shadow-color);
+  padding: 10px 20px calc(20px + env(safe-area-inset-bottom));
+  animation: toy-rise 0.28s var(--ease-pop);
+}
+.toy-sheet__grip {
+  width: 44px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--disabled);
+  margin: 0 auto 12px;
+}
+.toy-sheet__title {
+  font-size: 24px;
+  margin-bottom: 8px;
+}
+
+/* ---------- Icon ---------- */
+.toy-icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
+
+/* ---------- shared motion ---------- */
+@keyframes toy-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes toy-rise {
+  from { transform: translateY(40px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+/* "Updated" pulse ring (wall tiles, tips spotlight). Apply as animation: toy-ring 1.6s infinite. */
+@keyframes toy-ring {
+  0% { box-shadow: 0 0 0 0 rgba(255, 197, 49, 0.9); }
+  100% { box-shadow: 0 0 0 18px rgba(255, 197, 49, 0); }
+}
+.toy-ring {
+  animation: toy-ring 1.6s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
