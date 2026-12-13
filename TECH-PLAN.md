@@ -35,6 +35,9 @@ decided unless it is marked **Could**.
 | Content formats | `content/bases/<id>/base.json` is one `BaseScene`; `content/stickers/stickers.json` is a plain `Sticker[]`; files at `/content/bases/<id>/<layer>.svg` and `/content/stickers/<id>.svg` (URL helpers in `shared/anchors.ts`) |
 | Anchor placement | `resolveAt()` in `shared/anchors.ts` is the one implementation (MCP and editor both use it). Surface anchor: bottom centre on the point. Area anchor: centre. Repeats spread by the `existingCountAtAnchor` argument. Result is clamped so the item stays inside the stage |
 | UI kit | `web/src/ui/` (`theme.css` tokens as CSS variables, `ToyButton`, `Card`, `Chip`, `Pill`, `Sheet`, `Icon`). Import from `../ui`. Backgrounds: classes `bg-phone` and `bg-wall` |
+| Drawn items scale | brush/lights/sketch `data.box?: [w,h]` is the box the points are measured in (default: the item's w,h). Resizing changes only w,h; the drawing scales uniformly, centred |
+| Stage API | `web/src/stage`: `<Stage>` fits 1920×1080 with `fit` or takes the editor's `viewTransform {scale,tx,ty}`; `useStageFit`, `clientToStage(El)`; 3D view = prototype values ×(1920/370). Wall tiles (`mode="grid"`) use a static glow |
+| Sync client | `web/src/sync`: visible items = server items + acked-but-not-yet-polled ops + outbox + drag preview. Outbox in `localStorage` (`xmas.outbox.<sceneId>`); a rejected op is dropped and logged; a rejected batch is retried one op at a time. Requests carry `X-Client-Id` (`xmas.clientId`) |
 | Deploy | Step 1 ships `Dockerfile`, `fly.toml`, `README.md` but was **not** deployed (no flyctl or credentials on the build machine). Deploying is a manual step: see README |
 
 ---
