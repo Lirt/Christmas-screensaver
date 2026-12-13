@@ -1,6 +1,7 @@
 import { useSession } from './session';
 import { JoinScreen } from './join/JoinScreen';
 import { EditorScreen } from './editor/EditorScreen';
+import { PhoneVoteLayer } from './vote/PhoneVoteLayer';
 import { WallScreen } from './wall/WallScreen';
 import { DevStage } from './stage/DevStage';
 import { DevSandbox } from './sandbox/DevSandbox';
@@ -24,5 +25,10 @@ function PhoneApp() {
   // See web/src/session.ts for the flow. Voting screens overlay the editor (vote/).
   const session = useSession((s) => s.session);
   if (!session || !session.baseId) return <JoinScreen />;
-  return <EditorScreen session={session} />;
+  return (
+    <>
+      <EditorScreen session={session} />
+      <PhoneVoteLayer session={session} />
+    </>
+  );
 }
