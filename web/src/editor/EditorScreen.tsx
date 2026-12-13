@@ -1,25 +1,207 @@
+// The phone/laptop editor (TECH-PLAN §10, steps 8-9). Prototypes: PhonePortrait.dc.html, PhoneLandscape.dc.html.
+import { useEffect, useLayoutEffect, useState } from 'react';
 import type { PhoneSession } from '../session';
-import { Card, Chip, Icon, ToyButton } from '../ui';
+import { StatusPill, closeScene, openScene, saveNow, useScene, useSceneStore } from '../sync';
+import { NotYouLink, useReplayTips } from '../join';
+import { useEditor } from './editorStore';
+import { clearHistory, undo } from './actions';
+import { computeGeometry, fitInRect, layoutFor, useScreenSize } from './geometry';
+import { SceneView } from './SceneView';
+import { SelectionGuard } from './SelectionGuard';
+import { FloatingToolbar } from './FloatingToolbar';
+import { Minimap, ZoomPill } from './ViewControls';
+import { Panel } from './Panel';
+import { UndoIcon } from './tabs/EditTab';
+import { useShortcuts } from './useShortcuts';
+import { loadStickers } from './stickers';
+import './editor.css';
 
-// Placeholder: TECH-PLAN §12 steps 8-9 (prototypes: PhonePortrait / PhoneLandscape).
+const ROTATE_TIP_KEY = 'xmas.tip.rotate';
+
 export function EditorScreen({ session }: { session: PhoneSession }) {
-  void session;
+  const { sceneId, key } = session;
+
+  // Open the scene for syncing while the editor is mounted.
+  useEffect(() => {
+    useEditor.getState().reset();
+    clearHistory();
+    openScene({ sceneId, key });
+    void loadStickers().catch(() => {});
+    return () => {
+      closeScene();
+      clearHistory();
+      useEditor.getState().reset();
+    };
+  }, [sceneId, key]);
+
+  const { scene, voteState } = useScene();
+  const baseId = scene?.baseId ?? session.baseId;
+  const readOnly = voteState !== 'closed';
+  useEffect(() => useEditor.getState().setReadOnly(readOnly), [readOnly]);
+
+  // Layout and scene fit.
+  const { w, h, fine } = useScreenSize();
+  const layout = layoutFor(w, h, fine);
+  const panelOpen = useEditor((s) => s.panelOpen);
+  const open = layout === 'laptop' ? true : panelOpen;
+  const geo = computeGeometry(layout, w, h, open);
+  useLayoutEffect(() => {
+    useEditor.getState().setLayout(layout);
+  }, [layout]);
+  const { fitRect: fr, viewport: vp } = geo;
+  useLayoutEffect(() => {
+    useEditor.getState().setViewGeometry(fitInRect(fr), vp);
+  }, [fr.x0, fr.y0, fr.x1, fr.y1, vp.x0, vp.y0, vp.x1, vp.y1]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useShortcuts();
+  useNoPageZoom();
+
+  const tips = useReplayTips();
+  const view3d = useEditor((s) => s.view3d);
+  const undoCount = useEditor((s) => s.undoCount);
+  const toast = useEditor((s) => s.toast);
+
+  const [rotateTip, setRotateTip] = useState(() => {
+    try {
+      return localStorage.getItem(ROTATE_TIP_KEY) !== 'seen';
+    } catch {
+      return true;
+    }
+  });
+  const hideRotateTip = () => {
+    setRotateTip(false);
+    try {
+      localStorage.setItem(ROTATE_TIP_KEY, 'seen');
+    } catch {
+      /* private mode */
+    }
+  };
+  // Turning the phone counts as having seen the tip.
+  useEffect(() => {
+    if (layout === 'landscape' && rotateTip) hideRotateTip();
+  }, [layout]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const [menu, setMenu] = useState(false);
+
+  const right = geo.rightInset + (layout === 'laptop' ? 16 : 10);
+  const bottom = geo.bottomInset + (layout === 'laptop' ? 16 : 10);
+  const topMsg = readOnly ? 'paused' : layout === 'portrait' && rotateTip && !view3d ? 'rotate' : null;
+
   return (
-    <main className="bg-phone" style={{ minHeight: '100dvh', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', placeItems: 'center', padding: 20 }}>
-      <Card style={{ width: 'min(100%, 380px)', display: 'grid', gap: 14 }}>
-        <h1 style={{ fontSize: 28 }}>Editor</h1>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <Chip active icon="plus">Add</Chip>
-          <Chip icon="brush">Brushes</Chip>
-          <Chip icon="edit">Edit</Chip>
-          <Chip icon="layers">Layers</Chip>
-          <Chip icon="sparkle">AI &amp; code</Chip>
+    <div className="ed-root bg-phone" data-layout={layout}>
+      <SceneView baseId={baseId} />
+      <SelectionGuard />
+      <FloatingToolbar />
+
+      <div className="ed-topleft">
+        <button className="ed-pill-btn" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-label="Your scene: menu">
+          <StatusPill nickname={scene?.nickname ?? session.nickname} />
+        </button>
+        <button className="ed-round-btn" onClick={tips.replay} aria-label="Show tips again" title="Show tips again">
+          ?
+        </button>
+        {menu ? (
+          <>
+            <div className="ed-menu-backdrop" onPointerDown={() => setMenu(false)} />
+            <div className="ed-menu" role="menu">
+              <button
+                role="menuitem"
+                className="ed-menu-item"
+                onClick={() => {
+                  setMenu(false);
+                  tips.replay();
+                }}
+              >
+                Show tips again
+              </button>
+              <div className="ed-menu-item ed-menu-item--muted">
+                Not {scene?.nickname ?? session.nickname}? <NotYouLink />
+              </div>
+            </div>
+          </>
+        ) : null}
+      </div>
+
+      <div className="ed-topright" style={{ right }}>
+        {undoCount > 0 && !readOnly ? (
+          <button className="ed-round-btn ed-round-btn--lg" onClick={() => void undo()} aria-label="Undo" title="Undo (Ctrl/Cmd+Z)">
+            <UndoIcon size={18} />
+          </button>
+        ) : null}
+        <button className="ed-save" onClick={() => void saveNow()} aria-label="Save now" title="Save now (Ctrl/Cmd+S)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#187A43" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M5 12l5 5L20 7" />
+          </svg>
+          Save
+        </button>
+      </div>
+
+      {topMsg === 'paused' ? (
+        <div className="ed-banner ed-banner--paused" role="status" style={{ maxWidth: Math.min(360, w - geo.rightInset - 20) }}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFC531" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M8 5v14M16 5v14" />
+          </svg>
+          <div>Voting is on, so editing is paused. Your scene stays as it is.</div>
         </div>
-        <ToyButton variant="red" icon="save">Save</ToyButton>
-        <p style={{ margin: 0, color: 'var(--ink-2)' }}>
-          <Icon name="back" size={16} /> Editor goes here.
-        </p>
-      </Card>
-    </main>
+      ) : topMsg === 'rotate' ? (
+        <div className="ed-banner" role="note">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFC531" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="7" y="2" width="10" height="20" rx="2" />
+            <path d="M2 8a10 10 0 0 1 4-4M22 16a10 10 0 0 1-4 4" />
+          </svg>
+          <div>Turn your phone sideways for a bigger scene</div>
+          <button className="ed-banner-x" onClick={hideRotateTip} aria-label="Dismiss tip">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+      ) : null}
+
+      <Minimap baseId={baseId} style={{ left: 10, bottom }} />
+      <ZoomPill style={{ right, bottom }} />
+
+      {toast ? (
+        <div key={toast.id} className="ed-toast" role="status" style={{ bottom: bottom + 58, left: (w - geo.rightInset) / 2 }}>
+          {toast.text}
+        </div>
+      ) : null}
+
+      <Panel geo={geo} />
+      <LoadingVeil />
+      {tips.element}
+    </div>
   );
+}
+
+/** A soft "Loading your scene…" until the first poll answers (the base scene already shows). */
+function LoadingVeil() {
+  const loaded = useSceneStore((s) => s.loaded);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (loaded) return;
+    const t = setTimeout(() => setSlow(true), 600);
+    return () => clearTimeout(t);
+  }, [loaded]);
+  if (loaded || !slow) return null;
+  return <div className="ed-loading">Loading your scene…</div>;
+}
+
+/** iOS Safari: stop pinch page zoom and rubber-band scrolling while the editor is open. */
+function useNoPageZoom() {
+  useEffect(() => {
+    const prevent = (e: Event) => e.preventDefault();
+    document.addEventListener('gesturestart', prevent);
+    document.addEventListener('gesturechange', prevent);
+    const html = document.documentElement;
+    const prevOverflow = html.style.overflow;
+    html.style.overflow = 'hidden';
+    document.body.classList.add('ed-lock');
+    return () => {
+      document.removeEventListener('gesturestart', prevent);
+      document.removeEventListener('gesturechange', prevent);
+      html.style.overflow = prevOverflow;
+      document.body.classList.remove('ed-lock');
+    };
+  }, []);
 }

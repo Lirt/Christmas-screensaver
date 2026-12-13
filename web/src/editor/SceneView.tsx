@@ -1,0 +1,362 @@
+// The scene in the editor: <Stage> with the editor's zoom/pan, and every pointer gesture on it
+// (select, move, pinch-resize/rotate an item, pan, pinch-zoom, double-tap zoom, wheel, sticker drop, scene tools).
+import { useCallback, useEffect, useRef, type DragEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { STAGE_H, STAGE_W, clamp, type Item } from '@shared';
+import { Stage } from '../stage';
+import { api, setDragPreview, useItems, useSceneStore, useSvgResolver } from '../sync';
+import { clientToStagePoint, setSceneHost, useEditor } from './editorStore';
+import { normRot, sizeFor, updateItem } from './actions';
+import { SelectionOverlay } from './SelectionOverlay';
+import { STICKER_DRAG_MIME, addStickerAt } from './placeSticker';
+
+type Pt = { x: number; y: number };
+
+type Gesture =
+  | { kind: 'idle' }
+  /** One pointer down, not moved past the threshold yet. */
+  | { kind: 'pending'; id: number; start: Pt; item: Item | null }
+  | { kind: 'move'; id: number; start: Pt; item0: Item }
+  | { kind: 'pan'; id: number; last: Pt }
+  | { kind: 'pinchView'; ids: [number, number]; startDist: number; l: Pt; startZoom: number }
+  | { kind: 'pinchItem'; ids: [number, number]; startDist: number; startAngle: number; startMid: Pt; item0: Item }
+  | { kind: 'tool'; id: number }
+  /** Ignore everything until all pointers are up. */
+  | { kind: 'dead' };
+
+const TAP_SLOP_MOUSE = 4;
+const TAP_SLOP_TOUCH = 9;
+const DOUBLE_TAP_MS = 320;
+
+const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y);
+const mid = (a: Pt, b: Pt) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+const angle = (a: Pt, b: Pt) => (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+
+export function SceneView({ baseId }: { baseId: string | null }) {
+  const items = useItems();
+  const view = useEditor((s) => s.view);
+  const view3d = useEditor((s) => s.view3d);
+  const activeLayer = useEditor((s) => s.activeLayer);
+  const animate = useEditor((s) => s.gesture == null && s.base.scale > 0);
+  const tool = useEditor((s) => s.sceneTool);
+  const zoomed = useEditor((s) => s.zoom > 1.01);
+  const panning = useEditor((s) => s.gesture === 'pan' || s.gesture === 'pinch');
+  const resolveSvg = useSvgResolver();
+
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const pointers = useRef(new Map<number, Pt>());
+  const g = useRef<Gesture>({ kind: 'idle' });
+  const itemHit = useRef<Item | null>(null);
+  const lastTap = useRef<{ t: number; p: Pt } | null>(null);
+
+  // Sandbox runtime status of code/tixy items -> server (so agents see their errors). Deduped per item.
+  const sentStatus = useRef(new Map<string, string>());
+  const onCodeStatus = useCallback((itemId: string, status: string) => {
+    if (sentStatus.current.get(itemId) === status) return;
+    const cur = useSceneStore.getState().items[itemId];
+    if (!cur) return;
+    if (!sentStatus.current.has(itemId) && (cur.status ?? 'ok') === status) return; // server already knows
+    sentStatus.current.set(itemId, status);
+    const key = useSceneStore.getState().key;
+    if (key) void api.setItemStatus(itemId, key, status).catch(() => sentStatus.current.delete(itemId));
+  }, []);
+
+  const onHost = useCallback((el: HTMLDivElement | null) => {
+    hostRef.current = el;
+    setSceneHost(el);
+  }, []);
+
+  /** Host-relative point of a client point. */
+  const hostPt = (clientX: number, clientY: number): Pt => {
+    const r = hostRef.current?.getBoundingClientRect() ?? { left: 0, top: 0 };
+    return { x: clientX - r.left, y: clientY - r.top };
+  };
+
+  // Stage calls this before the event bubbles to the host's onPointerDown.
+  const onItemPointerDown = useCallback((item: Item) => {
+    itemHit.current = item;
+  }, []);
+
+  const cancelCurrent = () => {
+    const cur = g.current;
+    if (cur.kind === 'move' || cur.kind === 'pinchItem') setDragPreview(cur.item0.id, null);
+    if (cur.kind === 'tool') useEditor.getState().sceneTool?.onCancel();
+  };
+
+  const startTwoFinger = () => {
+    const ed = useEditor.getState();
+    const ids = [...pointers.current.keys()].slice(0, 2) as [number, number];
+    const a = pointers.current.get(ids[0])!;
+    const b = pointers.current.get(ids[1])!;
+    const cur = g.current;
+    const sel = ed.selectedId ? useSceneStore.getState().items[ed.selectedId] : undefined;
+    const onSelected =
+      !!sel &&
+      !ed.readOnly &&
+      !ed.view3d &&
+      !ed.sceneTool &&
+      (((cur.kind === 'pending' || cur.kind === 'move') && (cur.kind === 'pending' ? cur.item?.id : cur.item0.id) === sel.id) ||
+        itemHit.current?.id === sel.id);
+    cancelCurrent();
+    if (onSelected && sel) {
+      g.current = { kind: 'pinchItem', ids, startDist: Math.max(1, dist(a, b)), startAngle: angle(a, b), startMid: mid(a, b), item0: sel };
+      ed.setGesture('resize');
+    } else {
+      const m = mid(a, b);
+      const l = { x: (m.x - ed.base.tx - ed.pan.x) / ed.zoom, y: (m.y - ed.base.ty - ed.pan.y) / ed.zoom };
+      g.current = { kind: 'pinchView', ids, startDist: Math.max(1, dist(a, b)), l, startZoom: ed.zoom };
+      ed.setGesture('pinch');
+    }
+  };
+
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const hit = itemHit.current;
+    itemHit.current = null;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const p = hostPt(e.clientX, e.clientY);
+    pointers.current.set(e.pointerId, p);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      /* synthetic events */
+    }
+    const ed = useEditor.getState();
+    if (pointers.current.size === 2) {
+      itemHit.current = hit;
+      startTwoFinger();
+      itemHit.current = null;
+      return;
+    }
+    if (pointers.current.size > 2) return;
+    if (ed.view3d) {
+      g.current = { kind: 'dead' };
+      return;
+    }
+    if (ed.sceneTool && !ed.readOnly) {
+      g.current = { kind: 'tool', id: e.pointerId };
+      ed.setGesture('tool');
+      ed.sceneTool.onStart(clientToStagePoint(e.clientX, e.clientY), e.nativeEvent);
+      return;
+    }
+    const item = hit && !ed.readOnly ? hit : null;
+    if (item) ed.select(item.id);
+    g.current = { kind: 'pending', id: e.pointerId, start: p, item };
+  };
+
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!pointers.current.has(e.pointerId)) return;
+    const p = hostPt(e.clientX, e.clientY);
+    pointers.current.set(e.pointerId, p);
+    const cur = g.current;
+    const ed = useEditor.getState();
+    switch (cur.kind) {
+      case 'tool':
+        if (cur.id === e.pointerId) ed.sceneTool?.onMove(clientToStagePoint(e.clientX, e.clientY), e.nativeEvent);
+        return;
+      case 'pending': {
+        if (cur.id !== e.pointerId) return;
+        const slop = e.pointerType === 'mouse' ? TAP_SLOP_MOUSE : TAP_SLOP_TOUCH;
+        if (dist(p, cur.start) < slop) return;
+        if (cur.item) {
+          const item0 = useSceneStore.getState().items[cur.item.id] ?? cur.item;
+          g.current = { kind: 'move', id: cur.id, start: cur.start, item0 };
+          ed.setGesture('move');
+          onPointerMove(e);
+        } else if (ed.zoom > 1.001) {
+          g.current = { kind: 'pan', id: cur.id, last: p };
+          ed.setGesture('pan');
+          ed.panBy(p.x - cur.start.x, p.y - cur.start.y);
+        } else {
+          g.current = { kind: 'dead' };
+        }
+        return;
+      }
+      case 'move': {
+        if (cur.id !== e.pointerId) return;
+        const s = ed.view.scale || 1;
+        const x = clamp(cur.item0.x + (p.x - cur.start.x) / s, 0, STAGE_W);
+        const y = clamp(cur.item0.y + (p.y - cur.start.y) / s, 0, STAGE_H);
+        setDragPreview(cur.item0.id, { x, y });
+        return;
+      }
+      case 'pan':
+        if (cur.id !== e.pointerId) return;
+        ed.panBy(p.x - cur.last.x, p.y - cur.last.y);
+        cur.last = p;
+        return;
+      case 'pinchView': {
+        const a = pointers.current.get(cur.ids[0]);
+        const b = pointers.current.get(cur.ids[1]);
+        if (!a || !b) return;
+        const z = clamp((cur.startZoom * dist(a, b)) / cur.startDist, 1, 5);
+        const m = mid(a, b);
+        ed.setZoomPan(z, { x: m.x - ed.base.tx - cur.l.x * z, y: m.y - ed.base.ty - cur.l.y * z });
+        return;
+      }
+      case 'pinchItem': {
+        const a = pointers.current.get(cur.ids[0]);
+        const b = pointers.current.get(cur.ids[1]);
+        if (!a || !b) return;
+        const s = ed.view.scale || 1;
+        const k = dist(a, b) / cur.startDist;
+        const m = mid(a, b);
+        const size = sizeFor(cur.item0, cur.item0.w * k);
+        setDragPreview(cur.item0.id, {
+          ...size,
+          rot: normRot(cur.item0.rot + angle(a, b) - cur.startAngle),
+          x: clamp(cur.item0.x + (m.x - cur.startMid.x) / s, 0, STAGE_W),
+          y: clamp(cur.item0.y + (m.y - cur.startMid.y) / s, 0, STAGE_H),
+        });
+        return;
+      }
+      default:
+        return;
+    }
+  };
+
+  const commitPreview = (item0: Item, keys: (keyof Item)[]) => {
+    const now = useSceneStore.getState().items[item0.id];
+    const preview = useSceneStore.getState().dragPreview[item0.id];
+    if (now && preview) {
+      const fields: Record<string, unknown> = {};
+      const prev: Record<string, unknown> = {};
+      let changed = false;
+      for (const k of keys) {
+        fields[k] = now[k];
+        prev[k] = item0[k];
+        if (now[k] !== item0[k]) changed = true;
+      }
+      if (changed) updateItem(item0.id, fields, { prev });
+    }
+    setDragPreview(item0.id, null);
+  };
+
+  const onPointerEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!pointers.current.has(e.pointerId)) return;
+    const p = hostPt(e.clientX, e.clientY);
+    pointers.current.delete(e.pointerId);
+    const cancelled = e.type === 'pointercancel';
+    const cur = g.current;
+    const ed = useEditor.getState();
+    switch (cur.kind) {
+      case 'tool':
+        if (cur.id === e.pointerId) {
+          if (cancelled) ed.sceneTool?.onCancel();
+          else ed.sceneTool?.onEnd(clientToStagePoint(e.clientX, e.clientY), e.nativeEvent);
+          g.current = { kind: 'idle' };
+        }
+        break;
+      case 'pending':
+        if (cur.id === e.pointerId && !cancelled) {
+          if (!cur.item) {
+            ed.select(null);
+            const now = performance.now();
+            const lt = lastTap.current;
+            if (lt && now - lt.t < DOUBLE_TAP_MS && dist(lt.p, p) < 40) {
+              lastTap.current = null;
+              if (ed.zoom > 1.01) ed.resetView();
+              else ed.zoomTo(2.5, p);
+            } else lastTap.current = { t: now, p };
+          } else lastTap.current = null;
+        }
+        g.current = { kind: 'idle' };
+        break;
+      case 'move':
+        if (cur.id === e.pointerId) {
+          if (cancelled) setDragPreview(cur.item0.id, null);
+          else commitPreview(cur.item0, ['x', 'y']);
+          g.current = { kind: 'idle' };
+        }
+        break;
+      case 'pan':
+        if (cur.id === e.pointerId) g.current = { kind: 'idle' };
+        break;
+      case 'pinchItem':
+        if (cancelled) setDragPreview(cur.item0.id, null);
+        else commitPreview(cur.item0, ['x', 'y', 'w', 'h', 'rot']);
+        g.current = { kind: 'dead' };
+        break;
+      case 'pinchView':
+        g.current = { kind: 'dead' };
+        break;
+      default:
+        break;
+    }
+    if (pointers.current.size === 0) {
+      g.current = { kind: 'idle' };
+      ed.setGesture(null);
+    } else if (g.current.kind === 'idle') ed.setGesture(null);
+  };
+
+  // Wheel: Ctrl/Cmd (and trackpad pinch) zooms around the cursor, plain wheel pans when zoomed in.
+  useEffect(() => {
+    const el = hostRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const ed = useEditor.getState();
+      if (ed.view3d) return;
+      const p = hostPt(e.clientX, e.clientY);
+      const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      const dx = e.deltaMode === 1 ? e.deltaX * 16 : e.deltaX;
+      if (e.ctrlKey || e.metaKey) ed.zoomTo(ed.zoom * Math.exp(-dy * 0.01), p);
+      else if (ed.zoom > 1.001) ed.panBy(-dx, -dy);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
+
+  // A tool removed mid-stroke: forget the gesture.
+  useEffect(() => {
+    if (!tool && g.current.kind === 'tool') g.current = { kind: 'dead' };
+  }, [tool]);
+
+  const onDragOver = (e: DragEvent<HTMLDivElement>) => {
+    if (!e.dataTransfer.types.includes(STICKER_DRAG_MIME)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  };
+  const onDrop = (e: DragEvent<HTMLDivElement>) => {
+    const id = e.dataTransfer.getData(STICKER_DRAG_MIME);
+    if (!id) return;
+    e.preventDefault();
+    if (useEditor.getState().view3d) return;
+    void addStickerAt(id, clientToStagePoint(e.clientX, e.clientY));
+  };
+
+  const ToolOverlay = tool?.Overlay;
+  const cursor = tool ? (tool.cursor ?? 'crosshair') : panning ? 'grabbing' : zoomed ? 'grab' : 'default';
+
+  return (
+    <div
+      ref={onHost}
+      className="ed-scene"
+      data-tip="scene"
+      style={{ cursor }}
+      aria-label="Scene. Tap something to select it, drag to move. Drag empty space to move around when zoomed in, double-tap to zoom."
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerEnd}
+      onPointerCancel={onPointerEnd}
+      onDragOver={onDragOver}
+      onDrop={onDrop}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <Stage
+        baseId={baseId}
+        items={items}
+        mode="edit"
+        view3d={view3d}
+        activeLayer={activeLayer}
+        viewTransform={view}
+        viewTransition={animate ? 'transform .3s cubic-bezier(.2,.8,.2,1)' : 'none'}
+        onItemPointerDown={onItemPointerDown}
+        resolveSvgSrc={resolveSvg}
+        onCodeStatus={onCodeStatus}
+        className="ed-stage"
+      >
+        <SelectionOverlay />
+        {ToolOverlay ? <ToolOverlay /> : null}
+      </Stage>
+    </div>
+  );
+}
