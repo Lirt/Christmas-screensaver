@@ -97,7 +97,7 @@
 
 /* ---------- side menu ---------- */
 .wall-menu {
-  width: calc(136 * var(--u));
+  width: calc(148 * var(--u));
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
