@@ -1,6 +1,6 @@
 // Inline SVG for the drawn kinds (brush, lights, sketch). Generated only from numbers: no user markup.
 import { useId, type ReactNode } from 'react';
-import type { BrushItem, LightsItem, SketchItem } from '@shared';
+import type { BrushItem, LightsItem, Point, SketchItem } from '@shared';
 import { hash01, samplePolyline, smoothPath } from './geometry';
 
 const BULB_COLORS = ['#FF5A5A', '#FFE27A', '#5AE08F', '#6CB8F5'];
@@ -10,13 +10,35 @@ export const GARLAND_MIXED = '#187A43';
 /** Line width of magic-pen strokes, in the sketch's own box px. */
 export const SKETCH_STROKE = 10;
 
-function DrawnSvg({ box, w, h, children }: { box?: [number, number]; w: number; h: number; children: ReactNode }) {
+/**
+ * How a drawing stored in `box` px fills the item's w x h. It stretches when w:h differs from the box (side handles):
+ * points get the non-uniform part (ax, ay) and the viewBox the uniform part m = sqrt(sx * sy), so line widths, bulbs
+ * and baubles keep their look (and stay round) while the shape stretches. Same box ratio: ax = ay = 1, as before.
+ */
+function drawnFrame(box: [number, number] | undefined, w: number, h: number) {
   const bw = box?.[0] || w || 1;
   const bh = box?.[1] || h || 1;
+  const sx = (w || bw) / bw;
+  const sy = (h || bh) / bh;
+  const m = Math.sqrt(sx * sy) || 1;
+  const ax = sx / m;
+  const ay = sy / m;
+  const same = Math.abs(ax - 1) < 1e-3 && Math.abs(ay - 1) < 1e-3;
+  return { vw: same ? bw : bw * ax, vh: same ? bh : bh * ay, ax: same ? 1 : ax, ay: same ? 1 : ay };
+}
+
+/** The drawing's points in DrawnSvg's viewBox (stretched to the item's w:h). */
+function stretched(points: Point[], box: [number, number] | undefined, w: number, h: number): Point[] {
+  const f = drawnFrame(box, w, h);
+  return f.ax === 1 && f.ay === 1 ? points : points.map(([x, y]) => [x * f.ax, y * f.ay] as Point);
+}
+
+function DrawnSvg({ box, w, h, children }: { box?: [number, number]; w: number; h: number; children: ReactNode }) {
+  const { vw, vh } = drawnFrame(box, w, h);
   return (
     <svg
       className="stage-drawn"
-      viewBox={`0 0 ${bw} ${bh}`}
+      viewBox={`0 0 ${vw} ${vh}`}
       preserveAspectRatio="xMidYMid meet"
       width="100%"
       height="100%"
@@ -28,7 +50,8 @@ function DrawnSvg({ box, w, h, children }: { box?: [number, number]; w: number; 
 }
 
 export function BrushView({ item }: { item: BrushItem }) {
-  const { brush, color, size, points, box } = item.data;
+  const { brush, color, size, box } = item.data;
+  const points = stretched(item.data.points, box, item.w, item.h);
   const uid = useId().replace(/:/g, '');
   const d = smoothPath(points);
   const sz = Math.max(2, size || 20);
@@ -138,7 +161,8 @@ export function BrushView({ item }: { item: BrushItem }) {
 }
 
 export function LightsView({ item, twinkle = true }: { item: LightsItem; twinkle?: boolean }) {
-  const { points, colors, box } = item.data;
+  const { colors, box } = item.data;
+  const points = stretched(item.data.points, box, item.w, item.h);
   const cs = colors && colors.length ? colors : BULB_COLORS;
   const d = smoothPath(points);
   const bulbs = samplePolyline(points, 40, 20);
@@ -187,7 +211,7 @@ export function SketchView({ item }: { item: SketchItem }) {
     <div className="stage-sketch">
       <div className="stage-sketch-box" />
       <DrawnSvg box={[bw, bh]} w={item.w} h={item.h}>
-        <path d={(strokes?.length ? strokes : [points]).map(smoothPath).join('')} fill="none" stroke="#17325C" strokeWidth={SKETCH_STROKE} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} />
+        <path d={(strokes?.length ? strokes : [points]).map((st) => smoothPath(stretched(st, [bw, bh], item.w, item.h))).join('')} fill="none" stroke="#17325C" strokeWidth={SKETCH_STROKE} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} />
       </DrawnSvg>
       <div className="stage-sketch-label" style={{ fontSize: fs }}>
         <span>Ask your AI to make it nice</span>

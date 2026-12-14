@@ -98,6 +98,11 @@ body.ed-lock {
 .ed-sel-handle--rotate {
   background: #ffc531;
 }
+.ed-sel-handle--side {
+  /* smaller and paler than the corner handle: stretch one way only */
+  background: #ffe9a8;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7);
+}
 
 /* ---------- floating toolbar ---------- */
 .ed-toolbar {

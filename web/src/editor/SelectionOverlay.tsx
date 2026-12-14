@@ -1,12 +1,34 @@
-// Selection box with a resize handle (bottom-right, keeps aspect) and a rotate handle (above), drawn in the Stage
-// overlay, i.e. in stage coordinates. Sizes are divided by the view scale so they stay the same on screen.
-import { useRef, type PointerEvent as ReactPointerEvent } from 'react';
-import type { Item } from '@shared';
+// Selection box with a resize handle (bottom-right, keeps aspect), a rotate handle (above) and four small side
+// handles (stretch only the width or only the height, the opposite edge stays put), drawn in the Stage overlay,
+// i.e. in stage coordinates. Sizes are divided by the view scale so they stay the same on screen.
+import { useRef, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { MAX_ITEM_SIZE, STAGE_H, STAGE_W, clamp, type Item } from '@shared';
 import { setDragPreview, useSceneStore } from '../sync';
 import { clientToStagePoint, useEditor } from './editorStore';
-import { normRot, sizeFor, updateItem } from './actions';
+import { MIN_ITEM_SIZE, normRot, sizeFor, updateItem } from './actions';
 
-type Drag = { kind: 'resize' | 'rotate'; id: number; item0: Item; d0: number; a0: number };
+type Side = 'l' | 'r' | 't' | 'b';
+type Drag = {
+  kind: 'resize' | 'rotate' | Side;
+  id: number;
+  item0: Item;
+  /** Start point (stage px). */
+  p0: { x: number; y: number };
+  d0: number;
+  a0: number;
+};
+
+const isSide = (k: Drag['kind']): k is Side => k === 'l' || k === 'r' || k === 't' || k === 'b';
+
+/** Resize cursor for a side handle of an item turned by `rot` degrees. */
+function sideCursor(side: Side, rot: number): string {
+  const a = ((((rot || 0) + (side === 't' || side === 'b' ? 90 : 0)) % 180) + 180) % 180;
+  return a < 22.5 || a >= 157.5 ? 'ew-resize' : a < 67.5 ? 'nwse-resize' : a < 112.5 ? 'ns-resize' : 'nesw-resize';
+}
+
+/** Side to show handles on only when the item is at least this big on screen (px), so it stays easy to grab. */
+const SIDE_MIN_EDGE = 64;
+const SIDE_MIN_ACROSS = 40;
 
 export function SelectionOverlay() {
   const id = useEditor((s) => s.selectedId);
@@ -20,8 +42,9 @@ export function SelectionOverlay() {
   const k = 1 / scale; // stage px per screen px
 
   const start = (kind: Drag['kind']) => (e: ReactPointerEvent<HTMLDivElement>) => {
-    e.stopPropagation();
+    // Right/middle mouse button: let it reach the scene (drags the view).
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
     const p = clientToStagePoint(e.clientX, e.clientY);
     const item0 = useSceneStore.getState().items[item.id] ?? item;
@@ -29,10 +52,11 @@ export function SelectionOverlay() {
       kind,
       id: e.pointerId,
       item0,
+      p0: p,
       d0: Math.max(1, Math.hypot(p.x - item0.x, p.y - item0.y)),
       a0: Math.atan2(p.y - item0.y, p.x - item0.x),
     };
-    useEditor.getState().setGesture(kind);
+    useEditor.getState().setGesture(isSide(kind) ? 'resize' : kind);
   };
 
   const move = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -41,7 +65,23 @@ export function SelectionOverlay() {
     e.stopPropagation();
     const p = clientToStagePoint(e.clientX, e.clientY);
     const it = d.item0;
-    if (d.kind === 'resize') {
+    if (isSide(d.kind)) {
+      // Stretch along the item's own axis (rotation included); the opposite edge stays where it was.
+      const r = ((it.rot || 0) * Math.PI) / 180;
+      const horiz = d.kind === 'l' || d.kind === 'r';
+      const sign = d.kind === 'r' || d.kind === 'b' ? 1 : -1;
+      const ax = horiz ? Math.cos(r) : -Math.sin(r);
+      const ay = horiz ? Math.sin(r) : Math.cos(r);
+      const along = ((p.x - d.p0.x) * ax + (p.y - d.p0.y) * ay) * sign;
+      const size0 = horiz ? it.w : it.h;
+      const size = Math.round(clamp(size0 + along, MIN_ITEM_SIZE, MAX_ITEM_SIZE) * 10) / 10;
+      const shift = ((size - size0) / 2) * sign;
+      setDragPreview(it.id, {
+        [horiz ? 'w' : 'h']: size,
+        x: clamp(it.x + ax * shift, 0, STAGE_W),
+        y: clamp(it.y + ay * shift, 0, STAGE_H),
+      });
+    } else if (d.kind === 'resize') {
       // Grow by how far the finger moved away from the centre, relative to the half diagonal (not to where the
       // finger started, which may be close to the centre on a tiny item).
       const half = Math.hypot(it.w, it.h) / 2 || 1;
@@ -62,7 +102,8 @@ export function SelectionOverlay() {
     e.stopPropagation();
     drag.current = null;
     const it = d.item0;
-    const keys: (keyof Item)[] = d.kind === 'resize' ? ['w', 'h'] : ['rot'];
+    const keys: (keyof Item)[] =
+      d.kind === 'resize' ? ['w', 'h'] : d.kind === 'rotate' ? ['rot'] : d.kind === 'l' || d.kind === 'r' ? ['w', 'x', 'y'] : ['h', 'x', 'y'];
     const now = useSceneStore.getState().items[it.id];
     if (e.type !== 'pointercancel' && now && keys.some((key) => now[key] !== it[key])) {
       const fields: Record<string, unknown> = {};
@@ -90,6 +131,38 @@ export function SelectionOverlay() {
     onPointerUp: end,
     onPointerCancel: end,
   });
+  // Side handles: small pills on the edge midpoints, only where the edge is long enough on screen.
+  const sw = item.w / k;
+  const sh = item.h / k;
+  // (A handle being dragged stays, even if the item gets small: unmounting it would lose the pointer.)
+  const dragging = drag.current?.kind;
+  const showLR = (sh >= SIDE_MIN_EDGE && sw >= SIDE_MIN_ACROSS) || dragging === 'l' || dragging === 'r';
+  const showTB = (sw >= SIDE_MIN_EDGE && sh >= SIDE_MIN_ACROSS) || dragging === 't' || dragging === 'b';
+  const pillLong = 22 * k;
+  const pillThin = 10 * k;
+  const sideHitLong = 40 * k;
+  const sideHitThin = 30 * k;
+  const sideOut = border * 2 + 3 * k; // a little outside the box, so less of the item's middle is taken
+  const sideHandle = (side: Side) => {
+    const horiz = side === 'l' || side === 'r';
+    const pos: CSSProperties = horiz
+      ? { width: sideHitThin, height: sideHitLong, top: `calc(50% - ${sideHitLong / 2}px)`, [side === 'l' ? 'left' : 'right']: -sideHitThin / 2 - sideOut }
+      : { width: sideHitLong, height: sideHitThin, left: `calc(50% - ${sideHitLong / 2}px)`, [side === 't' ? 'top' : 'bottom']: -sideHitThin / 2 - (side === 't' ? border * 2 : sideOut) };
+    return (
+      <div
+        key={side}
+        className="ed-sel-hit ed-sel-hit--side"
+        aria-label={horiz ? 'Stretch sideways' : 'Stretch up or down'}
+        style={{ ...pos, cursor: sideCursor(side, item.rot) }}
+        {...handlers(side)}
+      >
+        <div
+          className="ed-sel-handle ed-sel-handle--side"
+          style={{ width: horiz ? pillThin : pillLong, height: horiz ? pillLong : pillThin, borderWidth: border * 0.8 }}
+        />
+      </div>
+    );
+  };
 
   return (
     <div
@@ -106,6 +179,9 @@ export function SelectionOverlay() {
       />
       {toolOn ? null : (
         <>
+          {/* Before the rotate/resize handles: those win where hit areas overlap. */}
+          {showLR ? [sideHandle('l'), sideHandle('r')] : null}
+          {showTB ? [sideHandle('t'), sideHandle('b')] : null}
           <div className="ed-sel-stem" style={{ width: border, height: stem, left: `calc(50% - ${border / 2}px)`, top: -stem - border * 2 }} />
           <div
             className="ed-sel-hit ed-sel-hit--rotate"
