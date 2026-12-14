@@ -651,7 +651,22 @@
   }
 }
 
-/* team sheet */
+/* "X already has a scene": a centred dialog on phones and laptops (the shared Sheet, restyled) */
+.join-team-backdrop.toy-sheet-backdrop {
+  align-items: center;
+  padding: 12px;
+}
+.toy-sheet.join-team-dialog {
+  max-width: 440px;
+  max-height: calc(100dvh - 24px);
+  border-radius: 26px;
+  padding: 20px 20px 20px;
+  box-shadow: 0 6px 0 var(--card-shadow-color);
+  overscroll-behavior: contain;
+}
+.join-team-dialog .toy-sheet__grip {
+  display: none;
+}
 .join-team {
   display: flex;
   flex-direction: column;
@@ -808,15 +823,109 @@
     display: none;
   }
 }
+/* laptops (13" and up): everything grows with the window. --u is 1px at about 1000x700 and grows with the smaller of
+   the width and the height, so it always fits one screen (1280x720 -> 1.2px, 1470x840 -> 1.4px). Phones never match. */
 @media (min-width: 1000px) and (min-height: 700px) {
+  .join-screen {
+    --u: clamp(1px, min(0.0937vw, 0.1667svh), 1.8px);
+  }
   .join-body--base .join-cards {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .join-h1 {
-    font-size: 40px;
-  }
   .join-body {
-    gap: 48px;
+    max-width: min(calc(1000 * var(--u)), 100%);
+    gap: calc(48 * var(--u));
+    padding: calc(18 * var(--u)) calc(20 * var(--u)) calc(16 * var(--u));
+  }
+  .join-col {
+    gap: calc(12 * var(--u));
+  }
+  .join-body--nick > .join-col:last-child {
+    max-width: calc(440 * var(--u));
+  }
+  .join-h1 {
+    font-size: calc(40 * var(--u));
+  }
+  .join-sub {
+    font-size: calc(14 * var(--u));
+  }
+  .join-tagline {
+    font-size: calc(16 * var(--u));
+  }
+  .join-art,
+  .join-bigpreview {
+    border-width: calc(6 * var(--u));
+    border-radius: calc(20 * var(--u));
+  }
+  .join-preview__label {
+    left: calc(8 * var(--u));
+    bottom: calc(8 * var(--u));
+    padding: calc(3 * var(--u)) calc(10 * var(--u));
+    font-size: calc(13 * var(--u));
+  }
+  /* nickname card */
+  .join-nickcard {
+    padding: calc(16 * var(--u));
+    border-radius: calc(22 * var(--u));
+  }
+  .join-label {
+    font-size: calc(15 * var(--u));
+  }
+  .join-nickrow {
+    gap: calc(8 * var(--u));
+    margin-top: calc(8 * var(--u));
+  }
+  .join-input {
+    height: calc(56 * var(--u));
+    font-size: calc(22 * var(--u));
+    padding: 0 calc(14 * var(--u));
+  }
+  .join-nickrow .toy-btn.toy-btn--icon {
+    width: calc(56 * var(--u));
+    min-height: calc(56 * var(--u));
+  }
+  .join-msg {
+    margin-top: calc(10 * var(--u));
+    min-height: calc(36 * var(--u));
+    font-size: calc(13 * var(--u));
+  }
+  .join-go.toy-btn {
+    min-height: calc(62 * var(--u));
+    font-size: calc(26 * var(--u));
+    border-radius: calc(18 * var(--u));
+  }
+  .join-foot {
+    font-size: calc(13 * var(--u));
+  }
+  /* base picker */
+  .join-topbar .join-backbtn {
+    height: calc(44 * var(--u));
+    padding: 0 calc(18 * var(--u));
+    font-size: calc(15 * var(--u));
+  }
+  .join-namepill {
+    font-size: calc(14 * var(--u));
+  }
+  .join-namepill--grow {
+    min-height: calc(44 * var(--u));
+  }
+  .join-avatar {
+    width: calc(30 * var(--u));
+    height: calc(30 * var(--u));
+    font-size: calc(15 * var(--u));
+  }
+  .join-body--base .join-cards {
+    max-height: min(calc(100svh - 235 * var(--u)), 700px);
+    gap: calc(12 * var(--u)) calc(10 * var(--u));
+  }
+  .join-basecard {
+    padding: calc(6 * var(--u));
+  }
+  .join-basecard__name {
+    font-size: calc(16 * var(--u));
+  }
+  .join-basecard__desc {
+    font-size: calc(12 * var(--u));
   }
 }
 

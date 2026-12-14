@@ -291,7 +291,7 @@ function NicknameStep() {
       <Hill />
 
       <InstallOffer idle={() => name === '' && document.activeElement !== inputRef.current} />
-      <Sheet open={!!team} onClose={pickAnother}>
+      <Sheet open={!!team} onClose={pickAnother} className="join-team-dialog" backdropClassName="join-team-backdrop">
         {team && (
           <div className="join-team">
             <ScenePreview baseId={team.res.scene.baseId} items={team.items ?? []} label={team.res.scene.nickname} />
