@@ -97,6 +97,10 @@
   --bg: var(--red);
   --sh: var(--red-shadow);
 }
+.wall-btn--red {
+  --bg: var(--red);
+  --sh: var(--red-shadow);
+}
 .wall-btn--white {
   --bg: #fff;
   --sh: #a9d3ee;
@@ -218,6 +222,10 @@
   border: 0;
   background: transparent;
   color: var(--navy);
+}
+.wall-menu__eye--trash {
+  width: calc(22 * var(--u));
+  color: var(--red);
 }
 .wall-menu__hint {
   padding: 0 calc(4 * var(--u));
@@ -555,6 +563,40 @@
 }
 .wall-pin-modal .pin__title {
   font-size: calc(44 * var(--u));
+}
+.wall-confirm {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  max-width: calc(420 * var(--u));
+  padding: calc(24 * var(--u)) calc(30 * var(--u));
+  border-radius: calc(28 * var(--u));
+  text-align: center;
+}
+.wall-confirm__title {
+  font-size: calc(26 * var(--u));
+  line-height: 1.15;
+}
+.wall-confirm__text {
+  font-size: calc(15 * var(--u));
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.wall-confirm__error {
+  font-size: calc(13 * var(--u));
+  font-weight: 800;
+  color: var(--red);
+}
+.wall-confirm__actions {
+  display: flex;
+  gap: calc(12 * var(--u));
+  margin-top: calc(6 * var(--u));
+}
+.wall-confirm__actions .wall-btn {
+  height: calc(40 * var(--u));
+  padding: 0 calc(18 * var(--u));
+  font-size: calc(16 * var(--u));
 }
 .pin {
   display: flex;

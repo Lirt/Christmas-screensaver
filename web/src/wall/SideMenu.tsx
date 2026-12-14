@@ -3,7 +3,7 @@ import { useWallData } from './context';
 import { dotColor } from './hooks';
 import { useWallStore } from './wallStore';
 
-/** Small foldable "Elves N" list: click a name = focus (again = back to the grid), the eye hides or unhides (PIN). */
+/** Small foldable "Elves N" list: click a name = focus (again = back to the grid), the eye hides or unhides, the bin removes for good (PIN). */
 export function SideMenu() {
   const { scenes, shown, isHidden } = useWallData();
   const open = useWallStore((s) => s.menuOpen);
@@ -11,6 +11,7 @@ export function SideMenu() {
   const focusId = useWallStore((s) => s.focusId);
   const focus = useWallStore((s) => s.focus);
   const setHidden = useWallStore((s) => s.setHidden);
+  const askRemove = useWallStore((s) => s.askRemove);
 
   return (
     <aside className={`wall-menu${open ? '' : ' is-folded'}`} aria-label="Elves">
@@ -64,11 +65,20 @@ export function SideMenu() {
                   >
                     <Icon name={hidden ? 'eye-off' : 'eye'} size={15} strokeWidth={2.2} />
                   </button>
+                  <button
+                    type="button"
+                    className="wall-menu__eye wall-menu__eye--trash"
+                    aria-label={`Remove ${s.nickname}'s scene`}
+                    title="Remove for good (PIN)"
+                    onClick={() => askRemove(s.id)}
+                  >
+                    <Icon name="trash" size={14} strokeWidth={2.2} />
+                  </button>
                 </div>
               );
             })}
           </div>
-          <div className="wall-menu__hint">Click a name to focus, again to go back. The eye hides (PIN).</div>
+          <div className="wall-menu__hint">Click a name to focus, again to go back. The eye hides, the bin removes (PIN).</div>
         </>
       ) : null}
     </aside>

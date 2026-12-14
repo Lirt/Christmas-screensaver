@@ -181,6 +181,8 @@ export const api = {
     me: () => request<AdminMeResponse>('/api/admin/me'),
     hide: (sceneId: string, hidden: boolean) =>
       request<{ ok?: boolean }>(`/api/admin/scenes/${enc(sceneId)}/hide`, { method: 'POST', body: { hidden } }),
+    /** Removes a scene for good (items, ballots, nickname, key). 404 = already gone. */
+    removeScene: (sceneId: string) => request<{ ok: boolean }>(`/api/admin/scenes/${enc(sceneId)}`, { method: 'DELETE' }),
     vote: (state: VoteState) => request<AdminVoteResponse>('/api/admin/vote', { method: 'POST', body: { state } }),
     /** Clears every ballot (voting state is untouched). */
     voteReset: () => request<{ ok: boolean; ballotCount: number }>('/api/admin/vote/reset', { method: 'POST', body: {} }),

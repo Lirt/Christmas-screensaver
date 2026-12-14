@@ -53,6 +53,15 @@ export function useWallFeed(enabled = true): WallFeed {
             if (!first && f.loaded && (!prev || prev.scene.rev !== ws.scene.rev)) updatedAt[ws.scene.id] = now;
             scenes[ws.scene.id] = ws;
           }
+          // Scenes the admin removed are no longer listed by the server.
+          if (Array.isArray(res.sceneIds)) {
+            const alive = new Set(res.sceneIds);
+            for (const id of Object.keys(scenes)) {
+              if (alive.has(id)) continue;
+              delete scenes[id];
+              delete updatedAt[id];
+            }
+          }
           return {
             scenes,
             updatedAt,

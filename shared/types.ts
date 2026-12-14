@@ -186,6 +186,8 @@ export interface WallPollResponse {
   /** Changed scenes with ALL their current items. Hidden scenes are included with hidden=true. */
   scenes: WallScene[];
   voteState: VoteState;
+  /** Ids of every scene that exists now: the wall drops cached scenes that are not listed (removed by the admin). */
+  sceneIds: string[];
   publicUrl: string;
   /** Number of ballots cast, so the wall can show it while voting is open. */
   ballotCount?: number;

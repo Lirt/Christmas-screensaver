@@ -17,6 +17,7 @@ export function WallTitleBar({ onOpenVoting }: { onOpenVoting: () => void }) {
   const focus = useWallStore((s) => s.focus);
   const surprise = useWallStore((s) => s.surprise);
   const toggleSurprise = useWallStore((s) => s.toggleSurprise);
+  const askRemove = useWallStore((s) => s.askRemove);
   const run = useRequireAdmin(); // the surprise needs the PIN (voting is gated in useOpenVoting / useAdminVote)
 
   return (
@@ -27,6 +28,12 @@ export function WallTitleBar({ onOpenVoting }: { onOpenVoting: () => void }) {
         <Icon name="back" size={14} strokeWidth={2.6} />
         Back to all tiles
       </button>
+      {focusId ? (
+        <button type="button" className="wall-btn wall-btn--red" onClick={() => askRemove(focusId)}>
+          <Icon name="trash" size={14} strokeWidth={2.4} />
+          Remove
+        </button>
+      ) : null}
       <button type="button" className="wall-btn wall-btn--green" disabled={shown.length === 0} onClick={startTour}>
         <Icon name="play" size={14} strokeWidth={2.4} />
         Auto-tour

@@ -17,6 +17,7 @@ import {
   type ScenePollResponse,
   type VoteState,
 } from '@shared';
+import { useSession } from '../session';
 import { api, ApiError } from './api';
 import { applyOps, keepIdentity, type ItemMap } from './merge';
 
@@ -111,6 +112,17 @@ let session: Session | null = null;
 let sessionCounter = 0;
 
 const GONE_MESSAGE = 'This scene is not on the server (or the key is wrong). Your changes are kept on this device.';
+
+/** 404 not_found from a scene route: the organisers removed the scene. */
+const isRemoved = (err: ApiError) => err.status === 404 && err.code === 'not_found';
+
+/** The scene is gone for good: close it, drop what this device kept for it, send the phone back to the join screen. */
+function sceneRemoved(s: Session): void {
+  const id = s.sceneId;
+  closeScene();
+  forgetSceneLocal(id);
+  useSession.getState().sceneRemoved();
+}
 
 const outboxKey = (sceneId: string) => `xmas.outbox.${sceneId}`;
 
@@ -332,6 +344,8 @@ async function flush(s: Session): Promise<void> {
     if (err.status === 423) {
       // Voting: keep everything, the poll loop restarts us when editing reopens.
       recompute(s, { voteState: useSceneStore.getState().voteState === 'closed' ? 'open' : useSceneStore.getState().voteState });
+    } else if (isRemoved(err)) {
+      sceneRemoved(s);
     } else if (err.status === 403 || err.status === 404) {
       // Wrong key or the scene is gone: retrying cannot help. Keep the ops on the device, say so, wait for a poll.
       s.gone = true;
@@ -406,6 +420,8 @@ async function poll(s: Session): Promise<void> {
         s.netDown = true;
         recompute(s);
       }
+    } else if (isRemoved(err)) {
+      sceneRemoved(s);
     } else if (err.status === 403 || err.status === 404) {
       s.gone = true; // stop polling (see finally); a visibility/online event tries once more
       recompute(s, { lastError: GONE_MESSAGE });

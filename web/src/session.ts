@@ -38,6 +38,11 @@ interface SessionState {
   updateSession: (fields: Partial<PhoneSession>) => void;
   /** "Not you?": forget this device's scene and go back to the nickname screen. */
   signOut: () => void;
+  /** True after the organisers removed this device's scene: the join screen says so (kept in memory only). */
+  removed: boolean;
+  /** The server says this scene no longer exists: forget it and go back to the join screen with a friendly note. */
+  sceneRemoved: () => void;
+  dismissRemoved: () => void;
 }
 
 export const useSession = create<SessionState>((set, get) => ({
@@ -45,7 +50,7 @@ export const useSession = create<SessionState>((set, get) => ({
   setSession: (s) => {
     if (s) localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
     else localStorage.removeItem(STORAGE_KEY);
-    set({ session: s });
+    set(s ? { session: s, removed: false } : { session: s });
   },
   updateSession: (fields) => {
     const cur = get().session;
@@ -53,4 +58,10 @@ export const useSession = create<SessionState>((set, get) => ({
     get().setSession({ ...cur, ...fields });
   },
   signOut: () => get().setSession(null),
+  removed: false,
+  sceneRemoved: () => {
+    get().setSession(null);
+    set({ removed: true });
+  },
+  dismissRemoved: () => set({ removed: false }),
 }));

@@ -56,6 +56,12 @@ export function setPickedLayer(sceneId: string, layer: Layer | null): void {
   else pickedLayers.delete(sceneId);
 }
 
+/** Forget in-memory per-scene state (a scene was removed). */
+export function forgetSceneState(sceneId: string): void {
+  presence.delete(sceneId);
+  pickedLayers.delete(sceneId);
+}
+
 // ---------- scene key auth ----------
 
 const keyOf = db.prepare(`SELECT key FROM scenes WHERE id = ?`);

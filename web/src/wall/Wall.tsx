@@ -7,6 +7,7 @@ import { WallDataContext, type WallData } from './context';
 import { FocusView } from './FocusView';
 import { computeGrid, useElementSize, useWallUnit } from './hooks';
 import { QrTile } from './QrCard';
+import { RemoveSceneDialog } from './RemoveSceneDialog';
 import { SideMenu } from './SideMenu';
 import { WallSurpriseSlot } from './WallSurpriseSlot';
 import { WallTile } from './WallTile';
@@ -28,6 +29,7 @@ export function Wall({ onOpenVoting }: { onOpenVoting?: () => void }) {
   const stopTour = useWallStore((s) => s.stopTour);
   const setHidden = useWallStore((s) => s.setHidden);
   const surprise = useWallStore((s) => s.surprise);
+  const removed = useWallStore((s) => s.removed);
   const u = useWallUnit();
 
   // "now" only moves while a glow is running (one timeout to the next expiry).
@@ -55,7 +57,9 @@ export function Wall({ onOpenVoting }: { onOpenVoting?: () => void }) {
   }, [feed.scenes, hideOverride, clearOverride]);
 
   const data = useMemo<WallData>(() => {
-    const scenes = Object.values(feed.scenes).sort(
+    const scenes = Object.values(feed.scenes)
+      .filter((w) => !removed[w.scene.id])
+      .sort(
       (a, b) => a.scene.createdAt - b.scene.createdAt || (a.scene.id < b.scene.id ? -1 : 1),
     );
     const isHidden = (id: string) => hideOverride[id] ?? feed.scenes[id]?.scene.hidden ?? false;
@@ -73,7 +77,7 @@ export function Wall({ onOpenVoting }: { onOpenVoting?: () => void }) {
       isUpdated,
       joinUrl: feed.publicUrl || location.origin,
     };
-  }, [feed, hideOverride, hideToggledAt, now]);
+  }, [feed, hideOverride, hideToggledAt, removed, now]);
 
   // Esc: stop the tour, or leave the focus view.
   useEffect(() => {
@@ -134,6 +138,7 @@ export function Wall({ onOpenVoting }: { onOpenVoting?: () => void }) {
         <WallVoteLayer />
         <WallSurpriseSlot />
         <AdminPinDialog />
+        <RemoveSceneDialog />
         {feed.offline ? <div className="wall-offline">Reconnecting…</div> : null}
       </div>
     </WallDataContext.Provider>
