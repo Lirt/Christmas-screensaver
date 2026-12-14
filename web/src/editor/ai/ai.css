@@ -426,3 +426,8 @@
 [data-layout='landscape'] .ai-preview {
   --pv-h: 90px;
 }
+/* the landscape side panel is too narrow for 4 sub-tabs in a row ("Connect" overflowed into "Paste") */
+[data-layout='landscape'] .ai-subs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
