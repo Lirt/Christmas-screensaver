@@ -1,0 +1,139 @@
+{
+  "id": "moon",
+  "name": "On the Moon",
+  "description": "A grey-lilac cratered Moon under a deep navy starry sky. A big friendly Earth (blue, green and white, x 930-1230, y 120-420) hangs in the sky just right of centre. On the right a toy rocket stands on three legs (x 1480-1640): its red nose tip is a flat spot at x=1560, y=404, and a Christmas wreath circles its porthole at about (1560, 640). On the left a flag pole (x=740, top y=573) flies a little green pennant with a tiny white Christmas tree instead of a national flag. Two soft craters are free spots: crater_left (x 170-510, y 870-960) and crater_right (x 950-1330, y 895-995). The sky (y 0-580) is wide open, apart from the Earth, for stars, sleighs and Santa; distant lilac hills sit at y 620-760. The lunar ground (y 800-1080) is mostly empty: stand things at y=940, with the clear stretches x 100-700 and x 800-1350.",
+  "palette": [
+    "#0A1A3F",
+    "#14306E",
+    "#6CB8F5",
+    "#22A45D",
+    "#FFFFFF",
+    "#B7B0D8",
+    "#6A66B0",
+    "#D7322A",
+    "#FFC531",
+    "#187A43"
+  ],
+  "anchors": [
+    {
+      "name": "sky",
+      "kind": "area",
+      "x": 960,
+      "y": 300,
+      "w": 1800,
+      "h": 560,
+      "layer": "sky",
+      "note": "open starry space; good for stars, a sleigh, Santa or a comet"
+    },
+    {
+      "name": "earth",
+      "kind": "area",
+      "x": 1080,
+      "y": 270,
+      "w": 320,
+      "h": 320,
+      "layer": "sky",
+      "note": "the big friendly Earth; put things in front of it or orbiting it"
+    },
+    {
+      "name": "hills",
+      "kind": "area",
+      "x": 960,
+      "y": 700,
+      "w": 1800,
+      "h": 130,
+      "layer": "back",
+      "note": "distant lilac moon hills"
+    },
+    {
+      "name": "rocket_top",
+      "kind": "surface",
+      "x": 1560,
+      "y": 404,
+      "w": 44,
+      "h": 200,
+      "layer": "middle",
+      "note": "flat tip of the toy rocket nose; Santa legs or a star fit here"
+    },
+    {
+      "name": "rocket_wreath",
+      "kind": "area",
+      "x": 1560,
+      "y": 640,
+      "w": 130,
+      "h": 130,
+      "layer": "middle",
+      "note": "the wreath and round window of the rocket"
+    },
+    {
+      "name": "rocket_legs",
+      "kind": "surface",
+      "x": 1560,
+      "y": 905,
+      "w": 300,
+      "h": 260,
+      "layer": "middle",
+      "note": "landing pads of the rocket; stand things beside it"
+    },
+    {
+      "name": "flag_top",
+      "kind": "surface",
+      "x": 740,
+      "y": 573,
+      "w": 24,
+      "h": 150,
+      "layer": "middle",
+      "note": "knob on top of the flag pole with the Christmas-tree pennant"
+    },
+    {
+      "name": "crater_left",
+      "kind": "area",
+      "x": 340,
+      "y": 915,
+      "w": 340,
+      "h": 90,
+      "layer": "middle",
+      "note": "shallow crater on the left; fill with gifts, lights or a surprise"
+    },
+    {
+      "name": "crater_right",
+      "kind": "area",
+      "x": 1140,
+      "y": 945,
+      "w": 380,
+      "h": 100,
+      "layer": "middle",
+      "note": "wide crater in the middle-right; free for decorating"
+    },
+    {
+      "name": "ground",
+      "kind": "surface",
+      "x": 960,
+      "y": 940,
+      "w": 1700,
+      "h": 300,
+      "layer": "middle",
+      "note": "lunar surface; stand things here"
+    },
+    {
+      "name": "ground_left",
+      "kind": "surface",
+      "x": 330,
+      "y": 1000,
+      "w": 560,
+      "h": 280,
+      "layer": "middle",
+      "note": "lunar ground at the left"
+    },
+    {
+      "name": "ground_right",
+      "kind": "surface",
+      "x": 1000,
+      "y": 1010,
+      "w": 700,
+      "h": 260,
+      "layer": "middle",
+      "note": "lunar ground in the middle-right, in front of the crater"
+    }
+  ]
+}

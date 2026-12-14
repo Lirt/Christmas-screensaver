@@ -1,0 +1,161 @@
+{
+  "id": "beach",
+  "name": "Palm beach Christmas",
+  "description": "A tropical beach at sunset: a purple-to-pink-to-orange sky with a big pale-yellow sun low over the calm sea at (1230, 600), a small green island with two tiny palms on the horizon at the left (x 200-560, y 560-650) and a little sailboat at (790, 650). The sea fills y 650-770; the sand starts at y ~790. At the left a palm tree wrapped in red and gold tinsel with coloured lights on its fronds (crown at (360, 420), trunk x 280-380). At the right a plain bare palm (trunk from (1590, 940) to the crown at (1640, 410)), left plain on purpose: wrap it in lights, hang baubles and coconuts, or perch something in the crown. In the middle: a red-and-white striped beach chair at x 590-810 with a Santa hat on its backrest, a sandcastle with a tall central tower (flat battlement top at y=688, x 955-1065, flag with a little green pennant) and two red-roofed side towers, and a white surfboard with red and green stripes stuck in the sand at x 1330. The sky (y 0-560) is open for stars, Santa and a sleigh; the sea is open for boats; the sand in front (y 940-1040) is free for walking elves and gifts. Stand things on the sand at y=940.",
+  "palette": [
+    "#5A5CC0",
+    "#C46AB8",
+    "#FF8AA0",
+    "#FFB45A",
+    "#FFF1A0",
+    "#3FA7C8",
+    "#FFE9B5",
+    "#EBC273",
+    "#22A45D",
+    "#8A5A2B",
+    "#D7322A",
+    "#FFC531"
+  ],
+  "anchors": [
+    {
+      "name": "sky",
+      "kind": "area",
+      "x": 960,
+      "y": 260,
+      "w": 1800,
+      "h": 500,
+      "layer": "sky",
+      "note": "open sunset sky; good for stars, Santa and a sleigh, birds"
+    },
+    {
+      "name": "sun",
+      "kind": "area",
+      "x": 1230,
+      "y": 600,
+      "w": 260,
+      "h": 260,
+      "layer": "sky",
+      "note": "the big low sun; the sleigh could fly across it"
+    },
+    {
+      "name": "sea",
+      "kind": "area",
+      "x": 960,
+      "y": 715,
+      "w": 1800,
+      "h": 110,
+      "layer": "sky",
+      "note": "calm sea; boats, a surfing Santa, dolphins"
+    },
+    {
+      "name": "island",
+      "kind": "area",
+      "x": 380,
+      "y": 610,
+      "w": 380,
+      "h": 100,
+      "layer": "back",
+      "note": "little far island with two tiny palms"
+    },
+    {
+      "name": "palm_decorated",
+      "kind": "area",
+      "x": 340,
+      "y": 560,
+      "w": 420,
+      "h": 640,
+      "layer": "middle",
+      "note": "the palm wrapped in tinsel and lights on the left"
+    },
+    {
+      "name": "palm_top",
+      "kind": "surface",
+      "x": 1640,
+      "y": 395,
+      "w": 80,
+      "h": 260,
+      "layer": "middle",
+      "note": "crown of the plain palm on the right; perch Santa or a star here"
+    },
+    {
+      "name": "palm_trunk",
+      "kind": "area",
+      "x": 1600,
+      "y": 700,
+      "w": 90,
+      "h": 480,
+      "layer": "middle",
+      "note": "trunk of the plain palm; wrap with lights or tinsel"
+    },
+    {
+      "name": "beach_chair",
+      "kind": "area",
+      "x": 700,
+      "y": 780,
+      "w": 230,
+      "h": 320,
+      "layer": "middle",
+      "note": "striped beach chair wearing a Santa hat"
+    },
+    {
+      "name": "sandcastle_top",
+      "kind": "surface",
+      "x": 1010,
+      "y": 688,
+      "w": 100,
+      "h": 170,
+      "layer": "middle",
+      "note": "flat battlement top of the central sandcastle tower"
+    },
+    {
+      "name": "sandcastle",
+      "kind": "area",
+      "x": 1010,
+      "y": 810,
+      "w": 320,
+      "h": 280,
+      "layer": "middle",
+      "note": "the whole sandcastle; flags, lights and gifts fit around it"
+    },
+    {
+      "name": "surfboard",
+      "kind": "area",
+      "x": 1330,
+      "y": 790,
+      "w": 110,
+      "h": 300,
+      "layer": "middle",
+      "note": "white surfboard with red and green stripes standing in the sand"
+    },
+    {
+      "name": "ground",
+      "kind": "surface",
+      "x": 960,
+      "y": 940,
+      "w": 1700,
+      "h": 260,
+      "layer": "middle",
+      "note": "sand; stand things here"
+    },
+    {
+      "name": "sand_left",
+      "kind": "surface",
+      "x": 480,
+      "y": 985,
+      "w": 400,
+      "h": 200,
+      "layer": "middle",
+      "note": "free sand between the tinsel palm and the beach chair"
+    },
+    {
+      "name": "sand_right",
+      "kind": "surface",
+      "x": 1760,
+      "y": 990,
+      "w": 300,
+      "h": 200,
+      "layer": "middle",
+      "note": "free sand right of the plain palm"
+    }
+  ]
+}
