@@ -63,6 +63,14 @@ export function SceneView({ baseId }: { baseId: string | null }) {
   const lastTap = useRef<{ t: number; p: Pt } | null>(null);
   /** Every finger on the page (not only on the scene), so a finger on the sheet or a button still counts as "two fingers". */
   const touchIds = useRef(new Set<number>());
+  /**
+   * iOS Safari can cancel pointers and then send a lone pointerup for the remaining finger, so the pointer map alone
+   * cannot tell a tap from the tail of a pinch. This sequence (first finger down .. `touches.length === 0`) saw two
+   * fingers, a pointercancel or a WebKit gesturestart: nothing in it may select or drag. Only the touch events reset it.
+   */
+  const multi = useRef(false);
+  /** Most touches seen at once in this sequence (window touchstart `e.touches.length`). A tap needs this to be 1. */
+  const maxTouches = useRef(0);
 
   // Sandbox runtime status of code/tixy items -> server (so agents see their errors). Deduped per item.
   const sentStatus = useRef(new Map<string, string>());
@@ -123,23 +131,73 @@ export function SceneView({ baseId }: { baseId: string | null }) {
       if (ids.size < 2 || (host && e.target instanceof Node && host.contains(e.target))) return; // the scene handles its own
       const cur = g.current;
       if (cur.kind !== 'pending' && cur.kind !== 'move') return;
+      killSelectMove();
+    };
+    const up = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') ids.delete(e.pointerId);
+    };
+    /** A select/drag in progress ends for good (a pinch or a stroke is left alone). */
+    const killSelectMove = () => {
+      const cur = g.current;
+      if (cur.kind !== 'pending' && cur.kind !== 'move') return;
       undoDragSelect();
       if (cur.kind === 'move') setDragPreview(cur.item0.id, null);
       g.current = { kind: 'dead' };
       useEditor.getState().setGesture(null);
     };
-    const up = (e: PointerEvent) => {
-      if (e.pointerType === 'touch') ids.delete(e.pointerId);
+    const cancel = (e: PointerEvent) => {
+      up(e);
+      if (e.pointerType !== 'touch') return;
+      // The system took a finger (iOS does this for its own gestures): nothing more in this sequence selects or drags.
+      multi.current = true;
+      undoDragSelect();
+      cancelCurrent();
+      g.current = { kind: 'dead' };
+      useEditor.getState().setGesture(null);
     };
-    const clear = () => ids.clear();
+    const touchStart = (e: TouchEvent) => {
+      if (e.touches.length <= 1) {
+        multi.current = false; // a new sequence (this also heals a lost touchend)
+        maxTouches.current = 1;
+        return;
+      }
+      maxTouches.current = Math.max(maxTouches.current, e.touches.length);
+      multi.current = true;
+      killSelectMove();
+    };
+    const touchEnd = (e: TouchEvent) => {
+      if (e.touches.length === 0) {
+        multi.current = false;
+        maxTouches.current = 0;
+        ids.clear();
+      }
+    };
+    const gestureStart = () => {
+      multi.current = true; // WebKit saw a pinch/rotate: whatever the pointers say, this is not a tap
+      killSelectMove();
+    };
+    const clear = () => {
+      ids.clear();
+      multi.current = false;
+      maxTouches.current = 0;
+    };
+    const opts = { capture: true, passive: true } as const;
     window.addEventListener('pointerdown', down, true);
     window.addEventListener('pointerup', up, true);
-    window.addEventListener('pointercancel', up, true);
+    window.addEventListener('pointercancel', cancel, true);
+    window.addEventListener('touchstart', touchStart, opts);
+    window.addEventListener('touchend', touchEnd, opts);
+    window.addEventListener('touchcancel', touchEnd, opts);
+    window.addEventListener('gesturestart', gestureStart, opts);
     window.addEventListener('blur', clear);
     return () => {
       window.removeEventListener('pointerdown', down, true);
       window.removeEventListener('pointerup', up, true);
-      window.removeEventListener('pointercancel', up, true);
+      window.removeEventListener('pointercancel', cancel, true);
+      window.removeEventListener('touchstart', touchStart, opts);
+      window.removeEventListener('touchend', touchEnd, opts);
+      window.removeEventListener('touchcancel', touchEnd, opts);
+      window.removeEventListener('gesturestart', gestureStart, opts);
       window.removeEventListener('blur', clear);
     };
   }, []);
@@ -219,7 +277,7 @@ export function SceneView({ baseId }: { baseId: string | null }) {
     }
     const item = hit && !ed.readOnly ? hit : null;
     // A finger lands while another finger is already down elsewhere on the page: this is a multi-finger sequence.
-    if (e.pointerType === 'touch' && [...touchIds.current].some((id) => !pointers.current.has(id))) {
+    if (e.pointerType === 'touch' && (multi.current || [...touchIds.current].some((id) => !pointers.current.has(id)))) {
       g.current = { kind: 'dead' };
       return;
     }
@@ -340,7 +398,7 @@ export function SceneView({ baseId }: { baseId: string | null }) {
           if (cancelled || tap) ed.sceneTool?.onCancel();
           else ed.sceneTool?.onEnd(clientToStagePoint(e.clientX, e.clientY), e.nativeEvent);
           g.current = { kind: 'idle' };
-          if (tap && cur.item) pickItem(cur.item.id);
+          if (tap && cur.item && !(e.pointerType === 'touch' && (multi.current || maxTouches.current > 1))) pickItem(cur.item.id);
         }
         break;
       case 'pending':
@@ -356,7 +414,7 @@ export function SceneView({ baseId }: { baseId: string | null }) {
             } else lastTap.current = { t: now, p };
           } else {
             lastTap.current = null;
-            if (cur.deferred && performance.now() - cur.t < TOUCH_TAP_MS) pickItem(cur.item.id);
+            if (cur.deferred && performance.now() - cur.t < TOUCH_TAP_MS && !multi.current && maxTouches.current <= 1) pickItem(cur.item.id);
           }
         }
         g.current = { kind: 'idle' };
