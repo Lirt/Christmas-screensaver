@@ -45,20 +45,6 @@ export function stickerById(id: string): Sticker | undefined {
   return cache?.find((s) => s.id === id);
 }
 
-/**
- * Natural layer of some stickers, used for new items until the user picks a layer in the Layers tab
- * (TECH-PLAN §1 "Editor layers"): things that live in the sky go to Sky, a snow pile to Front, the rest to Middle.
- */
-export const STICKER_LAYER_HINT: Record<string, Layer> = {
-  moon: 'sky',
-  cloud: 'sky',
-  snowflake: 'sky',
-  star: 'sky',
-  sleigh: 'sky',
-  angel: 'sky',
-  'snow-pile': 'front',
-};
-
 // ---------- aspect ratios (h / w) ----------
 
 const ratios = new Map<string, number>();

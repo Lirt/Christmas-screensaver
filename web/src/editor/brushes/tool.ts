@@ -86,7 +86,7 @@ function finishSketch(stroke: Point[], startedAt: number) {
       h: lay.h,
       data: { points: lay.strokes[0], strokes: lay.strokes, box: [lay.w, lay.h] },
     } as ItemDraft,
-    { layerHint: 'front', select: false, avoidStacking: false },
+    { select: false, avoidStacking: false },
   );
   if (!id) return;
   lastSketch = { id, strokes: [stroke], x: lay.x, y: lay.y, w: lay.w, h: lay.h, at: now };
@@ -119,8 +119,8 @@ function finishBrush(brush: BrushId, stroke: Point[]) {
       data: { brush: brush as BrushName, color: swatch.color, size, points: lay.strokes[0], box },
     } as ItemDraft;
   }
-  // Not selected: the next stroke can follow straight away. Front layer so it shows above the base art.
-  addItem(draft, { layerHint: 'front', select: false, avoidStacking: false });
+  // Not selected: the next stroke can follow straight away. New things land in Front, above the base art.
+  addItem(draft, { select: false, avoidStacking: false });
 }
 
 /** `forced` = a fixed brush (the Magic pen tab); otherwise the brush picked in the Brushes tab. */

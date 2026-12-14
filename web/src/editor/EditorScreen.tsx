@@ -13,6 +13,7 @@ import { SelectionGuard } from './SelectionGuard';
 import { FloatingToolbar } from './FloatingToolbar';
 import { Minimap, WholeButton, ZoomPill } from './ViewControls';
 import { Panel } from './Panel';
+import { AddFx } from './AddFx';
 import { AiButton } from './AiButton';
 import { Layers3dButton, Layers3dLegend, LayersCombo } from './LayerControls';
 import { UndoIcon } from './tabs/EditTab';
@@ -214,6 +215,7 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
       ) : null}
 
       <Panel geo={geo} />
+      <AddFx />
       <LoadingVeil />
       {tips.element}
     </div>
