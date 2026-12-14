@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, type DragEvent, type PointerEvent as Re
 import { STAGE_H, STAGE_W, clamp, type Item } from '@shared';
 import { Stage } from '../stage';
 import { api, setDragPreview, useItems, useSceneStore, useSvgResolver } from '../sync';
-import { clientToStagePoint, selectVisibleLayers, setSceneHost, useEditor } from './editorStore';
+import { clientToStagePoint, selectVisibleLayers, setSceneHost, useEditor, type EditorTab } from './editorStore';
 import { useOrbit3d } from './useOrbit3d';
 import { normRot, pickItem, sizeFor, updateItem } from './actions';
 import { SelectionOverlay } from './SelectionOverlay';
@@ -14,19 +14,29 @@ type Pt = { x: number; y: number };
 
 type Gesture =
   | { kind: 'idle' }
-  /** One pointer down, not moved past the threshold yet. */
-  | { kind: 'pending'; id: number; start: Pt; item: Item | null }
-  | { kind: 'move'; id: number; start: Pt; item0: Item }
+  /**
+   * One pointer down, not moved past the threshold yet. `deferred` (touch on an item): the item is not selected yet.
+   * A drag selects it and moves it, a quick lift selects it, a long hold or a second finger does nothing to it.
+   */
+  | { kind: 'pending'; id: number; start: Pt; item: Item | null; t: number; deferred: boolean }
+  /** `restore`: this drag selected the item (it was not selected before): a second finger puts the old selection back. */
+  | { kind: 'move'; id: number; start: Pt; item0: Item; restore?: { sel: string | null; tab: EditorTab; panelOpen: boolean } }
   | { kind: 'pan'; id: number; last: Pt }
   | { kind: 'pinchView'; ids: [number, number]; startDist: number; l: Pt; startZoom: number }
   | { kind: 'pinchItem'; ids: [number, number]; startDist: number; startAngle: number; startMid: Pt; item0: Item }
-  | { kind: 'tool'; id: number }
+  /** A drawing tool owns the finger. Still a tap (short, hardly moved) on release = select what is under it instead. */
+  | { kind: 'tool'; id: number; start: Pt; t: number; item: Item | null; moved: boolean }
   /** Ignore everything until all pointers are up. */
   | { kind: 'dead' };
 
 const TAP_SLOP_MOUSE = 4;
 const TAP_SLOP_TOUCH = 9;
 const DOUBLE_TAP_MS = 320;
+/** A drawing tool: a press shorter than this that hardly moved is a tap (selects), not a stroke. */
+const TOOL_TAP_MS = 300;
+const TOOL_TAP_SLOP = 8;
+/** Touch on an item: lifting sooner than this without moving is a tap (selects); a longer hold selects nothing. */
+const TOUCH_TAP_MS = 350;
 
 /**
  * Mouse wheel (zoom) or trackpad scroll (pan)? Browsers do not say, so guess: line/page deltas and 120-multiples of
@@ -105,6 +115,14 @@ export function SceneView({ baseId }: { baseId: string | null }) {
   };
 
   const startTwoFinger = () => {
+    // A drag that selected its item on the way: the second finger undoes that, the view pinch is not about the item.
+    const mv = g.current;
+    if (mv.kind === 'move' && mv.restore && mv.restore.sel !== mv.item0.id) {
+      const r = mv.restore;
+      const e0 = useEditor.getState();
+      e0.select(r.sel);
+      useEditor.setState({ tab: r.tab, panelOpen: r.panelOpen });
+    }
     const ed = useEditor.getState();
     const ids = [...pointers.current.keys()].slice(0, 2) as [number, number];
     const a = pointers.current.get(ids[0])!;
@@ -171,14 +189,16 @@ export function SceneView({ baseId }: { baseId: string | null }) {
       return;
     }
     if (ed.sceneTool && !ed.readOnly) {
-      g.current = { kind: 'tool', id: e.pointerId };
+      g.current = { kind: 'tool', id: e.pointerId, start: p, t: performance.now(), item: hit, moved: false };
       ed.setGesture('tool');
       ed.sceneTool.onStart(clientToStagePoint(e.clientX, e.clientY), e.nativeEvent);
       return;
     }
     const item = hit && !ed.readOnly ? hit : null;
-    if (item) pickItem(item.id);
-    g.current = { kind: 'pending', id: e.pointerId, start: p, item };
+    // Mouse and pen select on press; a finger only arms the gesture (two fingers or a long hold must not select).
+    const deferred = !!item && e.pointerType === 'touch';
+    if (item && !deferred) pickItem(item.id);
+    g.current = { kind: 'pending', id: e.pointerId, start: p, item, t: performance.now(), deferred };
   };
 
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -189,7 +209,10 @@ export function SceneView({ baseId }: { baseId: string | null }) {
     const ed = useEditor.getState();
     switch (cur.kind) {
       case 'tool':
-        if (cur.id === e.pointerId) ed.sceneTool?.onMove(clientToStagePoint(e.clientX, e.clientY), e.nativeEvent);
+        if (cur.id === e.pointerId) {
+          if (!cur.moved && dist(p, cur.start) >= TOOL_TAP_SLOP) cur.moved = true;
+          ed.sceneTool?.onMove(clientToStagePoint(e.clientX, e.clientY), e.nativeEvent);
+        }
         return;
       case 'pending': {
         if (cur.id !== e.pointerId) return;
@@ -197,7 +220,12 @@ export function SceneView({ baseId }: { baseId: string | null }) {
         if (dist(p, cur.start) < slop) return;
         if (cur.item) {
           const item0 = useSceneStore.getState().items[cur.item.id] ?? cur.item;
-          g.current = { kind: 'move', id: cur.id, start: cur.start, item0 };
+          let restore: { sel: string | null; tab: EditorTab; panelOpen: boolean } | undefined;
+          if (cur.deferred) {
+            restore = { sel: ed.selectedId, tab: ed.tab, panelOpen: ed.panelOpen };
+            pickItem(cur.item.id);
+          }
+          g.current = { kind: 'move', id: cur.id, start: cur.start, item0, restore };
           ed.setGesture('move');
           onPointerMove(e);
         } else if (ed.zoom > 1.001) {
@@ -279,9 +307,12 @@ export function SceneView({ baseId }: { baseId: string | null }) {
     switch (cur.kind) {
       case 'tool':
         if (cur.id === e.pointerId) {
-          if (cancelled) ed.sceneTool?.onCancel();
+          // Tap selects, drag paints: a tap never becomes a stroke; on an item it selects it (and leaves the brush tab).
+          const tap = !cancelled && !cur.moved && performance.now() - cur.t < TOOL_TAP_MS && dist(p, cur.start) < TOOL_TAP_SLOP;
+          if (cancelled || tap) ed.sceneTool?.onCancel();
           else ed.sceneTool?.onEnd(clientToStagePoint(e.clientX, e.clientY), e.nativeEvent);
           g.current = { kind: 'idle' };
+          if (tap && cur.item) pickItem(cur.item.id);
         }
         break;
       case 'pending':
@@ -295,7 +326,10 @@ export function SceneView({ baseId }: { baseId: string | null }) {
               if (ed.zoom > ed.homeZoom * 1.05 + 0.01) ed.goHome();
               else ed.zoomTo(Math.max(2.5, ed.homeZoom * 1.8), p);
             } else lastTap.current = { t: now, p };
-          } else lastTap.current = null;
+          } else {
+            lastTap.current = null;
+            if (cur.deferred && performance.now() - cur.t < TOUCH_TAP_MS) pickItem(cur.item.id);
+          }
         }
         g.current = { kind: 'idle' };
         break;

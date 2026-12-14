@@ -3,7 +3,6 @@
 // the scene (two fingers still pan/zoom); leaving the tab hands it back. The drawing itself lives in ../brushes.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { patchItem, useSceneStore } from '../../sync';
-import { undo } from '../actions';
 import { useEditor } from '../editorStore';
 import { PAINT_BRUSHES, brushDef, paintBrush, resolvePrefs, useBrushPrefs, type BrushId } from '../brushes/brushStore';
 import { createBrushTool } from '../brushes/tool';
@@ -74,12 +73,12 @@ export function BrushesTab() {
       ) : null}
 
       <div className="br-help">Draw with one finger. Two fingers move the scene.</div>
-      <PausedAndUndo />
+      <Paused />
     </div>
   );
 }
 
-/** Magic pen tab: the drawing tool forced to the pen, with the pen help, the sketch hint and Undo last. */
+/** Magic pen tab: the drawing tool forced to the pen, with the pen help and the sketch hint. */
 export function PenTab() {
   useDrawingTool('pen');
   const readOnly = useEditor((s) => s.readOnly);
@@ -90,27 +89,14 @@ export function PenTab() {
       <div className="br-help br-help--ai">
         Then ask your AI agent: <b>make my sketch nice</b>
       </div>
-      <PausedAndUndo />
+      <Paused />
     </div>
   );
 }
 
-function PausedAndUndo() {
+function Paused() {
   const readOnly = useEditor((s) => s.readOnly);
-  const undoCount = useEditor((s) => s.undoCount);
-  return (
-    <>
-      {readOnly ? <div className="br-help br-help--warn">Editing is paused for voting.</div> : null}
-      {undoCount > 0 ? (
-        <button className="ed-soft-btn br-undo" onClick={() => void undo()} disabled={readOnly}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />
-          </svg>
-          Undo last
-        </button>
-      ) : null}
-    </>
-  );
+  return readOnly ? <div className="br-help br-help--warn">Editing is paused for voting.</div> : null;
 }
 
 /** "What is it? (optional)" for the sketch drawn last: saved into `data.hint` for the agent. */
@@ -134,7 +120,7 @@ function SketchHint() {
     if ((cur.data.hint ?? '') === hint) return;
     const { hint: _old, ...rest } = cur.data;
     void _old;
-    // Not an undo step on its own: "Undo last" should take back the last stroke, not the caption.
+    // Not an undo step on its own: Undo should take back the last stroke, not the caption.
     patchItem(sid, { data: hint ? { ...rest, hint } : rest });
   };
 

@@ -7,10 +7,15 @@
 .br-tab[aria-disabled] {
   opacity: 0.6;
 }
+/* The chip row scrolls sideways, which also clips downwards: leave room for the chips' 3px "toy" shadow. */
+.br-tab .ed-chips {
+  padding: 1px 1px 5px;
+  margin: -1px -1px -2px;
+}
 .br-chip {
   flex: none;
   height: 40px;
-  padding: 0 14px;
+  padding: 0 10px;
   border: 0;
   border-radius: 12px;
   font-size: 13px;
@@ -82,6 +87,78 @@
   font-size: 16px;
   color: var(--navy, #17325c);
 }
-.br-undo {
-  align-self: flex-start;
+
+/* "Drawing: <tool> · Done" badge on the scene (ToolBadge). Only the pill takes taps. */
+.br-badge-wrap {
+  position: absolute;
+  left: max(10px, env(safe-area-inset-left));
+  z-index: 9;
+  pointer-events: none;
+}
+.br-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 4px 0 12px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--navy, #17325c);
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 #8cc8ea, 0 6px 14px rgba(23, 50, 92, 0.16);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px) scale(0.96);
+  transform-origin: left center;
+  transition:
+    opacity 0.18s ease,
+    transform 0.25s var(--ease-pop, ease),
+    visibility 0s linear 0.25s;
+  pointer-events: none;
+}
+.br-badge.is-on {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+  pointer-events: auto;
+}
+.br-badge-dot {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 2px #cbe3f3;
+}
+.br-badge-pen {
+  flex: none;
+  color: #d7322a;
+}
+.br-badge-name {
+  white-space: nowrap;
+}
+.br-badge-done {
+  flex: none;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #ffc531;
+  color: var(--navy, #17325c);
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: 0 2px 0 #c98f00;
+}
+.br-badge-done:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .br-badge {
+    transition: none;
+  }
 }

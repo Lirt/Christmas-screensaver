@@ -13,6 +13,7 @@ import { SelectionGuard } from './SelectionGuard';
 import { FloatingToolbar } from './FloatingToolbar';
 import { Minimap, WholeButton, ZoomPill } from './ViewControls';
 import { Panel } from './Panel';
+import { ToolBadge } from './ToolBadge';
 import { AddFx } from './AddFx';
 import { AiButton } from './AiButton';
 import { Layers3dButton, Layers3dLegend, LayersCombo } from './LayerControls';
@@ -118,6 +119,7 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
       <SceneTipTarget view={view.scale ? view : fitInRect(fr)} free={fr} />
       <SelectionGuard />
       <FloatingToolbar minTop={topMsg ? 124 : 62} />
+      <ToolBadge top={topMsg ? 120 : layout === 'laptop' ? 66 : 58} />
 
       <div className="ed-topleft">
         <button
