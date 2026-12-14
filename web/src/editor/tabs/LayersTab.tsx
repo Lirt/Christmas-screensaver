@@ -1,4 +1,4 @@
-// Layers tab: Sky/Back/Middle/Front with item counts, the active layer for new items, 3D view, move the selection.
+// Layers tab: Sky/Back/Middle/Front with item counts, the active layer for new items, move the selection (the 3D toggle is a button in the top row).
 import { useMemo } from 'react';
 import { LAYERS, type Layer } from '@shared';
 import { useItems, useSceneStore } from '../../sync';
@@ -7,7 +7,6 @@ import { moveToLayer } from '../actions';
 import { LAYER_NAMES, itemName } from '../stickers';
 
 export function LayersTab() {
-  const view3d = useEditor((s) => s.view3d);
   const active = useEditor((s) => s.activeLayer);
   const readOnly = useEditor((s) => s.readOnly);
   const id = useEditor((s) => s.selectedId);
@@ -22,13 +21,6 @@ export function LayersTab() {
 
   return (
     <div className="ed-layers">
-      <button className="ed-navy-btn" onClick={() => ed().setView3d(!view3d)} aria-pressed={view3d}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden="true">
-          <path d="M12 3l9 5-9 5-9-5z" />
-          <path d="M3 13l9 5 9-5" />
-        </svg>
-        {view3d ? 'Back to flat view' : 'Show layers in 3D'}
-      </button>
       <div className="ed-layer-grid" role="radiogroup" aria-label="Active layer for new items">
         {LAYERS.map((l) => (
           <button

@@ -31,6 +31,12 @@ export interface StageProps {
   view3d?: boolean;
   /** Highlighted layer in the 3D view. */
   activeLayer?: Layer | null;
+  /** The 3D pose (turn / tilt / zoom of the stack). Default DEFAULT_ORBIT. `live` = being dragged: no easing. */
+  orbit?: Orbit3d | null;
+  /** Layers to draw (base art and items). null/undefined = all. Hidden layers render nothing (not hit-testable). */
+  visibleLayers?: Layer[] | null;
+  /** Layers drawn see-through (3D, so you can look through them). */
+  dimmedLayers?: Layer[] | null;
   /** How the stage fits its container when no viewTransform is given. Default contain. */
   fit?: StageFit;
   /** Overrides the fit: stage px -> container px (the editor's zoom/pan). */
@@ -53,11 +59,32 @@ export interface StageProps {
   onCodeStatus?: (itemId: string, status: string) => void;
 }
 
-/** Prototype stage was ~370 px wide; 3D values from PhonePortrait.dc.html are scaled to the 1920 px stage. */
-const K = STAGE_W / 370;
-const LAYER_GAP_Z = 40 * K;
-const TILT_3D = `translateY(${34 * K}px) scale(.74) rotateX(58deg) rotateZ(-34deg)`;
-const TILT_FLAT = 'translateY(0px) scale(1) rotateX(0deg) rotateZ(0deg)';
+/**
+ * 3D pose: the four layers stay upright like theatre flats standing one behind another (z in stage px), the
+ * whole stack turned around the vertical axis (yaw) and tipped a little to look from above (pitch).
+ */
+export interface Orbit3d {
+  /** Degrees around the vertical axis; negative turns the stack to the left. */
+  yaw: number;
+  /** Degrees around the horizontal axis; negative looks slightly from above. */
+  pitch: number;
+  /** Zoom of the stack (1 = fits the scene area). */
+  zoom: number;
+  /** Being dragged right now: follow the finger without the easing transition. */
+  live?: boolean;
+}
+export const DEFAULT_ORBIT: Orbit3d = { yaw: -38, pitch: -8, zoom: 1 };
+export const ORBIT_YAW_MAX = 75;
+export const ORBIT_PITCH_MAX = 35;
+export const ORBIT_ZOOM_MIN = 0.6;
+export const ORBIT_ZOOM_MAX = 2;
+
+const LAYER_GAP_Z = 330;
+const PERSPECTIVE_3D = 3400;
+/** Scales the stack down so the turned, spread-out stack fits the scene area. */
+const FIT_3D = 0.66;
+const TILT_FLAT = 'scale(1) rotateX(0deg) rotateY(0deg)';
+const tilt3d = (o: Orbit3d) => `scale(${FIT_3D * o.zoom}) rotateX(${o.pitch}deg) rotateY(${o.yaw}deg)`;
 
 /** Tracks an element's size and returns the stage fit transform for it. */
 export function useStageFit(
@@ -93,6 +120,9 @@ export function Stage({
   mode = 'full',
   view3d = false,
   activeLayer = null,
+  orbit = null,
+  visibleLayers = null,
+  dimmedLayers = null,
   fit = 'contain',
   viewTransform,
   viewTransition,
@@ -142,17 +172,22 @@ export function Stage({
           transform: `translate(${t.tx}px, ${t.ty}px) scale(${t.scale})`,
           transition: viewTransition,
           visibility: t.scale > 0 ? undefined : 'hidden',
-          perspective: 1000 * K,
+          perspective: PERSPECTIVE_3D,
         }}
       >
-        <div className="stage-tilt" style={{ transform: view3d ? TILT_3D : TILT_FLAT }}>
+        <div
+          className={`stage-tilt${view3d && orbit?.live ? ' is-live' : ''}`}
+          style={{ transform: view3d ? tilt3d(orbit ?? DEFAULT_ORBIT) : TILT_FLAT }}
+        >
           {LAYERS.map((layer, i) => (
             <LayerView
               key={layer}
               layer={layer}
               baseId={baseId}
               items={byLayer[layer]}
-              z={view3d ? i * LAYER_GAP_Z : 0}
+              z={view3d ? (i - (LAYERS.length - 1) / 2) * LAYER_GAP_Z : 0}
+              hidden={visibleLayers != null && !visibleLayers.includes(layer)}
+              dimmed={view3d && dimmedLayers != null && dimmedLayers.includes(layer)}
               active={view3d && activeLayer === layer}
               fps={fps}
               scale={t.scale}
@@ -173,6 +208,8 @@ interface LayerViewProps {
   baseId: string | null;
   items: Item[];
   z: number;
+  hidden: boolean;
+  dimmed: boolean;
   active: boolean;
   fps: number;
   scale: number;
@@ -185,15 +222,18 @@ const LayerView = memo(function LayerView({
   baseId,
   items,
   z,
+  hidden,
+  dimmed,
   active,
   fps,
   scale,
   onItemPointerDown,
   resolveSvgSrc,
 }: LayerViewProps) {
+  if (hidden) return null;
   return (
     <div
-      className={`stage-layer stage-layer--${layer}${active ? ' is-active' : ''}`}
+      className={`stage-layer stage-layer--${layer}${active ? ' is-active' : ''}${dimmed ? ' is-dimmed' : ''}`}
       data-layer={layer}
       style={{ transform: `translateZ(${z}px)` }}
     >

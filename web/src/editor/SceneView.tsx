@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, type DragEvent, type PointerEvent as Re
 import { STAGE_H, STAGE_W, clamp, type Item } from '@shared';
 import { Stage } from '../stage';
 import { api, setDragPreview, useItems, useSceneStore, useSvgResolver } from '../sync';
-import { clientToStagePoint, setSceneHost, useEditor } from './editorStore';
+import { clientToStagePoint, selectVisibleLayers, setSceneHost, useEditor } from './editorStore';
+import { useOrbit3d } from './useOrbit3d';
 import { normRot, sizeFor, updateItem } from './actions';
 import { SelectionOverlay } from './SelectionOverlay';
 import { STICKER_DRAG_MIME, addStickerAt } from './placeSticker';
@@ -36,6 +37,9 @@ export function SceneView({ baseId }: { baseId: string | null }) {
   const view = useEditor((s) => s.view);
   const view3d = useEditor((s) => s.view3d);
   const activeLayer = useEditor((s) => s.activeLayer);
+  const orbit = useEditor((s) => s.orbit);
+  const dimmedLayers = useEditor((s) => s.dimmedLayers);
+  const visibleLayers = useEditor(selectVisibleLayers);
   const animate = useEditor((s) => s.gesture == null && s.base.scale > 0);
   const tool = useEditor((s) => s.sceneTool);
   const zoomed = useEditor((s) => s.zoom > 1.01);
@@ -59,6 +63,8 @@ export function SceneView({ baseId }: { baseId: string | null }) {
     const key = useSceneStore.getState().key;
     if (key) void api.setItemStatus(itemId, key, status).catch(() => sentStatus.current.delete(itemId));
   }, []);
+
+  useOrbit3d(hostRef); // 3D is view only: this hook takes over the pointers on the scene while it is on
 
   const onHost = useCallback((el: HTMLDivElement | null) => {
     hostRef.current = el;
@@ -352,6 +358,9 @@ export function SceneView({ baseId }: { baseId: string | null }) {
         mode="edit"
         view3d={view3d}
         activeLayer={activeLayer}
+        orbit={orbit}
+        dimmedLayers={dimmedLayers}
+        visibleLayers={visibleLayers}
         viewTransform={view}
         viewTransition={animate ? 'transform .3s cubic-bezier(.2,.8,.2,1)' : 'none'}
         onItemPointerDown={onItemPointerDown}

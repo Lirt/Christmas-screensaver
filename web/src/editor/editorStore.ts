@@ -10,7 +10,10 @@
  *     tab, panelOpen          active tab and whether the panel is open (laptop: always open)
  *     selectedId              selected item id or null (the item itself: useSceneStore(s => s.items[id]))
  *     activeLayer             layer for new items; `layerPicked` = the user chose it in the Layers tab
- *     view3d                  layers pulled apart in 3D (no editing on the scene while on)
+ *     view3d                  layers pulled apart in 3D (view only: drag orbits, no editing on the scene)
+ *     orbit                   3D pose {yaw, pitch, zoom, live}; reset when 3D is left
+ *     dimmedLayers            layers shown see-through in 3D (the eye buttons); reset when 3D is left
+ *     visibleLayers           laptop layer filter: layers drawn and hit-testable (all four by default)
  *     readOnly                true while voting (voteState != 'closed'); actions refuse and toast
  *     zoom, view, viewport    zoom factor (1 = whole scene), Stage viewTransform, visible free area (host px)
  *     gesture                 non-null while a pointer gesture runs on the scene (toolbar hides)
@@ -40,8 +43,16 @@
  */
 import { create } from 'zustand';
 import type { ComponentType } from 'react';
-import { STAGE_H, STAGE_W, clamp, type Layer } from '@shared';
-import type { ViewTransform } from '../stage';
+import { LAYERS, STAGE_H, STAGE_W, clamp, type Layer } from '@shared';
+import {
+  DEFAULT_ORBIT,
+  ORBIT_PITCH_MAX,
+  ORBIT_YAW_MAX,
+  ORBIT_ZOOM_MAX,
+  ORBIT_ZOOM_MIN,
+  type Orbit3d,
+  type ViewTransform,
+} from '../stage';
 
 export type EditorTab = 'add' | 'brushes' | 'edit' | 'layers' | 'ai';
 export type LayoutMode = 'portrait' | 'landscape' | 'laptop';
@@ -83,6 +94,9 @@ export interface EditorState {
   activeLayer: Layer;
   layerPicked: boolean;
   view3d: boolean;
+  orbit: Orbit3d;
+  dimmedLayers: Layer[];
+  visibleLayers: Layer[];
   readOnly: boolean;
   zoom: number;
   /** Offset (host px) added to the fit position; 0,0 at zoom 1. */
@@ -105,6 +119,11 @@ export interface EditorState {
   select: (id: string | null) => void;
   setActiveLayer: (layer: Layer) => void;
   setView3d: (on: boolean) => void;
+  /** Turns/tips/zooms the 3D stack (clamped). `live` = a drag is running (no easing). */
+  setOrbit: (o: Partial<Orbit3d>) => void;
+  toggleDimmed: (layer: Layer) => void;
+  /** Laptop layer filter. One visible layer also becomes the active layer for new items. */
+  setVisibleLayers: (layers: Layer[]) => void;
   zoomTo: (z: number, anchor?: { x: number; y: number }) => void;
   zoomBy: (f: number, anchor?: { x: number; y: number }) => void;
   panBy: (dx: number, dy: number) => void;
@@ -163,6 +182,9 @@ const initial = {
   activeLayer: 'middle' as Layer,
   layerPicked: false,
   view3d: false,
+  orbit: DEFAULT_ORBIT,
+  dimmedLayers: [] as Layer[],
+  visibleLayers: [...LAYERS] as Layer[],
   readOnly: false,
   zoom: 1,
   pan: { x: 0, y: 0 },
@@ -174,6 +196,9 @@ const initial = {
   toast: null as { id: number; text: string } | null,
   undoCount: 0,
 };
+
+/** What leaving the 3D view resets. */
+const LEAVE_3D = { view3d: false, orbit: DEFAULT_ORBIT, dimmedLayers: [] as Layer[] };
 
 let toastId = 0;
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
@@ -193,8 +218,36 @@ export const useEditor = create<EditorState>()((set, get) => ({
   },
   setActiveLayer: (layer) => set({ activeLayer: layer, layerPicked: true }),
   setView3d: (on) => {
-    if (on) set({ ...settle(get().base, get().viewport, 1, { x: 0, y: 0 }), view3d: true });
-    else set({ view3d: false });
+    if (on) set({ ...settle(get().base, get().viewport, 1, { x: 0, y: 0 }), view3d: true, orbit: DEFAULT_ORBIT, selectedId: null });
+    else set(LEAVE_3D);
+  },
+  setOrbit: (o) => {
+    const c = get().orbit;
+    set({
+      orbit: {
+        yaw: clamp(o.yaw ?? c.yaw, -ORBIT_YAW_MAX, ORBIT_YAW_MAX),
+        pitch: clamp(o.pitch ?? c.pitch, -ORBIT_PITCH_MAX, ORBIT_PITCH_MAX),
+        zoom: clamp(o.zoom ?? c.zoom, ORBIT_ZOOM_MIN, ORBIT_ZOOM_MAX),
+        live: o.live ?? c.live,
+      },
+    });
+  },
+  toggleDimmed: (layer) => {
+    const d = get().dimmedLayers;
+    set({ dimmedLayers: d.includes(layer) ? d.filter((l) => l !== layer) : [...d, layer] });
+  },
+  setVisibleLayers: (layers) => {
+    const next = LAYERS.filter((l) => layers.includes(l));
+    if (!next.length) return; // never an empty scene
+    const cur = get().visibleLayers;
+    if (next.length === cur.length && next.every((l, i) => l === cur[i])) return;
+    const patch: Partial<EditorState> = { visibleLayers: next };
+    // One layer in view -> new things land there; also never leave the active layer out of sight.
+    if (next.length === 1 || !next.includes(get().activeLayer)) {
+      patch.activeLayer = next[0];
+      patch.layerPicked = true;
+    }
+    set(patch);
   },
   zoomTo: (nz, anchor) => {
     const s = get();
@@ -216,7 +269,7 @@ export const useEditor = create<EditorState>()((set, get) => ({
   },
   resetView: () => {
     const s = get();
-    set({ ...settle(s.base, s.viewport, 1, { x: 0, y: 0 }), view3d: false });
+    set({ ...settle(s.base, s.viewport, 1, { x: 0, y: 0 }), ...LEAVE_3D });
   },
   centerOn: (x, y) => {
     const s = get();
@@ -257,6 +310,10 @@ export const useEditor = create<EditorState>()((set, get) => ({
     set({ ...initial, layout: s.layout, panelOpen: true, base: s.base, viewport: s.viewport, ...settle(s.base, s.viewport, 1, { x: 0, y: 0 }) });
   },
 }));
+
+/** The layers the Stage should draw: the laptop filter, or null (= all) on phones or when all four are on. */
+export const selectVisibleLayers = (s: EditorState): Layer[] | null =>
+  s.layout === 'laptop' && s.visibleLayers.length < LAYERS.length ? s.visibleLayers : null;
 
 // ---------- non-reactive helpers ----------
 

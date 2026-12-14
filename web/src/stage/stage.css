@@ -19,6 +19,10 @@
   transform-style: preserve-3d;
   transition: transform 0.7s var(--ease-pop, cubic-bezier(0.2, 0.8, 0.2, 1));
 }
+/* Dragged in 3D: follow the finger. */
+.stage-tilt.is-live {
+  transition: none;
+}
 .stage-layer {
   position: absolute;
   inset: 0;
@@ -26,6 +30,7 @@
   pointer-events: none;
   transition:
     transform 0.7s var(--ease-pop, cubic-bezier(0.2, 0.8, 0.2, 1)),
+    opacity 0.3s,
     background-color 0.7s,
     outline-color 0.7s;
   outline: 0 solid transparent;
@@ -38,6 +43,9 @@
 }
 .stage--3d .stage-layer:not(.stage-layer--sky) {
   background-color: rgba(255, 255, 255, 0.14);
+}
+.stage--3d .stage-layer.is-dimmed {
+  opacity: 0.22;
 }
 .stage--3d .stage-layer--sky {
   box-shadow: 0 30px 0 #8cc8ea;

@@ -12,6 +12,7 @@ import { SelectionGuard } from './SelectionGuard';
 import { FloatingToolbar } from './FloatingToolbar';
 import { Minimap, ZoomPill } from './ViewControls';
 import { Panel } from './Panel';
+import { Layers3dButton, Layers3dLegend, LayersCombo } from './LayerControls';
 import { UndoIcon } from './tabs/EditTab';
 import { useShortcuts } from './useShortcuts';
 import { loadStickers } from './stickers';
@@ -116,6 +117,8 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
         <button className="ed-round-btn" onClick={tips.replay} aria-label="Show tips again" title="Show tips again">
           ?
         </button>
+        <Layers3dButton />
+        <LayersCombo />
         {menu ? (
           <>
             <div className="ed-menu-backdrop" onPointerDown={() => setMenu(false)} />
@@ -167,6 +170,13 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
         </div>
       ) : null}
 
+      <Layers3dLegend
+        style={
+          layout === 'portrait'
+            ? { left: 0, right: 0, bottom: bottom + 52, justifyContent: 'center' }
+            : { left: 10, top: '50%', transform: 'translateY(-50%)' }
+        }
+      />
       <Minimap baseId={baseId} style={{ left: 10, bottom }} />
       <ZoomPill style={{ right, bottom }} />
 
