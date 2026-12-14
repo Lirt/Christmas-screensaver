@@ -137,43 +137,80 @@ export function BrushView({ item }: { item: BrushItem }) {
   );
 }
 
+/** Reach of one bulb's halo, in the item's own px (it spills well past the item's box, which is fine: the svg overflows). */
+const HALO_R = 110;
+
+/**
+ * A string of lit bulbs. Per bulb: a white-hot core in a coloured glass bulb, and a soft halo that spreads far beyond
+ * it, so the scene around the string looks lit. Cheap on purpose (the wall draws 40+ of these): one radialGradient
+ * per colour reused by every bulb (no blur filters), 3 small elements per bulb, twinkle = opacity animations.
+ * The glow never takes pointer events, so it does not grow the hit area (the item box is what you select).
+ */
 export function LightsView({ item, twinkle = true }: { item: LightsItem; twinkle?: boolean }) {
   const { points, colors, box } = item.data;
+  const uid = useId().replace(/:/g, '');
   const cs = colors && colors.length ? colors : BULB_COLORS;
   const d = smoothPath(points);
-  const bulbs = samplePolyline(points, 40, 20);
+  const bulbs = samplePolyline(points, 40, 20).map((b) => {
+    // Bulbs hang below the wire, perpendicular to it (always on the lower side).
+    let nx = -Math.sin(b.angle);
+    let ny = Math.cos(b.angle);
+    if (ny < 0) {
+      nx = -nx;
+      ny = -ny;
+    }
+    const cx = b.x + nx * 11;
+    const cy = b.y + ny * 11;
+    return { b, c: cs[b.i % cs.length], cx, cy, deg: (Math.atan2(ny, nx) * 180) / Math.PI - 90 };
+  });
   const on = twinkle && item.data.twinkle;
+  const colourSet = [...new Set(bulbs.map((x) => x.c))];
+  const gid = (c: string) => `lh${uid}${colourSet.indexOf(c)}`;
+  const delay = (i: number) => (on ? { animationDelay: `${-((i * 0.37) % 1.6).toFixed(2)}s` } : undefined);
   return (
     <DrawnSvg box={box} w={item.w} h={item.h}>
+      <defs>
+        {colourSet.map((c) => (
+          <radialGradient key={c} id={gid(c)}>
+            <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.9} />
+            <stop offset="0.09" stopColor={c} stopOpacity={0.85} />
+            <stop offset="0.26" stopColor={c} stopOpacity={0.45} />
+            <stop offset="0.58" stopColor={c} stopOpacity={0.15} />
+            <stop offset="1" stopColor={c} stopOpacity={0} />
+          </radialGradient>
+        ))}
+        <radialGradient id={`lw${uid}`} cx="0.42" cy="0.38" r="0.62">
+          <stop offset="0" stopColor="#FFFFFF" stopOpacity={1} />
+          <stop offset="0.45" stopColor="#FFFFFF" stopOpacity={0.75} />
+          <stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+        </radialGradient>
+      </defs>
+      {/* Light on the surroundings: a pale wide band along the string (no blur), then the per-bulb halos on top. */}
+      <g pointerEvents="none">
+        <path d={d} fill="none" stroke="#FFF6D6" strokeWidth={92} strokeLinecap="round" strokeLinejoin="round" opacity={0.09} />
+        <path d={d} fill="none" stroke="#FFF6D6" strokeWidth={44} strokeLinecap="round" strokeLinejoin="round" opacity={0.13} />
+        {bulbs.map(({ b, c, cx, cy }) => (
+          <circle
+            key={b.i}
+            className={on ? 'stage-halo' : undefined}
+            style={delay(b.i)}
+            cx={cx}
+            cy={cy + 3}
+            r={HALO_R}
+            fill={`url(#${gid(c)})`}
+          />
+        ))}
+      </g>
       <path d={d} fill="none" stroke="#17325C" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" />
-      {bulbs.map((b) => {
-        const c = cs[b.i % cs.length];
-        // Bulbs hang below the wire, perpendicular to it (always on the lower side).
-        let nx = -Math.sin(b.angle);
-        let ny = Math.cos(b.angle);
-        if (ny < 0) {
-          nx = -nx;
-          ny = -ny;
-        }
-        const cx = b.x + nx * 11;
-        const cy = b.y + ny * 11;
-        const deg = (Math.atan2(ny, nx) * 180) / Math.PI - 90;
-        return (
-          <g key={b.i} transform={`rotate(${deg} ${cx} ${cy})`}>
-            <rect x={cx - 4.5} y={cy - 12} width={9} height={7} rx={2} fill="#2C4A70" />
-            <ellipse
-              className={on ? 'stage-bulb' : undefined}
-              style={on ? { animationDelay: `${-((b.i * 0.37) % 1.6).toFixed(2)}s`, color: c } : undefined}
-              cx={cx}
-              cy={cy + 3}
-              rx={8}
-              ry={10}
-              fill={c}
-            />
-            <ellipse cx={cx - 2.5} cy={cy} rx={2.2} ry={3.2} fill="#FFFFFF" opacity={0.65} />
+      {bulbs.map(({ b, c, cx, cy, deg }) => (
+        <g key={b.i} transform={`rotate(${deg} ${cx} ${cy})`}>
+          <rect x={cx - 4.5} y={cy - 12} width={9} height={7} rx={2} fill="#2C4A70" />
+          <g className={on ? 'stage-bulb' : undefined} style={delay(b.i)}>
+            <ellipse cx={cx} cy={cy + 3} rx={8} ry={10} fill={c} />
+            <ellipse cx={cx - 0.5} cy={cy + 2} rx={6.2} ry={7.8} fill={`url(#lw${uid})`} />
           </g>
-        );
-      })}
+        </g>
+      ))}
     </DrawnSvg>
   );
 }

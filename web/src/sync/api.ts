@@ -9,6 +9,7 @@ import {
   type ApiError as ApiErrorBody,
   type Ballot,
   type JoinResponse,
+  type Layer,
   type Op,
   type OpsResponse,
   type ResultsResponse,
@@ -158,6 +159,10 @@ export const api = {
   /** 423 while voting is open/revealed. */
   postOps: (sceneId: string, key: string, ops: Op[]) =>
     request<OpsResponse>(`/api/scenes/${enc(sceneId)}/ops`, { method: 'POST', key, body: { ops } }),
+
+  /** Tells the server which layer the user picked in the Layers tab; the user's AI (MCP) uses it as its default. */
+  setPickedLayer: (sceneId: string, key: string, layer: Layer | null) =>
+    request<{ ok: boolean }>(`/api/scenes/${enc(sceneId)}/layer-pick`, { method: 'PUT', key, body: { layer } }),
 
   setItemStatus: (itemId: string, key: string, status: string | null) =>
     request<{ ok: boolean }>(`/api/items/${enc(itemId)}/status`, { method: 'POST', key, body: { status } }),

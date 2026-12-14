@@ -5,6 +5,7 @@ import type { Express, Request, Response } from 'express';
 import { z } from 'zod';
 import {
   ItemStatusRequestSchema,
+  LayerSchema,
   MAX_OPS_PER_REQUEST,
   SetBaseRequestSchema,
 } from '@shared';
@@ -12,7 +13,7 @@ import type { Item, OpsResponse, ScenePollResponse, SetBaseResponse } from '@sha
 import { CONTENT_DIR } from '../config';
 import { db, nextSeq, transaction } from '../db';
 import { RateLimitedError, applyOps, getScene, rowToItem, setItemStatus } from '../ops';
-import { checkSceneKey, editingOpen, getVoteState, requireSceneKey, touchEditor } from '../state';
+import { checkSceneKey, editingOpen, getVoteState, requireSceneKey, setPickedLayer, touchEditor } from '../state';
 
 const BASE_ID_RE = /^[a-z0-9-]{1,32}$/;
 const BASES_DIR = path.join(CONTENT_DIR, 'bases');
@@ -54,6 +55,14 @@ export function register(app: Express): void {
     transaction(() => setBase.run(parsed.data.baseId, nextSeq(), id));
     const body: SetBaseResponse = { scene: getScene(id)! };
     res.json(body);
+  });
+
+  // The layer picked in the Layers tab: the user's AI (MCP) puts new things there unless it names a layer itself.
+  app.put('/api/scenes/:id/layer-pick', requireSceneKey, (req, res) => {
+    const parsed = z.object({ layer: LayerSchema.nullable() }).safeParse(req.body);
+    if (!parsed.success) return badRequest(res, parsed.error);
+    setPickedLayer(String(req.params.id), parsed.data.layer);
+    res.json({ ok: true });
   });
 
   app.get('/api/scenes/:id', requireSceneKey, (req, res) => {

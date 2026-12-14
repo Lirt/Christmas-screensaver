@@ -42,6 +42,7 @@ import { create } from 'zustand';
 import type { ComponentType } from 'react';
 import { STAGE_H, STAGE_W, clamp, type Layer } from '@shared';
 import type { ViewTransform } from '../stage';
+import { api, useSceneStore } from '../sync';
 
 export type EditorTab = 'add' | 'brushes' | 'edit' | 'layers' | 'ai';
 export type LayoutMode = 'portrait' | 'landscape' | 'laptop';
@@ -303,3 +304,13 @@ export function defaultLayerForNew(hint?: Layer | null): Layer {
   if (s.layerPicked) return s.activeLayer;
   return hint ?? s.activeLayer;
 }
+
+/**
+ * Tells the server which layer the user picked, so the user's AI (MCP) puts new things there too (an explicit
+ * `layer` from the agent still wins). Best effort: a failed call is ignored, the next pick sends it again.
+ */
+useEditor.subscribe((s, prev) => {
+  if (!s.layerPicked || (s.layerPicked === prev.layerPicked && s.activeLayer === prev.activeLayer)) return;
+  const { sceneId, key } = useSceneStore.getState();
+  if (sceneId && key) void api.setPickedLayer(sceneId, key, s.activeLayer).catch(() => {});
+});

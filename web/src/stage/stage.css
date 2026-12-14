@@ -137,8 +137,8 @@
   71%, 100% { opacity: 0.25; }
 }
 @keyframes fx-glow {
-  from { filter: drop-shadow(0 0 6px rgba(255, 226, 122, 0.55)); }
-  to { filter: drop-shadow(0 0 28px rgba(255, 197, 49, 1)) drop-shadow(0 0 10px rgba(255, 240, 180, 0.9)); }
+  from { filter: drop-shadow(0 0 8px rgba(255, 226, 122, 0.7)); }
+  to { filter: drop-shadow(0 0 36px rgba(255, 197, 49, 1)) drop-shadow(0 0 12px rgba(255, 240, 180, 0.95)); }
 }
 @keyframes fx-pulse {
   from { transform: scale(0.94); }
@@ -147,16 +147,28 @@
 /* Wall tiles: a static glow is much cheaper than an animated filter x 40 stages. */
 .stage--grid .fx-glow {
   animation: none;
-  filter: drop-shadow(0 0 18px rgba(255, 197, 49, 0.9));
+  filter: drop-shadow(0 0 24px rgba(255, 197, 49, 0.95));
 }
 
 /* ---------- Lights ---------- */
 .stage-bulb {
   animation: stage-twinkle 1.6s ease-in-out infinite;
 }
+.stage-halo {
+  animation: stage-twinkle-halo 1.6s ease-in-out infinite;
+}
 @keyframes stage-twinkle {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.35; }
+  50% { opacity: 0.45; }
+}
+@keyframes stage-twinkle-halo {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.12; }
+}
+/* Wall tiles: bulbs still twinkle, the halos stay lit (one animated element per bulb instead of two, x 40 stages). */
+.stage--grid .stage-halo {
+  animation: none;
+  opacity: 0.8;
 }
 
 /* ---------- Sketch ---------- */
@@ -243,7 +255,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .fx,
-  .stage-bulb {
+  .stage-bulb,
+  .stage-halo {
     animation: none !important;
   }
   .stage-tilt,
