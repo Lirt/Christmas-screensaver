@@ -2,7 +2,14 @@
 // The voting step adds /api/admin/vote and /api/admin/results to this file's neighbours using `requireAdmin`.
 import { createHash, randomBytes } from 'node:crypto';
 import type { Express, NextFunction, Request, Response } from 'express';
-import { ADMIN_PIN_LOCK_MS, ADMIN_PIN_MAX_TRIES, AdminHideRequestSchema, AdminLoginRequestSchema } from '@shared';
+import {
+  ADMIN_PIN_GLOBAL_MAX_TRIES,
+  ADMIN_PIN_GLOBAL_WINDOW_MS,
+  ADMIN_PIN_LOCK_MS,
+  ADMIN_PIN_MAX_TRIES,
+  AdminHideRequestSchema,
+  AdminLoginRequestSchema,
+} from '@shared';
 import type { AdminLoginResponse, AdminMeResponse } from '@shared';
 import { ADMIN_PIN } from '../config';
 import { db, getSetting, nextSeq, putSetting, transaction } from '../db';
@@ -52,18 +59,53 @@ export function requireAdmin(req: Request, res: Response, next: NextFunction): v
   else res.status(401).json({ error: 'unauthorized' });
 }
 
-// 5 wrong PINs in total (not per IP: everyone shares the venue NAT) lock the form for 60 s.
-let failures = 0;
-let lockedUntil = 0;
+// Lockout: 5 wrong PINs from one IP lock that IP for 60 s. Everyone at the meetup shares one NAT IP, so a second, much
+// higher global limit (50 wrong tries in 10 min) is only a safety net. A request with a valid admin cookie is never
+// blocked by either.
+const perIp = new Map<string, { fails: number; lockedUntil: number }>();
+let globalFails: number[] = [];
+let globalLockedUntil = 0;
+
+function lockedFor(ip: string, now: number): number {
+  return Math.max(perIp.get(ip)?.lockedUntil ?? 0, globalLockedUntil) - now;
+}
+
+function recordFailure(ip: string, now: number): void {
+  if (perIp.size > 500) for (const [k, v] of perIp) if (v.lockedUntil < now) perIp.delete(k);
+  const e = perIp.get(ip) ?? { fails: 0, lockedUntil: 0 };
+  if (++e.fails >= ADMIN_PIN_MAX_TRIES) {
+    e.fails = 0;
+    e.lockedUntil = now + ADMIN_PIN_LOCK_MS;
+  }
+  perIp.set(ip, e);
+  globalFails = globalFails.filter((t) => now - t < ADMIN_PIN_GLOBAL_WINDOW_MS);
+  globalFails.push(now);
+  if (globalFails.length >= ADMIN_PIN_GLOBAL_MAX_TRIES) {
+    globalFails = [];
+    globalLockedUntil = now + ADMIN_PIN_LOCK_MS;
+  }
+}
 
 const setHidden = db.prepare(`UPDATE scenes SET hidden = ?, rev = ? WHERE id = ?`);
 
 export function register(app: Express): void {
   app.post('/api/admin/login', (req, res) => {
     const now = Date.now();
-    if (now < lockedUntil) {
-      const body: AdminLoginResponse = { ok: false, retryAfterMs: lockedUntil - now };
-      res.set('Retry-After', String(Math.ceil((lockedUntil - now) / 1000))).status(429).json(body);
+    if (isAdmin(req)) {
+      // Already logged in (valid cookie): never blocked, no PIN needed.
+      const body: AdminLoginResponse = { ok: true };
+      res.json(body);
+      return;
+    }
+    if (ADMIN_PIN === null) {
+      res.status(503).json({ error: 'admin_not_configured', message: 'ADMIN_PIN not configured' });
+      return;
+    }
+    const ip = req.ip ?? 'unknown';
+    const wait = lockedFor(ip, now);
+    if (wait > 0) {
+      const body: AdminLoginResponse = { ok: false, retryAfterMs: wait };
+      res.set('Retry-After', String(Math.ceil(wait / 1000))).status(429).json(body);
       return;
     }
     const parsed = AdminLoginRequestSchema.safeParse(req.body);
@@ -72,15 +114,13 @@ export function register(app: Express): void {
       return;
     }
     if (!safeEqual(hash(parsed.data.pin), hash(ADMIN_PIN))) {
-      if (++failures >= ADMIN_PIN_MAX_TRIES) {
-        failures = 0;
-        lockedUntil = now + ADMIN_PIN_LOCK_MS;
-      }
-      const body: AdminLoginResponse = { ok: false, ...(lockedUntil > now ? { retryAfterMs: lockedUntil - now } : {}) };
+      recordFailure(ip, now);
+      const left = lockedFor(ip, now);
+      const body: AdminLoginResponse = { ok: false, ...(left > 0 ? { retryAfterMs: left } : {}) };
       res.status(401).json(body);
       return;
     }
-    failures = 0;
+    perIp.delete(ip);
     const token = randomBytes(24).toString('base64url');
     for (const [h, exp] of sessions) if (exp < now) sessions.delete(h);
     while (sessions.size >= MAX_SESSIONS) sessions.delete(sessions.keys().next().value as string);

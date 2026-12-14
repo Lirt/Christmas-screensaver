@@ -18,7 +18,12 @@
  *   busy {id}                posted right before user code runs, so the host knows the culprit of an endless loop
  *
  * This is not a boundary against a hostile user: it keeps accidents and AI mistakes (no network, no messaging to the
- * main thread, endless loops, slow frames) away from the page.
+ * main thread, endless loops, slow frames) away from the page. Hardening that is cheap and still in place:
+ *  - user code is strict mode (`this` is undefined in plain functions, so it cannot reach the global object),
+ *  - dangerous globals are deleted on the global object and shadowed by undefined parameters of the wrapper,
+ *  - `eval` and every `Function.prototype.constructor` (also async / generator ones) are replaced by a throwing stub,
+ *    the worker compiles with a private reference to the real `Function`,
+ *  - the canvas backing store is re-clamped before and after every frame (user code can set ctx.canvas.width).
  */
 (function () {
   'use strict';
@@ -28,7 +33,6 @@
 
   // ---- private references, taken BEFORE the dangerous globals are removed ----
   var post = self.postMessage.bind(self);
-  var addListener = self.addEventListener.bind(self);
   var raf = typeof self.requestAnimationFrame === 'function' ? self.requestAnimationFrame.bind(self) : null;
   var setTimer = self.setTimeout.bind(self);
   var setRepeat = self.setInterval.bind(self);
@@ -39,9 +43,15 @@
   }
 
   // ---- block the network and the main thread ----
-  var EXTRA_BLOCKED = ['postMessage', 'Worker', 'SharedWorker', 'BroadcastChannel', 'WebTransport', 'close'];
+  var EXTRA_BLOCKED = [
+    'postMessage', 'Worker', 'SharedWorker', 'BroadcastChannel', 'WebTransport', 'close',
+    'OffscreenCanvas', 'createImageBitmap', 'SharedArrayBuffer', 'Atomics', 'WebAssembly',
+    'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'requestAnimationFrame', 'cancelAnimationFrame',
+    'queueMicrotask', 'addEventListener', 'removeEventListener', 'dispatchEvent',
+  ];
   var SHADOW = [];
-  CFG.blockedGlobals.concat(EXTRA_BLOCKED, ['self', 'globalThis']).forEach(function (n) {
+  // `Function` and the message handlers are not deleted (the engine and our own handler need them) but shadowed.
+  CFG.blockedGlobals.concat(EXTRA_BLOCKED, ['self', 'globalThis', 'Function', 'onmessage', 'onmessageerror']).forEach(function (n) {
     if (SHADOW.indexOf(n) < 0) SHADOW.push(n);
   });
   EXTRA_BLOCKED.concat(CFG.blockedGlobals).forEach(function (name) {
@@ -55,6 +65,25 @@
     }
     try {
       Object.defineProperty(self, name, { value: undefined, writable: false, configurable: false });
+    } catch (e) {
+      /* ignore */
+    }
+  });
+  // `eval` cannot be a parameter name in strict code, so replace the global itself. Indirect eval would run in the
+  // sloppy global scope and hand out `globalThis`.
+  function denied() {
+    throw new Error('not allowed in the sandbox');
+  }
+  try {
+    Object.defineProperty(self, 'eval', { value: denied, writable: false, configurable: false });
+  } catch (e) {
+    /* ignore */
+  }
+  // Every way to reach a Function constructor from a function value: Function.prototype.constructor and the
+  // constructors of async / generator / async generator functions.
+  [function () {}, async function () {}, function* () {}, async function* () {}].forEach(function (f) {
+    try {
+      Object.defineProperty(Object.getPrototypeOf(f), 'constructor', { value: denied, writable: false, configurable: false });
     } catch (e) {
       /* ignore */
     }
@@ -205,6 +234,8 @@
 
   // ---- compiling user code ----
   var SOURCE_URL = 'xmas-user-code';
+  // Strict mode for all user code. On the same line as the wrapper so the line numbers do not move.
+  var STRICT = "'use strict';";
   var SOURCE_TAIL = '\n//# sourceURL=' + SOURCE_URL;
   // User code starts on line 2 of the inner function. `lineOffset` is how many lines the engine adds before that.
   var lineOffset = 3; // V8 default (2 header lines + our wrapper line - 1); calibrated below
@@ -218,7 +249,7 @@
 
   /** Returns a function `() => draw` (runs the top-level user code once when called). */
   function buildCode(src) {
-    var factory = makeFactory(HELPER_NAMES.concat(SHADOW), 'return function () {\n' + src + '\n;return typeof draw === "function" ? draw : undefined;\n}' + SOURCE_TAIL);
+    var factory = makeFactory(HELPER_NAMES.concat(SHADOW), STRICT + 'return function () {\n' + src + '\n;return typeof draw === "function" ? draw : undefined;\n}' + SOURCE_TAIL);
     return factory.apply(undefined, HELPER_VALUES.concat(SHADOW_VALUES));
   }
 
@@ -228,11 +259,11 @@
     var values = TIXY_VALUES.concat(SHADOW_VALUES);
     var factory;
     try {
-      factory = makeFactory(names, 'return function (t, i, x, y) { return (\n' + src + '\n);\n}' + SOURCE_TAIL);
+      factory = makeFactory(names, STRICT + 'return function (t, i, x, y) { return (\n' + src + '\n);\n}' + SOURCE_TAIL);
     } catch (e1) {
       if (!(e1 instanceof SyntaxError)) throw e1;
       try {
-        factory = makeFactory(names, 'return function (t, i, x, y) {\n' + src + '\n}' + SOURCE_TAIL);
+        factory = makeFactory(names, STRICT + 'return function (t, i, x, y) {\n' + src + '\n}' + SOURCE_TAIL);
       } catch (e2) {
         throw e1;
       }
@@ -303,6 +334,8 @@
   function sizeCanvas(it, pixelW, pixelH) {
     pixelW = Math.max(1, Math.min(CFG.maxCanvasW, Math.round(pixelW) || 1));
     pixelH = Math.max(1, Math.min(CFG.maxCanvasH, Math.round(pixelH) || 1));
+    it.pixelW = pixelW;
+    it.pixelH = pixelH;
     if (it.canvas.width !== pixelW) it.canvas.width = pixelW;
     if (it.canvas.height !== pixelH) it.canvas.height = pixelH;
   }
@@ -549,8 +582,10 @@
     var t = (tNow - it.t0) / 1000;
     var start = now();
     try {
+      sizeCanvas(it, it.pixelW, it.pixelH); // user code may have set ctx.canvas.width = 30000 last frame
       if (it.kind === 'code') drawCode(it, t);
       else drawTixy(it, t);
+      sizeCanvas(it, it.pixelW, it.pixelH);
     } catch (e) {
       it.dead = true;
       setStatus(it, describe(e, it.srcLines || 1));
@@ -598,12 +633,12 @@
     else setTimer(tick, 16);
   }
 
-  setRepeat(function () {
+  setRepeat(function heartbeat() {
     post({ type: 'heartbeat', now: now() });
   }, 250);
 
   // ---- messages ----
-  addListener('message', function (ev) {
+  self.onmessage = function (ev) {
     var msg = ev.data;
     if (!msg || typeof msg.type !== 'string') return;
     var it;
@@ -643,7 +678,7 @@
         }
         break;
     }
-  });
+  };
 
   post({ type: 'ready' });
 })();

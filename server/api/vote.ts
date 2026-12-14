@@ -1,6 +1,7 @@
 // Voting (TECH-PLAN §1, §6, §10): public vote info, one ballot per scene, and the admin state/results routes.
 //
 // Decisions:
+// - A scene may cast a ballot only with a base and at least one live item (403 empty_scene).
 // - Candidates = visible (not hidden) scenes that have a base. Hidden scenes may still vote.
 // - Ballots are kept when voting closes or reopens (so an accidental close can be undone); only
 //   POST /api/admin/vote/reset clears them. Every state change and reset bumps `seq`.
@@ -84,6 +85,11 @@ export function register(app: Express): void {
     }
     if (getVoteState() !== 'open') {
       res.status(423).json({ error: 'not_open', message: 'Voting is not open' });
+      return;
+    }
+    // Only scenes that took part (a base and at least one item) may vote, so a throwaway nickname cannot skew the result.
+    if (!scene.baseId || getSceneItems(scene.id).length === 0) {
+      res.status(403).json({ error: 'empty_scene', message: 'Add something to your scene to join the vote!' });
       return;
     }
     const parsed = BallotSchema.safeParse(req.body);

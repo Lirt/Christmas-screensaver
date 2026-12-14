@@ -17,7 +17,11 @@ import { register as registerSvg } from './svg-sanitize';
 import { register as registerSandbox } from './sandbox-route';
 
 if (!ADMIN_PIN_SET) {
-  console.warn(`[warn] ADMIN_PIN is not set. Using the default PIN 1225. Set ADMIN_PIN in production.`);
+  if (PROD) {
+    console.error('[ERROR] ADMIN_PIN is not set in production: admin login is DISABLED (503). Set ADMIN_PIN and restart.');
+  } else {
+    console.warn(`[warn] ADMIN_PIN is not set. Using the dev PIN 1225. Production refuses to start admin login without it.`);
+  }
 }
 
 const app = express();

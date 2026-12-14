@@ -35,7 +35,7 @@ import {
 } from './agent-text';
 import type { PromptType } from './agent-text';
 import { getBase, getSticker, searchStickers, listStickers, stickerAspect, svgAspect } from './content';
-import { applyOps, getScene, getSceneByKey, getSceneItems, newItemId, nextZ, touchAgent } from './ops';
+import { RateLimitedError, applyOps, getScene, getSceneByKey, getSceneItems, newItemId, nextZ, touchAgent } from './ops';
 import { editingOpen, getVoteState, requireSceneKey } from './state';
 import { sanitizeSvg } from './svg-sanitize';
 
@@ -205,6 +205,7 @@ function fitSize(w: number, h: number): { w: number; h: number } {
 function explain(result: OpResult | undefined): string {
   const e = result?.error ?? 'unknown error';
   if (e === 'too_many_items') return `The scene is full (${MAX_ITEMS_PER_SCENE} items). Delete something with delete_item first.`;
+  if (e === 'too_much_data') return 'The scene has too much drawing/code data. Delete some brush, lights, sketch or code items first.';
   if (e === 'too_much_svg') return 'The scene has too much SVG data (3 MB limit). Delete or simplify some svg items first.';
   if (e === 'not_found') return 'No item with that id in this scene. Call get_my_scene to see the ids.';
   if (e === 'deleted') return 'That item was deleted (probably by the user). Call get_my_scene to see what is there now.';
@@ -223,6 +224,9 @@ function commit(sceneId: string, ops: Op[]): OpResult[] {
     return res.results;
   } catch (e) {
     if (e instanceof ToolError) throw e;
+    if (e instanceof RateLimitedError) {
+      return bad(`Slow down: this scene is getting too many changes. Wait about ${Math.max(1, Math.ceil(e.retryAfterMs / 1000))} s and try again, and batch several changes into one call where you can.`);
+    }
     if ((e as Error).message === 'scene_not_found') return bad('This scene no longer exists.');
     throw e;
   }

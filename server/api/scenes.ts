@@ -6,13 +6,12 @@ import { z } from 'zod';
 import {
   ItemStatusRequestSchema,
   MAX_OPS_PER_REQUEST,
-  OPS_PER_SECOND,
   SetBaseRequestSchema,
 } from '@shared';
 import type { Item, OpsResponse, ScenePollResponse, SetBaseResponse } from '@shared';
 import { CONTENT_DIR } from '../config';
 import { db, nextSeq, transaction } from '../db';
-import { applyOps, getScene, rowToItem, setItemStatus } from '../ops';
+import { RateLimitedError, applyOps, getScene, rowToItem, setItemStatus } from '../ops';
 import { checkSceneKey, editingOpen, getVoteState, requireSceneKey, touchEditor } from '../state';
 
 const BASE_ID_RE = /^[a-z0-9-]{1,32}$/;
@@ -29,23 +28,6 @@ function baseExists(baseId: string): boolean {
   } catch {
     return false;
   }
-}
-
-// ---------- per-scene token bucket for ops ----------
-
-const BURST = Math.max(120, MAX_OPS_PER_REQUEST); // a full request of ops must always fit
-const buckets = new Map<string, { tokens: number; at: number }>();
-
-/** Takes `cost` tokens. Returns 0 if allowed, else the ms to wait. */
-function takeTokens(sceneId: string, cost: number): number {
-  const now = Date.now();
-  const b = buckets.get(sceneId) ?? { tokens: BURST, at: now };
-  b.tokens = Math.min(BURST, b.tokens + ((now - b.at) / 1000) * OPS_PER_SECOND);
-  b.at = now;
-  buckets.set(sceneId, b);
-  if (b.tokens < cost) return Math.ceil(((cost - b.tokens) / OPS_PER_SECOND) * 1000);
-  b.tokens -= cost;
-  return 0;
 }
 
 const badRequest = (res: Response, err?: z.ZodError) =>
@@ -93,14 +75,17 @@ export function register(app: Express): void {
     }
     const parsed = z.object({ ops: z.array(z.unknown()).max(MAX_OPS_PER_REQUEST) }).safeParse(req.body);
     if (!parsed.success) return badRequest(res, parsed.error);
-    const waitMs = takeTokens(id, parsed.data.ops.length);
-    if (waitMs > 0) {
-      res.set('Retry-After', String(Math.max(1, Math.ceil(waitMs / 1000)))).status(429).json({ error: 'rate_limited', retryAfterMs: waitMs });
-      return;
-    }
     touchEditor(id, req);
-    const body: OpsResponse = applyOps(id, parsed.data.ops, { source: 'editor' });
-    res.json(body);
+    try {
+      const body: OpsResponse = applyOps(id, parsed.data.ops, { source: 'editor' });
+      res.json(body);
+    } catch (e) {
+      if (!(e instanceof RateLimitedError)) throw e; // per scene limit (shared with MCP), never per IP
+      res
+        .set('Retry-After', String(Math.max(1, Math.ceil(e.retryAfterMs / 1000))))
+        .status(429)
+        .json({ error: 'rate_limited', retryAfterMs: e.retryAfterMs });
+    }
   });
 
   app.post('/api/items/:id/status', (req, res) => {

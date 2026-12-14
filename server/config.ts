@@ -11,7 +11,8 @@ export const WEB_DIST = path.join(ROOT_DIR, 'web', 'dist');
 export const PUBLIC_URL: string | null = process.env.PUBLIC_URL ? process.env.PUBLIC_URL.replace(/\/+$/, '') : null;
 
 export const ADMIN_PIN_SET = Boolean(process.env.ADMIN_PIN);
-export const ADMIN_PIN = process.env.ADMIN_PIN || '1225';
+/** null = admin login is disabled (production without ADMIN_PIN: never fall back to the well-known dev PIN). */
+export const ADMIN_PIN: string | null = process.env.ADMIN_PIN || (PROD ? null : '1225');
 
 /** Content-Security-Policy for the app's HTML responses (TECH-PLAN §9). */
 export const APP_CSP =

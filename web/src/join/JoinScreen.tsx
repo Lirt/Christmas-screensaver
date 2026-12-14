@@ -93,6 +93,7 @@ function errorText(e: unknown): string {
     if (e.status === 401 || e.status === 403 || e.status === 404)
       return 'Your scene was not found on the server. Tap "Not you?" and join again.';
     if (e.status === 429) return 'Too many tries at once. Wait a moment and tap the button again.';
+    if (e.status === 503) return 'The wall is full! Ask the host for help.';
     return 'Something went wrong on the server. Tap the button to try again.';
   }
   return 'Something went wrong. Tap the button to try again.';

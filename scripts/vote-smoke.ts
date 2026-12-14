@@ -21,11 +21,16 @@ async function call(method: string, path: string, body?: unknown, headers: Recor
 }
 
 interface Team { id: string; key: string; auth: Record<string, string>; name: string }
-async function team(name: string, withBase = true): Promise<Team> {
+async function team(name: string, withBase = true, withItem = true): Promise<Team> {
   const j = await call('POST', '/api/join', { nickname: `${name}${tag}` });
   assert.equal(j.status, 200);
   const t = { id: j.json.scene.id, key: j.json.key, auth: { 'X-Scene-Key': j.json.key }, name: `${name}${tag}` };
   if (withBase) assert.equal((await call('POST', `/api/scenes/${t.id}/base`, { baseId: 'village' }, t.auth)).status, 200);
+  // A scene may vote only with a base and at least one item.
+  if (withBase && withItem) {
+    const put = await call('POST', `/api/scenes/${t.id}/ops`, { ops: [{ opId: 'p' + t.id, type: 'put', item: sticker('s' + t.id) }] }, t.auth);
+    assert.equal(put.json.results[0].ok, true);
+  }
   return t;
 }
 const vote = (t: Team, b: object) => call('PUT', '/api/vote/ballot', b, t.auth);
@@ -36,6 +41,7 @@ const sticker = (id: string) => ({
 // 4 scenes with bases (A, B, C, D) and a fifth hidden one (H) that may still vote
 const [A, B, C, D, H] = [await team('A'), await team('B'), await team('C'), await team('D'), await team('H')];
 const E = await team('E', false); // no base: not a candidate
+const F = await team('F', true, false); // base but no item: may not vote
 
 // admin
 assert.equal((await call('POST', '/api/admin/vote', { state: 'open' })).status, 401);
@@ -45,6 +51,7 @@ assert.equal(login.status, 200);
 cookie = (login.headers.get('set-cookie') ?? '').split(';')[0];
 assert.ok(cookie);
 assert.equal((await call('POST', `/api/admin/scenes/${H.id}/hide`, { hidden: true })).status, 200);
+assert.equal((await call('POST', `/api/admin/scenes/${F.id}/hide`, { hidden: true })).status, 200); // keeps F off the candidate list
 
 // closed: no candidates, ballots refused
 let info = (await call('GET', '/api/vote')).json;
@@ -70,6 +77,11 @@ const withItems = (await call('GET', '/api/vote?items=1')).json;
 assert.ok(withItems.candidates.every((c: any) => Array.isArray(c.items)));
 
 // invalid ballots
+assert.equal((await vote(E, { first: B.id })).status, 403, 'no base: no ballot');
+const empty = await vote(F, { first: B.id });
+assert.equal(empty.status, 403, 'no items: no ballot');
+assert.equal(empty.json.error, 'empty_scene');
+assert.ok(empty.json.message);
 assert.equal((await vote(A, { first: A.id })).status, 400, 'own scene');
 assert.equal((await vote(A, { first: B.id, second: A.id })).status, 400, 'own scene as 2nd');
 assert.equal((await vote(A, { first: H.id })).status, 400, 'hidden scene');

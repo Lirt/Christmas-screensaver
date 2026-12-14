@@ -66,7 +66,49 @@ interface ReqOpts {
   signal?: AbortSignal;
 }
 
+/** Every request gives up after this long (a dead Wi-Fi never answers, and the sync loops must not hang on it). */
+export const REQUEST_TIMEOUT_MS = 15_000;
+
+/**
+ * A signal that aborts when the caller's `signal` does or after `ms`. Built by hand because AbortSignal.any /
+ * AbortSignal.timeout are missing on older Safari. Call `done()` when the request is over.
+ */
+function withTimeout(signal: AbortSignal | undefined, ms: number): { signal: AbortSignal; timedOut: () => boolean; done: () => void } {
+  const ctrl = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    ctrl.abort();
+  }, ms);
+  const onAbort = () => ctrl.abort();
+  if (signal) {
+    if (signal.aborted) ctrl.abort();
+    else signal.addEventListener('abort', onAbort, { once: true });
+  }
+  return {
+    signal: ctrl.signal,
+    timedOut: () => timedOut,
+    done: () => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+    },
+  };
+}
+
 export async function request<T>(path: string, { method = 'GET', body, key, signal }: ReqOpts = {}): Promise<T> {
+  const t = withTimeout(signal, REQUEST_TIMEOUT_MS);
+  try {
+    return await requestInner<T>(path, { method, body, key, signal: t.signal }, t.timedOut);
+  } finally {
+    t.done();
+  }
+}
+
+async function requestInner<T>(
+  path: string,
+  { method, body, key, signal }: ReqOpts,
+  timedOut: () => boolean,
+): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json', 'X-Client-Id': getClientId() };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (key) headers[HEADER_SCENE_KEY] = key;
@@ -81,9 +123,15 @@ export async function request<T>(path: string, { method = 'GET', body, key, sign
       signal,
     });
   } catch (e) {
-    throw new ApiError(0, null, e instanceof Error ? e.message : 'Network error');
+    throw new ApiError(0, null, timedOut() ? 'Request timed out' : e instanceof Error ? e.message : 'Network error');
   }
-  const text = await res.text().catch(() => '');
+  let text = '';
+  try {
+    text = await res.text();
+  } catch (e) {
+    // The connection died (or we timed out) while the body was coming in: an ok response without its body is no answer.
+    if (res.ok) throw new ApiError(0, null, timedOut() ? 'Request timed out' : e instanceof Error ? e.message : 'Network error');
+  }
   let data: unknown = null;
   if (text) {
     try {
