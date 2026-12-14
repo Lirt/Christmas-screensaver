@@ -13,7 +13,7 @@
  *     view3d                  layers pulled apart in 3D (view only: drag orbits, no editing on the scene)
  *     orbit                   3D pose {yaw, pitch, zoom, live}; reset when 3D is left
  *     dimmedLayers            layers shown see-through in 3D (the eye buttons); reset when 3D is left
- *     visibleLayers           laptop layer filter: layers drawn and hit-testable (all four by default)
+ *     visibleLayers           layer filter (laptop combo, Layers tab solo toggle): layers drawn and hit-testable (all four by default)
  *     readOnly                true while voting (voteState != 'closed'); actions refuse and toast
  *     zoom, view, viewport    zoom factor (1 = whole scene), Stage viewTransform, visible free area (host px)
  *     gesture                 non-null while a pointer gesture runs on the scene (toolbar hides)
@@ -331,9 +331,9 @@ export const useEditor = create<EditorState>()((set, get) => ({
   },
 }));
 
-/** The layers the Stage should draw: the laptop filter, or null (= all) on phones or when all four are on. */
+/** The layers the Stage should draw: the filter (laptop combo, Layers tab "only this layer" toggle), or null (= all) when all four are on. */
 export const selectVisibleLayers = (s: EditorState): Layer[] | null =>
-  s.layout === 'laptop' && s.visibleLayers.length < LAYERS.length ? s.visibleLayers : null;
+  s.visibleLayers.length < LAYERS.length ? s.visibleLayers : null;
 
 // ---------- non-reactive helpers ----------
 

@@ -38,11 +38,8 @@
   justify-content: center;
   gap: 8px;
 }
-.join-title h1 {
-  font-size: 28px;
-  color: var(--red);
-  text-shadow: 0 3px 0 rgba(255, 255, 255, 0.85);
-  line-height: 1.05;
+.join-title {
+  margin: 0;
 }
 .join-h1 {
   font-size: 32px;
@@ -149,7 +146,9 @@
 .join-msg__hint {
   display: flex;
   gap: 8px;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
 }
 .join-msg__hint svg {
   margin-top: 1px;
@@ -221,6 +220,13 @@
   padding: 5px 14px 5px 5px;
   font-size: 14px;
   min-width: 0;
+}
+.join-namepill--grow {
+  flex: 1;
+  min-height: 44px;
+}
+.join-topbar .join-backbtn {
+  flex: none;
 }
 .join-namepill span:last-child {
   overflow: hidden;
@@ -369,9 +375,6 @@
   .join-col {
     gap: 8px;
   }
-  .join-title h1 {
-    font-size: 24px;
-  }
   .join-h1 {
     font-size: 26px;
   }
@@ -417,9 +420,6 @@
 @media (min-width: 1000px) and (min-height: 700px) {
   .join-body--base .join-cards {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .join-title h1 {
-    font-size: 36px;
   }
   .join-h1 {
     font-size: 40px;

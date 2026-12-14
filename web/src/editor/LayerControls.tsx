@@ -4,6 +4,7 @@ import { useState, type CSSProperties } from 'react';
 import { LAYERS, type Layer } from '@shared';
 import { selectVisibleLayers, useEditor } from './editorStore';
 import { LAYER_NAMES } from './stickers';
+import { SoloIcon } from './tabs/LayersTab';
 
 /** Round button: pull the four layers apart in 3D. */
 export function Layers3dButton() {
@@ -56,7 +57,7 @@ export function LayersCombo() {
               All layers
             </ComboRow>
             {LAYERS.map((l) => (
-              <ComboRow key={l} checked={visible.includes(l)} onClick={() => toggle(l)}>
+              <ComboRow key={l} checked={visible.includes(l)} onClick={() => toggle(l)} onOnly={() => set([l])} onlyActive={visible.length === 1 && visible[0] === l}>
                 {LAYER_NAMES[l]}
               </ComboRow>
             ))}
@@ -67,8 +68,20 @@ export function LayersCombo() {
   );
 }
 
-function ComboRow({ checked, onClick, children }: { checked: boolean; onClick: () => void; children: string }) {
-  return (
+function ComboRow({
+  checked,
+  onClick,
+  onOnly,
+  onlyActive,
+  children,
+}: {
+  checked: boolean;
+  onClick: () => void;
+  onOnly?: () => void;
+  onlyActive?: boolean;
+  children: string;
+}) {
+  const row = (
     <button role="menuitemcheckbox" aria-checked={checked} className="ed-menu-item ed-combo-row" onClick={onClick}>
       <span className={`ed-combo-check${checked ? ' is-on' : ''}`} aria-hidden="true">
         {checked ? (
@@ -79,6 +92,17 @@ function ComboRow({ checked, onClick, children }: { checked: boolean; onClick: (
       </span>
       {children}
     </button>
+  );
+  if (!onOnly) return row;
+  // A separate button beside the row (buttons can't nest): shows only this layer, leaves the checkbox row alone.
+  return (
+    <div className="ed-combo-line">
+      {row}
+      <button className={`ed-combo-only${onlyActive ? ' is-on' : ''}`} onClick={onOnly} aria-label={`Show only the ${children} layer`} title="Show only this layer">
+        <SoloIcon size={15} />
+        Only
+      </button>
+    </div>
   );
 }
 
