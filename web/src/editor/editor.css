@@ -286,6 +286,16 @@ body.ed-lock {
   align-items: center;
   gap: 6px;
 }
+.ed-menu-item__two {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+.ed-menu-item__two small {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.65;
+}
 button.ed-menu-item:hover,
 button.ed-menu-item:focus-visible {
   background: var(--field);
