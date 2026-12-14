@@ -89,6 +89,47 @@ function ScenePreview({
   );
 }
 
+/**
+ * The big picker preview: when the base changes the new picture slides/fades in over the old one (~300ms) and the
+ * name tag pops with a small burst of sparkles. Only opacity/transform animate.
+ */
+function SwapPreview({ baseId, label, className }: { baseId: string | null; label?: string; className?: string }) {
+  const [layers, setLayers] = useState<{ id: string | null; n: number }[]>([{ id: baseId, n: 0 }]);
+  useEffect(() => {
+    setLayers((l) => (l[l.length - 1].id === baseId ? l : [...l.slice(-1), { id: baseId, n: l[l.length - 1].n + 1 }]));
+  }, [baseId]);
+  const top = layers[layers.length - 1];
+  return (
+    <div className={['join-preview', className].filter(Boolean).join(' ')}>
+      {layers.map((l) => (
+        <div
+          key={l.n}
+          className={`join-preview__layer${l.n > 0 && l === top ? ' is-in' : ''}`}
+          onAnimationEnd={(e) => {
+            if (e.animationName === 'join-layer-in') setLayers((cur) => (cur.length > 1 ? cur.slice(-1) : cur));
+          }}
+        >
+          <Stage baseId={l.id} items={[]} mode="grid" fit="cover" />
+        </div>
+      ))}
+      {label && (
+        <div key={top.n} className={`join-preview__label${top.n > 0 ? ' is-pop' : ''}`}>
+          {label}
+        </div>
+      )}
+      {label && top.n > 0 && (
+        <span key={`b${top.n}`} className="join-preview__burst" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+          <i />
+          <i />
+        </span>
+      )}
+    </div>
+  );
+}
+
 function errorText(e: unknown): string {
   if (e instanceof ApiError) {
     if (e.isNetwork) return "Can't reach the server. Check your Wi-Fi and tap the button to try again.";
@@ -310,6 +351,7 @@ function BasePicker() {
   const bases = useBases();
   const switchFrom = session.switchFrom;
   const [picked, setPicked] = useState(switchFrom ?? 'village');
+  const [popped, setPopped] = useState<string | null>(null); // the card the user just tapped (plays its pop once)
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -434,7 +476,7 @@ function BasePicker() {
               ? 'Pick a new background. Your current scene will be erased.'
               : "This is your background. Add stickers, lights and code on top. You can't switch later without destroying your scene."}
           </p>
-          <ScenePreview baseId={current?.id ?? null} label={current?.name} className="join-bigpreview" />
+          <SwapPreview baseId={current?.id ?? null} label={current?.name} className="join-bigpreview" />
         </div>
         <div className="join-col">
           <div className="join-carousel">
@@ -450,15 +492,36 @@ function BasePicker() {
               {bases.map((b) => {
                 const on = b.id === current?.id;
                 return (
-                  <button key={b.id} type="button" role="radio" aria-checked={on} data-base={b.id} className={`join-basecard${on ? ' is-on' : ''}`} onClick={() => setPicked(b.id)}>
+                  <button
+                    key={b.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    data-base={b.id}
+                    className={`join-basecard${on ? ' is-on' : ''}${popped === b.id ? ' is-pop' : ''}`}
+                    onClick={() => {
+                      setPicked(b.id);
+                      setPopped(b.id);
+                    }}
+                    onAnimationEnd={(e) => {
+                      if (e.animationName === 'join-pop') setPopped((p) => (p === b.id ? null : p));
+                    }}
+                  >
                     <ScenePreview baseId={b.id} className="join-basecard__thumb" />
                     <span className="join-basecard__name">{b.name}</span>
                     {(b.blurb ?? BASE_BLURB[b.id]) && <span className="join-basecard__desc">{b.blurb ?? BASE_BLURB[b.id]}</span>}
                     {switchFrom === b.id && <span className="join-basecard__current">Current</span>}
                     {on && (
-                      <span className="join-basecard__tick">
-                        <Icon name="check" size={16} strokeWidth={3.4} />
-                      </span>
+                      <>
+                        <span className="join-basecard__sparkles" aria-hidden="true">
+                          <i />
+                          <i />
+                          <i />
+                        </span>
+                        <span className="join-basecard__tick">
+                          <Icon name="check" size={16} strokeWidth={3.4} />
+                        </span>
+                      </>
                     )}
                   </button>
                 );

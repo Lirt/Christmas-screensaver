@@ -320,7 +320,9 @@
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
   scroll-padding-inline: 20px;
-  padding: 14px 20px 10px;
+  /* room for the pop (scale 1.06), the tick, the glow and the sparkles; the negative margin gives it back */
+  padding: 20px 20px 16px;
+  margin-block: -6px;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
 }
@@ -435,6 +437,228 @@
   justify-content: center;
 }
 
+/* ---------- the selected base: pop, bouncing tick, soft golden glow, twinkles, breathing picture ----------
+   Only transform and opacity animate; the glow is a static box-shadow on a pseudo-element whose opacity pulses. */
+@keyframes join-pop {
+  0% {
+    transform: scale(1) rotate(0);
+  }
+  30% {
+    transform: scale(1.06) rotate(-1.6deg);
+  }
+  55% {
+    transform: scale(1.04) rotate(1.4deg);
+  }
+  78% {
+    transform: scale(1.01) rotate(-0.5deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+@keyframes join-tick-in {
+  0% {
+    transform: scale(0) rotate(-40deg);
+  }
+  60% {
+    transform: scale(1.3) rotate(8deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+@keyframes join-glow {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes join-twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.3) rotate(0);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1) rotate(45deg);
+  }
+}
+@keyframes join-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.035);
+  }
+}
+.join-basecard.is-pop {
+  animation: join-pop 480ms cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+.join-basecard.is-on::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  box-shadow: 0 0 0 3px rgba(255, 197, 49, 0.55), 0 0 14px 3px rgba(255, 197, 49, 0.85);
+  opacity: 0.45;
+  pointer-events: none;
+  animation: join-glow 2.4s ease-in-out infinite;
+}
+.join-basecard.is-on .join-basecard__thumb {
+  animation: join-breathe 3.2s ease-in-out infinite;
+}
+.join-basecard.is-on .join-basecard__tick {
+  animation: join-tick-in 460ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.join-basecard__sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.join-basecard__sparkles i {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: var(--yellow);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  opacity: 0;
+  animation: join-twinkle 2.2s ease-in-out infinite;
+}
+.join-basecard__sparkles i:nth-child(1) {
+  left: -9px;
+  top: 22%;
+}
+.join-basecard__sparkles i:nth-child(2) {
+  right: 18%;
+  bottom: -10px;
+  width: 10px;
+  height: 10px;
+  animation-delay: 0.75s;
+}
+.join-basecard__sparkles i:nth-child(3) {
+  right: -9px;
+  top: 52%;
+  width: 9px;
+  height: 9px;
+  animation-delay: 1.45s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .join-basecard.is-on::before {
+    animation: none;
+    opacity: 0.8;
+  }
+  .join-basecard.is-on .join-basecard__thumb,
+  .join-basecard__sparkles i {
+    animation: none;
+  }
+  .join-basecard__sparkles {
+    display: none;
+  }
+}
+
+/* big preview: the new picture slides and fades in over the old one; the name tag pops with a sparkle burst */
+@keyframes join-layer-in {
+  from {
+    opacity: 0;
+    transform: translateX(18px) scale(1.04);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes join-label-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes join-burst {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.2);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(1) rotate(90deg);
+  }
+}
+.join-preview__layer {
+  position: absolute;
+  inset: 0;
+}
+.join-preview__layer.is-in {
+  animation: join-layer-in 300ms ease-out both;
+}
+.join-preview__label.is-pop {
+  transform-origin: left center;
+  animation: join-label-pop 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.join-preview__burst {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  width: min(150px, calc(100% - 16px));
+  height: 30px;
+  pointer-events: none;
+}
+.join-preview__burst i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 11px;
+  height: 11px;
+  margin: -5px 0 0 -5px;
+  background: var(--yellow);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  opacity: 0;
+  animation: join-burst 650ms ease-out both;
+}
+.join-preview__burst i:nth-child(1) {
+  --dx: -34px;
+  --dy: -26px;
+}
+.join-preview__burst i:nth-child(2) {
+  --dx: -8px;
+  --dy: -38px;
+  background: #fff;
+  animation-delay: 40ms;
+}
+.join-preview__burst i:nth-child(3) {
+  --dx: 26px;
+  --dy: -32px;
+  animation-delay: 80ms;
+}
+.join-preview__burst i:nth-child(4) {
+  --dx: 58px;
+  --dy: -20px;
+  background: #fff;
+  animation-delay: 120ms;
+}
+.join-preview__burst i:nth-child(5) {
+  --dx: 66px;
+  --dy: 10px;
+  animation-delay: 160ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .join-preview__burst {
+    display: none;
+  }
+}
+
 /* team sheet */
 .join-team {
   display: flex;
@@ -492,7 +716,7 @@
     margin: 0 -12px;
   }
   .join-cards {
-    padding: 14px 12px 10px;
+    padding: 20px 12px 16px;
     scroll-padding-inline: 12px;
   }
   .join-arrow--left {
@@ -521,8 +745,9 @@
     overflow-y: auto;
     scroll-snap-type: none;
     max-height: min(56svh, 560px);
-    padding: 16px 12px 8px;
-    mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 14px), transparent 100%);
+    padding: 24px 18px 16px;
+    margin: -8px -6px;
+    mask-image: linear-gradient(to bottom, transparent 0, #000 8px, #000 calc(100% - 12px), transparent 100%);
   }
   .join-cards > .join-basecard {
     flex: none;
