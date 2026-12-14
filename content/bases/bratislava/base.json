@@ -1,0 +1,161 @@
+{
+  "id": "bratislava",
+  "name": "Bratislava blue church",
+  "description": "The Church of St. Elizabeth (the Blue Church) in Bratislava on a snowy Christmas evening. Middle: the sky-blue Art Nouveau church with white trim stands in the centre: a big round gable with a rose window (x 740-1220, gable top y~320, white cross above), a porch with white columns, a golden mosaic and a blue door with a wreath (x 980, y 760-856), and a blue tiled roof on the right (ridge from x 1150, y 446 to x 1452, y 470). Its slender round bell tower with a blue cone roof and golden cross stands on the left (x 600-706, roof y 60-224). Bare snowy trees (x 340 and x 1745) and two street lamps (x 475 and x 1565) flank the church on a snowy street (ground y 856-1080). Back: the white Bratislava Castle with four red-roofed corner towers on its hill at the right (x 1560-1860, y 370-540), the UFO bridge with its flying-saucer top over the Danube at the left (saucer x 150, y 450) and a big moon at the top left (x 250, y 160). Free: the sky above y 330 between the moon and the castle, and the snowy street in front (y 880-1000).",
+  "palette": [
+    "#1A3070",
+    "#2E57B0",
+    "#9AD0F2",
+    "#2D69C4",
+    "#FFFFFF",
+    "#E6F6FF",
+    "#FFE27A",
+    "#FFC531",
+    "#D7322A",
+    "#F8F3EA",
+    "#7A4E2A",
+    "#187A43"
+  ],
+  "anchors": [
+    {
+      "name": "sky",
+      "kind": "area",
+      "x": 1120,
+      "y": 180,
+      "w": 1400,
+      "h": 300,
+      "layer": "sky",
+      "note": "open starry evening sky right of the tower, good for stars, snow or a sleigh"
+    },
+    {
+      "name": "moon",
+      "kind": "area",
+      "x": 250,
+      "y": 160,
+      "w": 220,
+      "h": 220,
+      "layer": "sky",
+      "note": "the big yellow moon at the top left"
+    },
+    {
+      "name": "tower_top",
+      "kind": "area",
+      "x": 652,
+      "y": 140,
+      "w": 150,
+      "h": 220,
+      "layer": "middle",
+      "note": "the blue cone roof of the round bell tower with a golden cross on top (cross tip at y 14)"
+    },
+    {
+      "name": "tower",
+      "kind": "area",
+      "x": 652,
+      "y": 540,
+      "w": 120,
+      "h": 560,
+      "layer": "middle",
+      "note": "the slender round sky-blue bell tower; wrap lights or a garland around it"
+    },
+    {
+      "name": "church_gable",
+      "kind": "area",
+      "x": 980,
+      "y": 420,
+      "w": 320,
+      "h": 180,
+      "layer": "middle",
+      "note": "the round sky-blue gable with the rose window"
+    },
+    {
+      "name": "church_roof",
+      "kind": "surface",
+      "x": 1300,
+      "y": 456,
+      "w": 280,
+      "h": 160,
+      "layer": "middle",
+      "note": "ridge of the blue tiled church roof, slopes down slightly to the left"
+    },
+    {
+      "name": "church_door",
+      "kind": "area",
+      "x": 980,
+      "y": 800,
+      "w": 110,
+      "h": 110,
+      "layer": "middle",
+      "note": "the blue front door under the golden mosaic (wreath spot)"
+    },
+    {
+      "name": "castle",
+      "kind": "area",
+      "x": 1712,
+      "y": 460,
+      "w": 320,
+      "h": 180,
+      "layer": "back",
+      "note": "Bratislava Castle: white block with four red-roofed corner towers on its hill"
+    },
+    {
+      "name": "ufo_bridge",
+      "kind": "area",
+      "x": 150,
+      "y": 450,
+      "w": 220,
+      "h": 120,
+      "layer": "back",
+      "note": "the flying-saucer top of the UFO bridge over the Danube"
+    },
+    {
+      "name": "tree_left",
+      "kind": "area",
+      "x": 340,
+      "y": 700,
+      "w": 220,
+      "h": 260,
+      "layer": "middle",
+      "note": "bare snowy tree left of the church; hang lights or birds here"
+    },
+    {
+      "name": "tree_right",
+      "kind": "area",
+      "x": 1745,
+      "y": 710,
+      "w": 200,
+      "h": 240,
+      "layer": "middle",
+      "note": "bare snowy tree at the right"
+    },
+    {
+      "name": "lamp_left",
+      "kind": "surface",
+      "x": 475,
+      "y": 540,
+      "w": 50,
+      "h": 100,
+      "layer": "middle",
+      "note": "top of the left street lamp"
+    },
+    {
+      "name": "lamp_right",
+      "kind": "surface",
+      "x": 1565,
+      "y": 540,
+      "w": 50,
+      "h": 100,
+      "layer": "middle",
+      "note": "top of the right street lamp"
+    },
+    {
+      "name": "ground",
+      "kind": "surface",
+      "x": 960,
+      "y": 950,
+      "w": 1700,
+      "h": 300,
+      "layer": "middle",
+      "note": "snowy street in front of the church; stand people, snowmen and gifts here"
+    }
+  ]
+}

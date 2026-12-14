@@ -1,0 +1,161 @@
+{
+  "id": "prague",
+  "name": "Prague Christmas market",
+  "description": "Old Town Square in Prague on a Christmas evening. Back: the dark twin Gothic towers of the Tyn church with clusters of golden-tipped spires (x 600-1010, tips at y 50-80) and a golden Madonna medallion between them (x 812, y 462); the Old Town Hall tower with a clock at the far left (x 132, top y~100); a row of pastel baroque house fronts with glowing windows (y 340-740). Middle: wooden market stalls with striped roofs, garlands and lit counters on the left (x 10-700) and right (x 1550-1920), y 600-860, and a huge, almost bare Christmas tree right of centre (x 1060-1520, tip at x 1290, y 214) that is waiting for baubles, lights and a star. Snowy cobblestones fill the square (y 740-1080). Free: the sky above y 330 (moon at the top right, x 1660, y 170), the open square between the stalls and the tree (x 700-1060, y 760-900) and the snowy foreground (y 900-1000). Green lamp posts stand at both edges.",
+  "palette": [
+    "#1C3E8E",
+    "#3A86E8",
+    "#FFE27A",
+    "#FFFFFF",
+    "#DCE6F1",
+    "#474B72",
+    "#FFC531",
+    "#D7322A",
+    "#187A43",
+    "#22A45D",
+    "#F6B8A8",
+    "#8A5A2B"
+  ],
+  "anchors": [
+    {
+      "name": "sky",
+      "kind": "area",
+      "x": 960,
+      "y": 190,
+      "w": 1800,
+      "h": 320,
+      "layer": "sky",
+      "note": "open evening sky above the roofs, good for stars, snow, a sleigh or Santa"
+    },
+    {
+      "name": "moon",
+      "kind": "area",
+      "x": 1660,
+      "y": 170,
+      "w": 240,
+      "h": 240,
+      "layer": "sky",
+      "note": "the big yellow moon at the top right"
+    },
+    {
+      "name": "tyn_church",
+      "kind": "area",
+      "x": 812,
+      "y": 300,
+      "w": 440,
+      "h": 480,
+      "layer": "back",
+      "note": "the dark twin towers of the Tyn church with golden spire tips; lights or a banner around the spires"
+    },
+    {
+      "name": "town_hall",
+      "kind": "area",
+      "x": 132,
+      "y": 230,
+      "w": 170,
+      "h": 300,
+      "layer": "back",
+      "note": "the Old Town Hall tower with its clock at the far left"
+    },
+    {
+      "name": "houses_left",
+      "kind": "area",
+      "x": 300,
+      "y": 500,
+      "w": 580,
+      "h": 240,
+      "layer": "back",
+      "note": "pastel baroque house fronts with glowing windows, left"
+    },
+    {
+      "name": "houses_right",
+      "kind": "area",
+      "x": 1700,
+      "y": 500,
+      "w": 440,
+      "h": 240,
+      "layer": "back",
+      "note": "pastel house fronts on the right, behind the stalls"
+    },
+    {
+      "name": "tree",
+      "kind": "area",
+      "x": 1290,
+      "y": 560,
+      "w": 420,
+      "h": 560,
+      "layer": "middle",
+      "note": "the big, almost bare Christmas tree: hang baubles, lights, garlands and candy canes here"
+    },
+    {
+      "name": "tree_top",
+      "kind": "surface",
+      "x": 1290,
+      "y": 224,
+      "w": 60,
+      "h": 150,
+      "layer": "middle",
+      "note": "the very tip of the big tree, the place for a star"
+    },
+    {
+      "name": "stalls_left",
+      "kind": "area",
+      "x": 350,
+      "y": 740,
+      "w": 680,
+      "h": 200,
+      "layer": "middle",
+      "note": "three wooden market stalls with lit counters and garlands"
+    },
+    {
+      "name": "stalls_right",
+      "kind": "area",
+      "x": 1730,
+      "y": 740,
+      "w": 380,
+      "h": 200,
+      "layer": "middle",
+      "note": "two market stalls on the right"
+    },
+    {
+      "name": "square",
+      "kind": "surface",
+      "x": 880,
+      "y": 890,
+      "w": 360,
+      "h": 260,
+      "layer": "middle",
+      "note": "free cobblestones between the left stalls and the tree"
+    },
+    {
+      "name": "ground",
+      "kind": "surface",
+      "x": 960,
+      "y": 960,
+      "w": 1700,
+      "h": 300,
+      "layer": "middle",
+      "note": "snowy cobblestone square in the foreground; stand people, snowmen and gifts here"
+    },
+    {
+      "name": "lamp_left",
+      "kind": "surface",
+      "x": 70,
+      "y": 606,
+      "w": 50,
+      "h": 110,
+      "layer": "front",
+      "note": "top of the green lamp post at the left edge"
+    },
+    {
+      "name": "lamp_right",
+      "kind": "surface",
+      "x": 1850,
+      "y": 606,
+      "w": 50,
+      "h": 110,
+      "layer": "front",
+      "note": "top of the green lamp post at the right edge"
+    }
+  ]
+}
