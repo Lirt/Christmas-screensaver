@@ -13,7 +13,7 @@ import { addFxBounce, around, effectPose, haloOpacity, itemMatrix, itemPhase, mu
 import { loadImage, rasterGlowLight, rasterMissing, rasterPicture, rasterShadow, rasterSketch, rasterSky, rasterSprite, rasterSvgBody } from './raster';
 import { animSource } from './svgAnim';
 import { evalTiming, peekBasePlan, type BasePlan } from './baseAnim';
-import { animStats, lookup, setTextureReadyHandler, sweep, textureStats, tickAnims, wantAnim, type TexEntry, type TexReq } from './textures';
+import { animStats, lookup, releaseAllAnims, setTextureReadyHandler, sweep, textureStats, tickAnims, wantAnim, type TexEntry, type TexReq } from './textures';
 import { itemFxState, subscribeItemFx } from './itemFx';
 
 export type GlMode = 'full' | 'grid' | 'edit';
@@ -390,6 +390,7 @@ export class GlScene {
     this.setSolo(false);
     this.holder = null;
     arrangeSolo();
+    if (scenes.size === 0) releaseAllAnims();
     for (const c of this.code.values()) deleteTexture(c.tex);
     this.code.clear();
     if (this.settleTimer) clearTimeout(this.settleTimer);

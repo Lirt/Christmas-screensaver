@@ -283,6 +283,21 @@ export function textureStats() {
 
 // ---------- animated SVGs ----------
 
+/** No GL stage left (DOM renderer, page change): stop every live SVG clock. */
+export function releaseAllAnims() {
+  for (const fam of families.values()) {
+    for (const e of fam.values()) {
+      const a = e.anim;
+      if (a?.src) {
+        a.src.release?.();
+        a.src = null;
+        a.canvas = null;
+        a.region = null;
+      }
+    }
+  }
+}
+
 /** A stage drew `e` and wants its animation at `fps`. */
 export function wantAnim(e: TexEntry, fps: number, now: number) {
   const a = e.anim;

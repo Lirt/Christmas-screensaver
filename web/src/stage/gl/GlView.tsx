@@ -92,7 +92,9 @@ export const GlView = memo(function GlView(p: GlViewProps) {
   );
 });
 
-const PIXELS = !!(SandboxHost as unknown as { pixelsSupported?: boolean }).pixelsSupported;
+/** Code/tixy transport: 'pixels' (raw RGBA, default when supported) or 'frames' (ImageBitmap); ?glcode= overrides. */
+const CODE_MODE = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('glcode') : null;
+const PIXELS = CODE_MODE !== 'frames' && !!(SandboxHost as unknown as { pixelsSupported?: boolean }).pixelsSupported;
 
 /** Quantised canvas px per stage px for a code item (like CodeCanvas), so a smooth zoom does not resize it every frame. */
 function pixelRatioFor(scale: number, q: Quality): number {
