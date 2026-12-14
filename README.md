@@ -46,3 +46,24 @@ cloudflared tunnel --url http://localhost:3000
 ```
 
 Set `PUBLIC_URL` to the printed `https://...trycloudflare.com` URL before starting if you want the QR code to match.
+
+## Before the meetup
+
+Stop adding features, then (server running, `BASE_URL` = its address):
+
+```sh
+# Load test: 40 fake editors + a wall for 10 minutes (prints stats every 10 s, summary at the end)
+BASE_URL=http://localhost:3000 EDITORS=40 MINUTES=10 npx tsx scripts/loadtest.ts
+# Seed ~8 demo scenes (idempotent), so the wall is not empty
+BASE_URL=http://localhost:3000 npx tsx scripts/seed.ts
+# Export everything (scenes incl. hidden, items, svg markup, ballots; no keys). Or open /api/admin/export in the
+# logged-in wall browser.
+curl -c jar -H 'Content-Type: application/json' -d '{"pin":"1234"}' $BASE_URL/api/admin/login
+curl -b jar -OJ $BASE_URL/api/admin/export
+# Backup: stop the server (or copy all three files together), the WAL holds recent writes
+cp data/christmas.db* backup/
+```
+
+The loadtest scenes are named `loadtest-<n>`; hide them from the wall (admin) or wipe the DB afterwards.
+Fallback if the venue network or Fly misbehaves: run on the laptop (see "Backup: run on a laptop") and start
+`cloudflared tunnel --url http://localhost:3000`, with `PUBLIC_URL` set to the printed URL. Full checklist: `TECH-PLAN.md` §13.

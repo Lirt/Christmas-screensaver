@@ -242,5 +242,15 @@ export interface AdminVoteRequest { state: VoteState }
 export interface AdminVoteResponse { state: VoteState }
 /** GET /api/admin/me: used by the wall to know whether to show the PIN screen. */
 export interface AdminMeResponse { admin: boolean }
-/** Could: GET /api/admin/export */
-export interface AdminExport { exportedAt: number; scenes: WallScene[] }
+/** GET /api/admin/export (admin cookie): everything, as a downloadable JSON. Scene keys are never included. */
+export interface AdminExport {
+  exportedAt: number;
+  seq: number;
+  voteState: VoteState;
+  /** All scenes incl. hidden ones, with live items. */
+  scenes: WallScene[];
+  /** Markup of svg items (latest rev), keyed by item id. Also inlined as `data.svg` in the exported items. */
+  svgs: Record<string, string>;
+  /** sceneId -> ballot. */
+  ballots: Record<string, Ballot>;
+}

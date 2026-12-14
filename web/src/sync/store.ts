@@ -100,6 +100,8 @@ interface Session {
   pollTimer: ReturnType<typeof setTimeout> | null;
   polling: boolean;
   pollAbort: AbortController | null;
+  cacheAt: number;
+  cacheTimer: ReturnType<typeof setTimeout> | null;
   cleanup: () => void;
 }
 
@@ -126,6 +128,54 @@ function saveOutbox(s: Session) {
     // Quota full (big SVGs): keep going in memory.
     console.warn('[sync] could not persist outbox', e);
   }
+}
+
+// ---------- offline scene cache ----------
+// The last server copy per scene, so reopening a scene offline (or on a bad network) shows it at once. The first poll
+// then asks `since=<cached rev>`; deletes made while away come back as `deleted` ids (tombstones) and are applied.
+
+const cacheKey = (sceneId: string) => `xmas.scene.${sceneId}`;
+const CACHE_MAX_CHARS = 2_000_000;
+const CACHE_THROTTLE_MS = 3000;
+
+interface SceneCache { scene: Scene; serverItems: ItemMap; rev: number; voteState: VoteState }
+
+function loadCache(sceneId: string): SceneCache | null {
+  try {
+    const raw = localStorage.getItem(cacheKey(sceneId));
+    const c = raw ? (JSON.parse(raw) as Partial<SceneCache>) : null;
+    if (!c || !c.scene || c.scene.id !== sceneId || !c.serverItems || typeof c.rev !== 'number' || c.rev <= 0) return null;
+    return c as SceneCache;
+  } catch {
+    return null;
+  }
+}
+
+function saveCache(s: Session) {
+  if (s.cacheTimer) {
+    clearTimeout(s.cacheTimer);
+    s.cacheTimer = null;
+  }
+  s.cacheAt = Date.now();
+  const st = useSceneStore.getState();
+  if (st.sceneId !== s.sceneId || !st.loaded || !st.scene) return;
+  try {
+    const json = JSON.stringify({ scene: st.scene, serverItems: st.serverItems, rev: st.rev, voteState: st.voteState });
+    if (json.length > CACHE_MAX_CHARS) localStorage.removeItem(cacheKey(s.sceneId));
+    else localStorage.setItem(cacheKey(s.sceneId), json);
+  } catch (e) {
+    console.warn('[sync] could not persist scene cache', e);
+  }
+}
+
+/** At most one write per CACHE_THROTTLE_MS (a trailing write is scheduled). */
+function scheduleCacheSave(s: Session) {
+  if (s.cacheTimer) return;
+  const wait = Math.max(0, s.cacheAt + CACHE_THROTTLE_MS - Date.now());
+  s.cacheTimer = setTimeout(() => {
+    s.cacheTimer = null;
+    if (session === s) saveCache(s);
+  }, wait);
 }
 
 function deriveStatus(s: Session, voteState: VoteState): SyncStatus {
@@ -317,6 +367,13 @@ async function poll(s: Session): Promise<void> {
   try {
     const res = await api.pollScene(s.sceneId, s.key, since, s.pollAbort.signal);
     if (session !== s) return;
+    if (since > 0 && res.rev < since) {
+      // The server is behind our cache (e.g. its DB was wiped): drop the cache and refetch everything.
+      try { localStorage.removeItem(cacheKey(s.sceneId)); } catch { /* ignore */ }
+      useSceneStore.setState({ loaded: false, rev: 0, serverItems: {} });
+      recompute(s);
+      return; // the next poll (finally) asks since=0
+    }
     applyPoll(s, res, since === 0);
   } catch (e) {
     if (session !== s) return;
@@ -362,6 +419,7 @@ function applyPoll(s: Session, res: ScenePollResponse, full: boolean) {
     agentAt: res.scene.agentAt,
     loaded: true,
   });
+  scheduleCacheSave(s);
   if (s.outbox.length && (wasDown || reopened || (full && !s.inFlight && !s.flushTimer))) {
     s.backoffMs = 0;
     void flush(s);
@@ -391,6 +449,8 @@ export function openScene({ sceneId, key }: { sceneId: string; key: string }): v
     pollTimer: null,
     polling: false,
     pollAbort: null,
+    cacheAt: 0,
+    cacheTimer: null,
     cleanup: () => {},
   };
   session = s;
@@ -405,7 +465,10 @@ export function openScene({ sceneId, key }: { sceneId: string; key: string }): v
     void poll(s);
     if (s.outbox.length) void flush(s);
   };
-  const onPageHide = () => saveOutbox(s);
+  const onPageHide = () => {
+    saveOutbox(s);
+    saveCache(s);
+  };
   document.addEventListener('visibilitychange', onVisible);
   window.addEventListener('online', onOnline);
   window.addEventListener('pagehide', onPageHide);
@@ -415,7 +478,15 @@ export function openScene({ sceneId, key }: { sceneId: string; key: string }): v
     window.removeEventListener('pagehide', onPageHide);
   };
 
-  useSceneStore.setState({ ...initial, sceneId, key });
+  const cached = loadCache(sceneId);
+  useSceneStore.setState({
+    ...initial,
+    sceneId,
+    key,
+    ...(cached
+      ? { scene: cached.scene, serverItems: cached.serverItems, rev: cached.rev, voteState: cached.voteState, agentAt: cached.scene.agentAt ?? null, loaded: true }
+      : {}),
+  });
   recompute(s);
   void poll(s);
 }
@@ -425,7 +496,9 @@ export function closeScene(): void {
   const s = session;
   if (!s) return;
   saveOutbox(s);
+  saveCache(s);
   s.cleanup();
+  if (s.cacheTimer) clearTimeout(s.cacheTimer);
   if (s.flushTimer) clearTimeout(s.flushTimer);
   if (s.pollTimer) clearTimeout(s.pollTimer);
   s.pollAbort?.abort();
