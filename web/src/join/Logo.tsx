@@ -2,12 +2,12 @@ import './logo.css';
 
 /**
  * "Christmas Screensaver" logo (feedback round 3): the words, a string of glowing lights woven through the letters,
- * a pine garland with baubles on top and a happy reindeer in a Santa hat in the corner. Pure inline SVG, scales with
+ * a slim pine garland with baubles between the words and a happy reindeer in a Santa hat in the corner. Pure inline SVG, scales with
  * its width. Palette from TECH-PLAN §14. Twinkle is CSS (off for prefers-reduced-motion).
  */
 
 const W = 400;
-const H = 196;
+const H = 150;
 
 const BULBS = [
   { id: 'red', core: '#FF5A5A' },
@@ -32,15 +32,16 @@ function lightString(x0: number, x1: number, yc: number, amp: number, period: nu
   return { d: pts.join(''), bulbs };
 }
 
-const S1 = lightString(8, 292, 84, 11, 95, 31);
-const S2 = lightString(14, 386, 152, 12, 124, 31);
+const S1 = lightString(8, 300, 38, 9, 95, 31);
+const S2 = lightString(14, 386, 114, 9, 124, 31);
 
 /** Garland: a drooping pine rope with needles. Quadratic swags between anchors. */
 const SWAGS: [number, number, number, number, number, number][] = [
   // x0,y0, cx,cy, x1,y1
-  [8, 16, 58, 46, 108, 18],
-  [108, 18, 158, 48, 208, 20],
-  [208, 20, 252, 44, 296, 14],
+  [16, 72, 66, 86, 116, 73],
+  [116, 73, 166, 87, 216, 73],
+  [216, 73, 266, 87, 316, 72],
+  [316, 72, 352, 84, 388, 70],
 ];
 
 function quad(t: number, a: number, b: number, c: number) {
@@ -51,8 +52,8 @@ const GARLAND_D = SWAGS.map(([x0, y0, cx, cy, x1, y1], i) => `${i === 0 ? `M${x0
 
 const NEEDLES: { x: number; y: number; r: number; light: boolean }[] = [];
 SWAGS.forEach(([x0, y0, cx, cy, x1, y1], s) => {
-  for (let i = 0; i <= 16; i++) {
-    const t = i / 16;
+  for (let i = 0; i <= 14; i++) {
+    const t = i / 14;
     const k = s * 40 + i;
     NEEDLES.push({
       x: quad(t, x0, cx, x1),
@@ -64,11 +65,10 @@ SWAGS.forEach(([x0, y0, cx, cy, x1, y1], s) => {
 });
 
 const BAUBLES: { x: number; y: number; fill: string; hi: string }[] = [
-  { x: 33, y: 33, fill: '#D7322A', hi: '#FF8A80' },
-  { x: 108, y: 29, fill: '#FFC531', hi: '#FFF0B3' },
-  { x: 160, y: 40, fill: '#D7322A', hi: '#FF8A80' },
-  { x: 232, y: 36, fill: '#FFC531', hi: '#FFF0B3' },
-  { x: 275, y: 30, fill: '#6CB8F5', hi: '#D4ECFF' },
+  { x: 66, y: 85, fill: '#D7322A', hi: '#FF8A80' },
+  { x: 166, y: 86, fill: '#FFC531', hi: '#FFF0B3' },
+  { x: 266, y: 85, fill: '#6CB8F5', hi: '#D4ECFF' },
+  { x: 352, y: 83, fill: '#D7322A', hi: '#FF8A80' },
 ];
 
 function Bulb({ x, y, i }: { x: number; y: number; i: number }) {
@@ -86,7 +86,7 @@ function Bulb({ x, y, i }: { x: number; y: number; i: number }) {
 
 function Reindeer() {
   return (
-    <g transform="translate(351 90) rotate(6)">
+    <g transform="translate(346 43) rotate(6) scale(0.48)">
       {/* antlers */}
       <g fill="none" stroke="#8A5A2B" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">
         <path d="M-22 -14 Q-34 -30 -31 -50 M-31 -33 Q-42 -36 -45 -46 M-32 -43 Q-36 -50 -35 -58" />
@@ -156,8 +156,8 @@ export function Logo({ className }: { className?: string }) {
         <path d={S2.d} />
       </g>
 
-      {word(106, 66, 8, 296, 'Christmas')}
-      {word(176, 62, 24, 348, 'Screensaver')}
+      {word(60, 66, 8, 296, 'Christmas')}
+      {word(136, 62, 24, 348, 'Screensaver')}
 
       {/* the same wires in front on every other stretch: they weave through the words */}
       <g fill="none" stroke="#187A43" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" clipPath="url(#lg-front)">
@@ -167,16 +167,15 @@ export function Logo({ className }: { className?: string }) {
 
       {/* garland */}
       <g>
-        <path d={GARLAND_D} fill="none" stroke="#0F5A30" strokeWidth="13" strokeLinecap="round" />
-        <path d={GARLAND_D} fill="none" stroke="#187A43" strokeWidth="10" strokeLinecap="round" />
+        <path d={GARLAND_D} fill="none" stroke="#0F5A30" strokeWidth="7" strokeLinecap="round" />
+        <path d={GARLAND_D} fill="none" stroke="#187A43" strokeWidth="5" strokeLinecap="round" />
         {NEEDLES.map((n, i) => (
-          <path key={i} d="M0 -9 L0 9" transform={`translate(${n.x.toFixed(1)} ${n.y.toFixed(1)}) rotate(${n.r.toFixed(0)})`} stroke={n.light ? '#2FA36B' : '#0F5A30'} strokeWidth="3.2" strokeLinecap="round" />
+          <path key={i} d="M0 -5 L0 5" transform={`translate(${n.x.toFixed(1)} ${n.y.toFixed(1)}) rotate(${n.r.toFixed(0)})`} stroke={n.light ? '#2FA36B' : '#0F5A30'} strokeWidth="2.2" strokeLinecap="round" />
         ))}
         {BAUBLES.map((b, i) => (
           <g key={i}>
-            <path d={`M${b.x} ${b.y - 11} V${b.y - 6}`} stroke="#C98F00" strokeWidth="2" strokeLinecap="round" />
-            <circle cx={b.x} cy={b.y} r="7" fill={b.fill} stroke="#fff" strokeWidth="1.4" />
-            <circle cx={b.x - 2.4} cy={b.y - 2.6} r="2" fill={b.hi} />
+            <circle cx={b.x} cy={b.y} r="4.6" fill={b.fill} stroke="#fff" strokeWidth="1.1" />
+            <circle cx={b.x - 1.5} cy={b.y - 1.7} r="1.3" fill={b.hi} />
           </g>
         ))}
       </g>
