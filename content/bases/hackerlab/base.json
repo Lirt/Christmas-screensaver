@@ -1,0 +1,151 @@
+{
+  "id": "hackerlab",
+  "name": "Hacker lair",
+  "description": "A dark hacker den lit only by screens and neon, deep navy walls with neon cyan ceiling strip (floor starts at y 790 with a magenta baseboard glow and a cyan grid). In the centre a big wall of six monitors (frame x 436-1474, y 176-548): green code rain, magenta and cyan code bars, a graph and a radar. A string of colourful LED lights sags above it (y 120-175). A faceless hooded figure with cyan and magenta headphones sits with its back to us in a black and magenta gaming chair (x 840-1080, y 404-950), its hoodie shows a green terminal prompt glyph. The long dark desk (x 540-1620, top at y 640) holds a glowing rainbow keyboard (x 800-1180), a soldering station with a hot iron and a little circuit board (x 590-790), energy drink cans (x 1240-1340) and an Arduino board (x 1390-1520); a glowing PC tower stands under the right end. Left and right stand tall server racks full of blinking-looking LEDs (left x 60-300, right x 1620-1860, tops at y 208). Left of the desk a tiny cyber Christmas tree made of neon green LED wire (x 320-545, y 550-905) wears a skull ornament and a yellow star and is open for more baubles. Black cable bundles with neon stripes hang from the ceiling and lie in the bottom corners (left x 0-440, right x 1500-1920, y 960-1080). Free spots: the dark wall band at the top (y 50-110, x 440-1480), the rack tops, the top of the monitor wall (y 176), the dark floor y 900-1080 at x 450-1450 (stand things at y 1000) and the wall strips at x 320-430 and x 1490-1620. Mood: cool, playful hacker, not scary.",
+  "palette": [
+    "#040815",
+    "#0B1538",
+    "#1A2460",
+    "#39FF14",
+    "#19E3FF",
+    "#FF2EC4",
+    "#FFE14D",
+    "#D6FFD0",
+    "#10183E",
+    "#00A5A5",
+    "#E6FFEE",
+    "#FF9A4D"
+  ],
+  "anchors": [
+    {
+      "name": "sky",
+      "kind": "area",
+      "x": 960,
+      "y": 85,
+      "w": 1500,
+      "h": 70,
+      "layer": "sky",
+      "note": "free dark wall band along the ceiling above the LED string; hang neon stars, lights or fly a sleigh across"
+    },
+    {
+      "name": "wall",
+      "kind": "area",
+      "x": 960,
+      "y": 420,
+      "w": 1800,
+      "h": 720,
+      "layer": "sky",
+      "note": "the whole dark wall; free only where racks and monitors do not cover it"
+    },
+    {
+      "name": "monitor_wall",
+      "kind": "area",
+      "x": 955,
+      "y": 362,
+      "w": 1040,
+      "h": 372,
+      "layer": "back",
+      "note": "six glowing screens with code rain; stickers or tinsel fit around the frame"
+    },
+    {
+      "name": "monitor_wall_top",
+      "kind": "surface",
+      "x": 955,
+      "y": 176,
+      "w": 1000,
+      "h": 130,
+      "layer": "back",
+      "note": "top edge of the monitor wall; stand a tiny sleigh, ornaments or a Santa hat here"
+    },
+    {
+      "name": "rack_top_left",
+      "kind": "surface",
+      "x": 180,
+      "y": 208,
+      "w": 230,
+      "h": 150,
+      "layer": "middle",
+      "note": "top of the left server rack"
+    },
+    {
+      "name": "rack_top_right",
+      "kind": "surface",
+      "x": 1740,
+      "y": 208,
+      "w": 230,
+      "h": 150,
+      "layer": "middle",
+      "note": "top of the right server rack"
+    },
+    {
+      "name": "rack_left",
+      "kind": "area",
+      "x": 180,
+      "y": 550,
+      "w": 240,
+      "h": 640,
+      "layer": "middle",
+      "note": "left server rack with blinking LEDs"
+    },
+    {
+      "name": "rack_right",
+      "kind": "area",
+      "x": 1740,
+      "y": 550,
+      "w": 240,
+      "h": 640,
+      "layer": "middle",
+      "note": "right server rack with blinking LEDs"
+    },
+    {
+      "name": "desk",
+      "kind": "surface",
+      "x": 1080,
+      "y": 640,
+      "w": 1000,
+      "h": 110,
+      "layer": "middle",
+      "note": "dark desk top: keyboard, soldering station, cans, Arduino board; the hooded figure covers the middle"
+    },
+    {
+      "name": "chair",
+      "kind": "area",
+      "x": 960,
+      "y": 680,
+      "w": 260,
+      "h": 540,
+      "layer": "middle",
+      "note": "hooded figure with headphones in a gaming chair, seen from behind; give them a Santa hat"
+    },
+    {
+      "name": "soldering",
+      "kind": "area",
+      "x": 690,
+      "y": 600,
+      "w": 220,
+      "h": 110,
+      "layer": "middle",
+      "note": "soldering station with hot iron and a small circuit board"
+    },
+    {
+      "name": "cyber_tree",
+      "kind": "area",
+      "x": 430,
+      "y": 735,
+      "w": 235,
+      "h": 370,
+      "layer": "middle",
+      "note": "tiny Christmas tree of neon green LED wire with a skull ornament; add more baubles"
+    },
+    {
+      "name": "ground",
+      "kind": "surface",
+      "x": 960,
+      "y": 1000,
+      "w": 1300,
+      "h": 240,
+      "layer": "middle",
+      "note": "dark floor with neon grid; stand things at y 1000"
+    }
+  ]
+}
