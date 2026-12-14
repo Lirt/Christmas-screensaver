@@ -19,7 +19,7 @@ import { SandboxProvider } from '../sandbox';
 import { computeFit, type StageFit, type ViewTransform } from './geometry';
 import { useQuality } from './quality';
 import { stillSrc, useSvgInfo } from './svgInfo';
-import { useRenderer } from './gl/renderer';
+import { glForGrid, useRenderer } from './gl/renderer';
 import { GlView } from './gl/GlView';
 import './gl/context';
 import './stage.css';
@@ -239,7 +239,7 @@ export function Stage({
   const fps = mode === 'grid' ? SANDBOX.gridFps : 60;
   // WebGL renderer (gl/): the picture is a canvas under the stage box; the 3D view always uses the DOM renderer.
   const renderer = useRenderer();
-  const gl = renderer === 'gl' && !view3d && phase3d === 'flat';
+  const gl = renderer === 'gl' && !view3d && phase3d === 'flat' && (mode !== 'grid' || glForGrid);
   const [codeStatus, setCodeStatus] = useState<Record<string, string>>({});
   const onGlStatus = useCallback((id: string, status: string) => {
     setCodeStatus((cur) => {

@@ -5,6 +5,8 @@
 //   The page falls back to 'dom' for good when the context cannot be created, is lost, or the browser cannot capture
 //   SVG animation frames with drawImage (runtime probe below: SMIL and CSS keyframes must both advance).
 //   forceDom(): temporary DOM for the whole page (the wall's Christmas surprise animates item elements).
+//   Small grid stages (wall tiles, phone vote cards) use the DOM renderer unless ?glgrid=1 (kept in localStorage,
+//   ?glgrid=0 clears it): with 15 tiles GL measured 7 fps vs 23 fps DOM on the Redmi 12C, and equal on a Mac.
 import { useSyncExternalStore } from 'react';
 
 export type Renderer = 'gl' | 'dom';
@@ -99,3 +101,22 @@ export function forceDom(): () => void {
     recompute();
   };
 }
+
+const GRID_KEY = 'xmas.glgrid';
+function readGridPref(): boolean {
+  try {
+    if (typeof location !== 'undefined') {
+      const q = new URLSearchParams(location.search).get('glgrid');
+      if (q === '0') localStorage.removeItem(GRID_KEY);
+      else if (q === '1') {
+        localStorage.setItem(GRID_KEY, '1');
+        return true;
+      }
+    }
+    return typeof localStorage !== 'undefined' && localStorage.getItem(GRID_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+/** Grid-mode stages (wall tiles, vote cards) may use GL only when this is true (?glgrid=1). */
+export const glForGrid: boolean = readGridPref();
