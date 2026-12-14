@@ -1,7 +1,7 @@
-// Layer view controls: the Layers popover (top row, all layouts: show/hide, Only, 3D switch), the laptop 3D button next to it, and the 3D legend with an eye per layer (see-through, so you can look through it).
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+// Layer view controls: the Layers popover (top row, all layouts: show/hide, Only, 3D switch), the laptop 3D button next to it, and the eye icon.
+import { useEffect, useRef, useState } from 'react';
 import { LAYERS, type Layer } from '@shared';
-import { selectVisibleLayers, useEditor } from './editorStore';
+import { useEditor } from './editorStore';
 import { LAYER_NAMES } from './stickers';
 
 /** Round button: pull the four layers apart in 3D. */
@@ -208,37 +208,9 @@ export function SoloIcon({ size = 20 }: { size?: number }) {
   );
 }
 
-/** 3D view: a chip per layer with an eye; closed eye = the layer is see-through. */
-export function Layers3dLegend({ style }: { style?: CSSProperties }) {
-  const view3d = useEditor((s) => s.view3d);
-  const dimmed = useEditor((s) => s.dimmedLayers);
-  const filtered = useEditor(selectVisibleLayers);
-  if (!view3d) return null;
+export function EyeIcon({ off, size = 18 }: { off: boolean; size?: number }) {
   return (
-    <div className="ed-legend3d" style={style} role="group" aria-label="Layers: tap to make one see-through">
-      {(filtered ?? LAYERS).map((l) => {
-        const faded = dimmed.includes(l);
-        return (
-          <button
-            key={l}
-            className={`ed-legend-chip${faded ? ' is-faded' : ''}`}
-            aria-pressed={!faded}
-            aria-label={`${LAYER_NAMES[l]} layer`}
-            title={faded ? `Show ${LAYER_NAMES[l]} fully` : `Make ${LAYER_NAMES[l]} see-through`}
-            onClick={() => useEditor.getState().toggleDimmed(l)}
-          >
-            <EyeIcon off={faded} />
-            {LAYER_NAMES[l]}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-function EyeIcon({ off }: { off: boolean }) {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" />
       {off ? <path d="M4 20L20 4" /> : <circle cx="12" cy="12" r="3" />}
     </svg>

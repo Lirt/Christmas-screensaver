@@ -523,42 +523,85 @@ button.ed-menu-item:focus-visible {
   background: #ffc531;
   border-color: #ffc531;
 }
-.ed-legend3d {
+/* 3D view: eye button at the top-right corner of each layer plane (counter-scaled by Layer3dEyes to a fixed screen size). */
+.ed-layer-eye-wrap {
   position: absolute;
-  z-index: 8;
-  display: flex;
-  gap: 6px;
+  top: 0;
+  right: 0;
+  transform-origin: 100% 0;
+  padding: 8px;
   pointer-events: none;
 }
-.ed-legend-chip {
+.ed-layer-eye {
   pointer-events: auto;
-  height: 36px;
-  padding: 0 11px 0 8px;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 38px;
+  padding: 0 3px 0 11px;
   border: 0;
   border-radius: 999px;
   background: #fff;
   color: var(--navy);
   font-size: 12px;
   font-weight: 800;
+  white-space: nowrap;
   box-shadow: 0 3px 0 #8cc8ea;
+}
+.ed-layer-eye.is-round {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  justify-content: center;
+}
+.ed-layer-eye-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #ffc531;
   display: flex;
   align-items: center;
-  gap: 5px;
-  white-space: nowrap;
+  justify-content: center;
 }
-.ed-legend-chip:active {
+.ed-layer-eye.is-round .ed-layer-eye-icon {
+  background: #ffc531;
+  width: 30px;
+  height: 30px;
+}
+.ed-layer-eye.is-off .ed-layer-eye-icon {
+  background: #e3eef7;
+  color: var(--ink-2);
+}
+.ed-layer-eye.is-round.is-off {
+  background: #e3eef7;
+}
+.ed-layer-eye.is-round.is-off .ed-layer-eye-icon {
+  background: none;
+}
+.ed-layer-eye {
+  position: relative;
+}
+.ed-layer-eye-tag {
+  position: absolute;
+  left: -3px;
+  bottom: -3px;
+  min-width: 17px;
+  height: 17px;
+  border-radius: 9px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 17px;
+  text-align: center;
+}
+.ed-layer-eye:active:not(.is-last) {
   transform: translateY(3px);
   box-shadow: 0 0 0 #8cc8ea;
 }
-.ed-legend-chip.is-faded {
-  background: rgba(255, 255, 255, 0.55);
-  color: var(--ink-2);
-  box-shadow: 0 3px 0 rgba(140, 200, 234, 0.6);
-}
-.ed-root[data-layout='landscape'] .ed-legend3d,
-.ed-root[data-layout='laptop'] .ed-legend3d {
-  flex-direction: column;
-  align-items: flex-start;
+.ed-layer-eye.is-last {
+  cursor: default;
 }
 
 /* ---------- banners, toast ---------- */
@@ -1233,7 +1276,7 @@ button.ed-menu-item:focus-visible {
   .ed-root .ed-round-btn:hover:not(:disabled):not(.is-on),
   .ed-root .ed-ai-btn:hover:not(:disabled):not(.is-on),
   .ed-root .ed-combo-btn:hover:not(:disabled),
-  .ed-root .ed-legend-chip:hover:not(:disabled) {
+  .ed-root .ed-layer-eye:hover:not(.is-last) {
     background-color: #f1f9ff;
   }
   /* flat buttons: tint only */

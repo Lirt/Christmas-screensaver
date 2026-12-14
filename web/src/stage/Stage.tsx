@@ -1,4 +1,5 @@
 import {
+  Fragment,
   memo,
   useCallback,
   useEffect,
@@ -38,6 +39,8 @@ export interface StageProps {
   visibleLayers?: Layer[] | null;
   /** Layers drawn see-through (3D, so you can look through them). */
   dimmedLayers?: Layer[] | null;
+  /** Editor only: extra UI at each layer's plane in 3D (e.g. the eye buttons). `k` = screen px per stage px. Not drawn in flat view. */
+  layerExtra?: (layer: Layer, k: number) => ReactNode;
   /** How the stage fits its container when no viewTransform is given. Default contain. */
   fit?: StageFit;
   /** Overrides the fit: stage px -> container px (the editor's zoom/pan). */
@@ -74,16 +77,16 @@ export interface Orbit3d {
   /** Being dragged right now: follow the finger without the easing transition. */
   live?: boolean;
 }
-export const DEFAULT_ORBIT: Orbit3d = { yaw: -38, pitch: -8, zoom: 1 };
+export const DEFAULT_ORBIT: Orbit3d = { yaw: -42, pitch: -8, zoom: 1 };
 export const ORBIT_YAW_MAX = 75;
 export const ORBIT_PITCH_MAX = 35;
 export const ORBIT_ZOOM_MIN = 0.6;
 export const ORBIT_ZOOM_MAX = 2;
 
-const LAYER_GAP_Z = 330;
+export const LAYER_GAP_Z = 400;
 const PERSPECTIVE_3D = 3400;
 /** Scales the stack down so the turned, spread-out stack fits the scene area. */
-const FIT_3D = 0.66;
+const FIT_3D = 0.62;
 const TILT_FLAT = 'scale(1) rotateX(0deg) rotateY(0deg)';
 const tilt3d = (o: Orbit3d) => `scale(${FIT_3D * o.zoom}) rotateX(${o.pitch}deg) rotateY(${o.yaw}deg)`;
 /** Matches the .stage-tilt / .stage-layer transform transition (0.7 s) plus a little slack. */
@@ -159,6 +162,7 @@ export function Stage({
   orbit = null,
   visibleLayers = null,
   dimmedLayers = null,
+  layerExtra,
   fit = 'contain',
   viewTransform,
   viewTransition,
@@ -218,22 +222,32 @@ export function Stage({
           className={`stage-tilt${styles3d ? ' is-3d' : ''}${tilted && orbit?.live ? ' is-live' : ''}`}
           style={{ transform: !styles3d ? undefined : tilted ? tilt3d(orbit ?? DEFAULT_ORBIT) : TILT_FLAT }}
         >
-          {LAYERS.map((layer, i) => (
-            <LayerView
-              key={layer}
-              layer={layer}
-              baseId={baseId}
-              items={byLayer[layer]}
-              z={styles3d ? (tilted ? (i - (LAYERS.length - 1) / 2) * LAYER_GAP_Z : 0) : null}
-              hidden={visibleLayers != null && !visibleLayers.includes(layer)}
-              dimmed={view3d && dimmedLayers != null && dimmedLayers.includes(layer)}
-              active={view3d && activeLayer === layer}
-              fps={fps}
-              scale={t.scale}
-              onItemPointerDown={onItemPointerDown}
-              resolveSvgSrc={resolveSvgSrc}
-            />
-          ))}
+          {LAYERS.map((layer, i) => {
+            const z = styles3d ? (tilted ? (i - (LAYERS.length - 1) / 2) * LAYER_GAP_Z : 0) : null;
+            const off = visibleLayers != null && !visibleLayers.includes(layer);
+            return (
+              <Fragment key={layer}>
+                <LayerView
+                  layer={layer}
+                  baseId={baseId}
+                  items={byLayer[layer]}
+                  z={z}
+                  hidden={off && !view3d}
+                  dimmed={view3d && (off || (dimmedLayers != null && dimmedLayers.includes(layer)))}
+                  active={view3d && activeLayer === layer}
+                  fps={fps}
+                  scale={t.scale}
+                  onItemPointerDown={onItemPointerDown}
+                  resolveSvgSrc={resolveSvgSrc}
+                />
+                {view3d && layerExtra ? (
+                  <div className="stage-layer-ui" style={z == null ? undefined : { transform: `translateZ(${z + 2}px)` }}>
+                    {layerExtra(layer, t.scale * FIT_3D * (orbit?.zoom ?? 1))}
+                  </div>
+                ) : null}
+              </Fragment>
+            );
+          })}
         </div>
         {children != null ? <div className="stage-overlay">{children}</div> : null}
       </div>
