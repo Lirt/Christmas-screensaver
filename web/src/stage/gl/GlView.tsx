@@ -94,7 +94,7 @@ export const GlView = memo(function GlView(p: GlViewProps) {
 
 /** Code/tixy transport: 'pixels' (raw RGBA, default when supported) or 'frames' (ImageBitmap); ?glcode= overrides. */
 const CODE_MODE = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('glcode') : null;
-const PIXELS = CODE_MODE !== 'frames' && !!(SandboxHost as unknown as { pixelsSupported?: boolean }).pixelsSupported;
+const PIXELS = CODE_MODE !== 'frames' && SandboxHost.pixelsSupported;
 
 /** Quantised canvas px per stage px for a code item (like CodeCanvas), so a smooth zoom does not resize it every frame. */
 function pixelRatioFor(scale: number, q: Quality): number {
@@ -103,7 +103,7 @@ function pixelRatioFor(scale: number, q: Quality): number {
 
 function CodeFeed({ item, scene, fps, scale, quality, onStatus }: { item: CodeItem | TixyItem; scene: GlScene; fps: number; scale: number; quality: Quality; onStatus: (id: string, s: string) => void }) {
   const active = useSyncExternalStore(scene.subscribeActive, () => scene.active);
-  const opts: SandboxFramesOptions & { onPixels?: (pixels: Uint8Array, width: number, height: number) => void } = {
+  const opts: SandboxFramesOptions = {
     fps,
     pixelRatioCap: pixelRatioFor(scale, quality),
     active,
