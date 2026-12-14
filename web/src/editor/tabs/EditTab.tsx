@@ -108,7 +108,7 @@ export function EditTab() {
           onClick={() => {
             // The Code / Tixy section loads the selected item when it opens.
             useAi.getState().set({ sub: item.kind as 'code' | 'tixy' });
-            useEditor.getState().setTab('ai');
+            useEditor.getState().setTab('gizmos');
           }}
           data-testid="edit-code"
         >

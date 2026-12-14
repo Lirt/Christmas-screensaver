@@ -10,7 +10,7 @@ export interface TipStep {
 
 /**
  * The 3 first-visit tips from the prototype (JoinFlow.dc.html, phone 4). The editor adds the
- * data-tip attributes: "scene" on the scene area, "add-tab" on the Add tab, "ai-tab" on the AI & code button in the top row.
+ * data-tip attributes: "scene" on the scene area, "add-tab" on the Add tab, "ai-btn" on the AI button in the top row.
  */
 export const DEFAULT_TIPS: TipStep[] = [
   {
@@ -24,9 +24,9 @@ export const DEFAULT_TIPS: TipStep[] = [
     text: 'Tap Add, pick something, then tap the scene to drop it. Drag to move, pinch to resize.',
   },
   {
-    targetSelector: '[data-tip="ai-tab"]',
+    targetSelector: '[data-tip="ai-btn"]',
     title: 'Got an AI coding agent?',
-    text: 'Tap AI & code at the top, connect it, then ask it to draw things into your scene.',
+    text: 'Tap AI at the top, connect it, then ask it to draw things into your scene. No agent? Try the Gizmos tab.',
   },
 ];
 

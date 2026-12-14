@@ -1,5 +1,5 @@
 // Tixy: one expression (t, i, x, y) drives a grid of LEDs. Examples, grid size, shape, two colours, live preview.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MAX_TIXY_EXPR_CHARS, TIXY_SHAPES, type TixyShape } from '@shared';
 import { Icon } from '../../ui';
 import { useSceneStore } from '../../sync';
@@ -21,20 +21,67 @@ function useDebounced<T>(value: T, ms: number): T {
   return v;
 }
 
-function Swatches({ label, value, onPick }: { label: string; value: string; onPick: (c: string) => void }) {
+/** One colour: a button showing the colour; the palette grid opens below the pair (see ColourPair). */
+function ColourButton({ label, value, open, onToggle }: { label: string; value: string; open: boolean; onToggle: () => void }) {
   return (
-    <div className="ai-swatches" role="group" aria-label={label}>
-      <span className="ed-row-label">{label}</span>
-      {SWATCHES.map((c) => (
-        <button
-          key={c}
-          className={`ai-swatch${c.toLowerCase() === value.toLowerCase() ? ' is-on' : ''}`}
-          style={{ background: c }}
-          onClick={() => onPick(c)}
-          aria-label={`${label} ${c}`}
-          aria-pressed={c.toLowerCase() === value.toLowerCase()}
-        />
-      ))}
+    <button className={`ai-colour-btn${open ? ' is-open' : ''}`} onClick={onToggle} aria-expanded={open} aria-label={`${label} colour ${value}`}>
+      <span className="ai-colour-dot" style={{ background: value }} />
+      <span className="ai-colour-name">{label}</span>
+      <Icon name="chevron-down" size={14} />
+    </button>
+  );
+}
+
+/** Compact colour pickers for "plus" and "minus" values: tap one to open the palette grid (plus a custom colour). */
+function ColourPair({ colors, onChange }: { colors: [string, string]; onChange: (c: [string, string]) => void }) {
+  const [which, setWhich] = useState<0 | 1 | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (which == null) return;
+    const down = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setWhich(null);
+    };
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && setWhich(null);
+    document.addEventListener('pointerdown', down);
+    document.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('pointerdown', down);
+      document.removeEventListener('keydown', key);
+    };
+  }, [which]);
+  // The panel is short on phones: scroll the opened palette into view.
+  useEffect(() => {
+    if (which != null) rootRef.current?.querySelector('.ai-palette')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [which]);
+  const pick = (c: string) => {
+    if (which == null) return;
+    onChange(which === 0 ? [c, colors[1]] : [colors[0], c]);
+  };
+  const cur = which == null ? '' : colors[which].toLowerCase();
+  const custom = which != null && !SWATCHES.some((c) => c.toLowerCase() === cur);
+  return (
+    <div className="ai-colours" ref={rootRef}>
+      <div className="ai-colour-row">
+        <ColourButton label="Plus" value={colors[0]} open={which === 0} onToggle={() => setWhich(which === 0 ? null : 0)} />
+        <ColourButton label="Minus" value={colors[1]} open={which === 1} onToggle={() => setWhich(which === 1 ? null : 1)} />
+      </div>
+      {which != null ? (
+        <div className="ai-palette" role="group" aria-label={`${which === 0 ? 'Plus' : 'Minus'} colour`}>
+          {SWATCHES.map((c) => (
+            <button
+              key={c}
+              className={`ai-swatch${c.toLowerCase() === cur ? ' is-on' : ''}`}
+              style={{ background: c }}
+              onClick={() => pick(c)}
+              aria-label={c}
+              aria-pressed={c.toLowerCase() === cur}
+            />
+          ))}
+          <label className={`ai-swatch ai-swatch--custom${custom ? ' is-on' : ''}`} style={custom ? { background: colors[which] } : undefined} title="Custom colour">
+            <input type="color" value={colors[which]} onChange={(e) => pick(e.target.value.toUpperCase())} aria-label="Custom colour" />
+          </label>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -104,17 +151,41 @@ export function TixySection() {
       </div>
       {target ? <ItemProblem status={target.status} what={`"${target.data.name}" in the scene`} /> : null}
 
-      <div className="ed-chips" role="group" aria-label="Examples">
-        {TIXY_EXAMPLES.map((e) => (
-          <button
-            key={e.id}
-            className={`ed-cat${draft.example === e.id ? ' is-on' : ''}`}
-            aria-pressed={draft.example === e.id}
-            onClick={() => set({ expr: e.expr, cols: e.cols, rows: e.rows, shape: e.shape, colors: e.colors, example: e.id })}
+      <div className="ai-pair">
+        <label className="ai-field">
+          <span className="ed-row-label">Effect</span>
+          <select
+            className="ai-select"
+            value={draft.example ?? ''}
+            onChange={(ev) => {
+              const e = TIXY_EXAMPLES.find((x) => x.id === ev.target.value);
+              if (e) set({ expr: e.expr, cols: e.cols, rows: e.rows, shape: e.shape, colors: e.colors, example: e.id });
+              else set({ example: null });
+            }}
+            data-testid="tixy-effect"
           >
-            {e.name}
-          </button>
-        ))}
+            {draft.example == null ? <option value="">Custom formula</option> : null}
+            {TIXY_EXAMPLES.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="ai-field">
+          <span className="ed-row-label">Shape</span>
+          <select className="ai-select" value={draft.shape} onChange={(e) => set({ shape: e.target.value as TixyShape })} data-testid="tixy-shape">
+            {TIXY_SHAPES.map((s) => (
+              <option key={s} value={s}>
+                {SHAPE_NAMES[s]}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="ai-field">
+        <span className="ed-row-label">Colour</span>
+        <ColourPair colors={draft.colors} onChange={(colors) => set({ colors })} />
       </div>
 
       <textarea
@@ -136,6 +207,7 @@ export function TixySection() {
         <span>t time · i index · x column · y row</span>
       </div>
 
+      <div className="ai-pair">
       <label className="ed-slider">
         <span className="ai-slider-label">Columns {draft.cols}</span>
         <input type="range" min={8} max={32} step={1} value={draft.cols} onChange={(e) => set({ cols: Number(e.target.value) })} />
@@ -144,17 +216,7 @@ export function TixySection() {
         <span className="ai-slider-label">Rows {draft.rows}</span>
         <input type="range" min={8} max={32} step={1} value={draft.rows} onChange={(e) => set({ rows: Number(e.target.value) })} />
       </label>
-
-      <div className="ed-chips ed-chips--wrap" role="group" aria-label="Shape">
-        {TIXY_SHAPES.map((s) => (
-          <button key={s} className={`ed-fx${draft.shape === s ? ' is-on' : ''}`} aria-pressed={draft.shape === s} onClick={() => set({ shape: s })}>
-            {SHAPE_NAMES[s]}
-          </button>
-        ))}
       </div>
-
-      <Swatches label="Plus" value={draft.colors[0]} onPick={(c) => set({ colors: [c, draft.colors[1]] })} />
-      <Swatches label="Minus" value={draft.colors[1]} onPick={(c) => set({ colors: [draft.colors[0], c] })} />
 
       <div className="ai-row">
         <input className="ai-input" value={draft.name} maxLength={60} onChange={(e) => set({ name: e.target.value })} placeholder="Name" aria-label="Name" />

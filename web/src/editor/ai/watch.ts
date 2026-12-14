@@ -1,4 +1,4 @@
-// Adding from the AI & code tab: the server may reject what we send (bad SVG, too big...). The sync store records
+// Adding from the Gizmos tab: the server may reject what we send (bad SVG, too big...). The sync store records
 // the last rejection in `lastError`; this turns the next one into a toast.
 import { saveNow, useSceneStore } from '../../sync';
 import { useEditor } from '../editorStore';

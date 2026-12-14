@@ -1,9 +1,9 @@
-// Drafts of the AI & code tab. They live outside the components so switching editor tabs keeps what you typed.
+// Drafts of the Gizmos tab. They live outside the components so switching editor tabs keeps what you typed.
 import { create } from 'zustand';
 import type { TixyShape } from '@shared';
 import { CODE_STARTER, TIXY_EXAMPLES } from './examples';
 
-export type AiSub = 'connect' | 'paste' | 'code' | 'tixy';
+export type AiSub = 'tixy' | 'code' | 'paste';
 export type AgentId = 'claude-code' | 'codex' | 'gemini' | 'cursor' | 'vscode' | 'claude-app' | 'other';
 export type PromptKind = 'svg' | 'code' | 'tixy';
 
@@ -45,7 +45,7 @@ export interface AiState {
 const first = TIXY_EXAMPLES[0];
 
 export const useAi = create<AiState>()((set) => ({
-  sub: 'connect',
+  sub: 'tixy',
   agent: 'claude-code',
   promptKind: 'svg',
   pasteText: '',

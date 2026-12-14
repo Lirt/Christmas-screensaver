@@ -1,4 +1,4 @@
-// Small shared pieces of the AI & code tab.
+// Small shared pieces of the Gizmos tab.
 
 /** Shows the runtime problem of a code/tixy item (status `error: ...` or `paused: ...`). */
 export function ItemProblem({ status, what }: { status?: string | null; what: string }) {

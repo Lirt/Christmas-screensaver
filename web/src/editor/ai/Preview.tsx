@@ -1,4 +1,4 @@
-// Live previews for the AI & code tab: sandbox canvas (code/tixy) and an <img> from a blob URL (svg).
+// Live previews for the Gizmos tab: sandbox canvas (code/tixy) and an <img> from a blob URL (svg).
 import { useEffect, useMemo, useState } from 'react';
 import type { CodeItem, TixyItem } from '@shared';
 import { SandboxCanvas, useSandbox } from '../../sandbox';

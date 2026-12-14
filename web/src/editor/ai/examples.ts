@@ -1,4 +1,4 @@
-// Starter code and tixy examples for the AI & code tab.
+// Starter code and tixy examples for the Gizmos tab.
 import type { TixyShape } from '@shared';
 
 export const CODE_STARTER = `// A bouncing bauble. Edit it and press Run.
