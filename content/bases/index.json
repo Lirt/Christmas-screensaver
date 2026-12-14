@@ -25,6 +25,21 @@
     "blurb": "Stone viaduct, little red train"
   },
   {
+    "id": "stiavnica",
+    "name": "Banská Štiavnica calvary",
+    "blurb": "Calvary hill, snowy forest"
+  },
+  {
+    "id": "bratislava",
+    "name": "Bratislava blue church",
+    "blurb": "Blue church, castle, UFO bridge"
+  },
+  {
+    "id": "prague",
+    "name": "Prague Christmas market",
+    "blurb": "Týn towers, stalls, big tree"
+  },
+  {
     "id": "workshop",
     "name": "Elf workshop",
     "blurb": "The North Pole factory"
