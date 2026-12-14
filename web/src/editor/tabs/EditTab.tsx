@@ -20,6 +20,7 @@ import {
   updateItem,
 } from '../actions';
 import { LAYER_NAMES, itemName } from '../stickers';
+import { SketchHint } from './SketchHint';
 
 const FX: { id: Effect; name: string }[] = [
   { id: 'sway', name: 'Sway' },
@@ -83,6 +84,26 @@ export function EditTab() {
         </svg>
         <div className="ed-empty-title">Nothing selected</div>
         <div className="ed-empty-text">Tap something in the scene to give it effects, resize or turn it.</div>
+      </div>
+    );
+  }
+
+  // A magic-pen sketch the AI has not turned into a picture yet: only its description (for the agent) and Delete.
+  if (item.kind === 'sketch') {
+    return (
+      <div className="ed-edit ed-edit--sketch" aria-disabled={readOnly || undefined}>
+        <div className="ed-edit-title">
+          Magic box <span>· waiting for your AI agent</span>
+        </div>
+        <SketchHint id={item.id} multiline />
+        <div className="ed-actions">
+          <button className="ed-soft-btn ed-soft-btn--danger" onClick={() => removeItem(item.id)} disabled={readOnly}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+              <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+            </svg>
+            Delete
+          </button>
+        </div>
       </div>
     );
   }
