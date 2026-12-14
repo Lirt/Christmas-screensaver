@@ -1,0 +1,161 @@
+{
+  "id": "tatras",
+  "name": "High Tatras · Rainer's hut",
+  "description": "Rainer's hut (Rainerova chata), a small historic stone mountain hut with a dark shingle roof, a stone chimney and glowing windows, in Studená dolina (Cold Valley) above Starý Smokovec, High Tatras, Slovakia, on a snowy evening. The hut stands centre-left (walls x 590-970, y 620-852; flat snowy roof ridge x 690-815 at y 430; chimney top x~854, y 330; arched wooden door x~780). Behind it the jagged snowy Tatra peaks tower across the back layer (y 180-650): Slavkovský štít's broad summit at x~940, y~262 and the sharp Lomnický štít with its observatory at x~1250, y~170; a spruce forest lines their foot (y 620-780). On the right are icy granite rocks with the frozen Studený potok waterfall (x 1360-1900, y 540-870); a wooden trail signpost with blank boards (x~1210) and a red wooden sled (x 1000-1180, y~900) stand right of the hut, and a path winds from the bottom up to the door. The moon is at the top left. Free: the sky above the peaks (y 0-170), the snowy ground (y 880-1030) and the left side in front of the spruces.",
+  "palette": [
+    "#2A5FC8",
+    "#3A86E8",
+    "#6CB8F5",
+    "#FFE27A",
+    "#FFFFFF",
+    "#E9F1FC",
+    "#8C9FD6",
+    "#BDB3A5",
+    "#5B4636",
+    "#8A5A2B",
+    "#BFEFFF",
+    "#187A43"
+  ],
+  "anchors": [
+    {
+      "name": "sky",
+      "kind": "area",
+      "x": 960,
+      "y": 95,
+      "w": 1700,
+      "h": 150,
+      "layer": "sky",
+      "note": "open evening sky above the peaks, good for stars, a sleigh or Santa"
+    },
+    {
+      "name": "peaks",
+      "kind": "area",
+      "x": 960,
+      "y": 400,
+      "w": 1800,
+      "h": 300,
+      "layer": "back",
+      "note": "the jagged snowy High Tatras peaks behind the hut"
+    },
+    {
+      "name": "lomnicky",
+      "kind": "surface",
+      "x": 1250,
+      "y": 166,
+      "w": 60,
+      "h": 120,
+      "layer": "back",
+      "note": "the sharp summit of Lomnický štít with its little observatory"
+    },
+    {
+      "name": "slavkovsky",
+      "kind": "area",
+      "x": 940,
+      "y": 320,
+      "w": 300,
+      "h": 140,
+      "layer": "back",
+      "note": "Slavkovský štít's broad snowy summit"
+    },
+    {
+      "name": "hut_roof",
+      "kind": "surface",
+      "x": 750,
+      "y": 430,
+      "w": 120,
+      "h": 200,
+      "layer": "middle",
+      "note": "flat snowy ridge of Rainer's hut roof (the chimney is just to the right)"
+    },
+    {
+      "name": "chimney",
+      "kind": "surface",
+      "x": 854,
+      "y": 330,
+      "w": 80,
+      "h": 150,
+      "layer": "middle",
+      "note": "top of the stone chimney, perfect for Santa legs or smoke"
+    },
+    {
+      "name": "hut_door",
+      "kind": "area",
+      "x": 780,
+      "y": 776,
+      "w": 90,
+      "h": 150,
+      "layer": "middle",
+      "note": "the arched wooden front door (wreath spot)"
+    },
+    {
+      "name": "waterfall",
+      "kind": "area",
+      "x": 1630,
+      "y": 720,
+      "w": 200,
+      "h": 280,
+      "layer": "middle",
+      "note": "the frozen Studený potok waterfall between icy rocks"
+    },
+    {
+      "name": "rocks",
+      "kind": "surface",
+      "x": 1540,
+      "y": 580,
+      "w": 90,
+      "h": 160,
+      "layer": "middle",
+      "note": "snowy top of the granite rocks above the waterfall"
+    },
+    {
+      "name": "signpost",
+      "kind": "surface",
+      "x": 1210,
+      "y": 650,
+      "w": 40,
+      "h": 120,
+      "layer": "middle",
+      "note": "top of the wooden trail signpost"
+    },
+    {
+      "name": "sled",
+      "kind": "surface",
+      "x": 1080,
+      "y": 848,
+      "w": 140,
+      "h": 120,
+      "layer": "middle",
+      "note": "seat of the red wooden sled (a gift or a passenger)"
+    },
+    {
+      "name": "path",
+      "kind": "surface",
+      "x": 960,
+      "y": 1000,
+      "w": 240,
+      "h": 260,
+      "layer": "middle",
+      "note": "the snowy path winding up to the hut door"
+    },
+    {
+      "name": "ground",
+      "kind": "surface",
+      "x": 960,
+      "y": 960,
+      "w": 1600,
+      "h": 300,
+      "layer": "middle",
+      "note": "snowy ground in front of the hut; stand things here"
+    },
+    {
+      "name": "ground_left",
+      "kind": "surface",
+      "x": 360,
+      "y": 870,
+      "w": 360,
+      "h": 300,
+      "layer": "middle",
+      "note": "snowy ground left of the hut, in front of the spruces"
+    }
+  ]
+}
