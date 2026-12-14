@@ -82,6 +82,15 @@
   overflow-y: auto;
   line-height: 1.3;
 }
+.br-hint-left {
+  align-self: flex-end;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2, #4a5f80);
+}
+.br-hint-left--low {
+  color: var(--error, #c42b34);
+}
 
 /* "Drawing: <tool> · Done" badge on the scene (ToolBadge). Only the pill takes taps. */
 .br-badge-wrap {

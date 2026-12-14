@@ -42,7 +42,7 @@ export const STATUS_WINDOW_MS = 5000;
 export const MAX_NAME_CHARS = 60;
 export const MAX_STATUS_CHARS = 200;
 /** Description (`hint`) of a magic-pen sketch, written for the user's AI agent. */
-export const MAX_SKETCH_HINT_CHARS = 1000;
+export const MAX_SKETCH_HINT_CHARS = 1500;
 export const MAX_ITEM_SIZE = 4000;
 export const MAX_EFFECTS = 6;
 
