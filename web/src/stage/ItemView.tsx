@@ -2,6 +2,7 @@ import { memo, type CSSProperties, type PointerEvent as ReactPointerEvent, type 
 import { stickerUrl, svgUrl, type Effect, type Item, type SvgItem } from '@shared';
 import { BrushView, LightsView, SketchView } from './Drawn';
 import { CodeCanvas } from './CodeCanvas';
+import { Picture } from './Picture';
 import { hashString } from './geometry';
 
 export interface ItemViewProps {
@@ -24,15 +25,11 @@ export function defaultSvgSrc(item: SvgItem): string | null {
 function Content({ item, svgSrc, fps, scale }: Omit<ItemViewProps, 'onPointerDown'>) {
   switch (item.kind) {
     case 'sticker':
-      return <img className="stage-img" src={stickerUrl(item.data.sticker)} alt="" draggable={false} decoding="async" />;
+      return <Picture src={stickerUrl(item.data.sticker)} w={item.w} h={item.h} svg />;
     case 'svg':
-      return svgSrc ? (
-        <img className="stage-img" src={svgSrc} alt="" draggable={false} decoding="async" />
-      ) : (
-        <div className="stage-missing" />
-      );
+      return svgSrc ? <Picture src={svgSrc} w={item.w} h={item.h} svg /> : <div className="stage-missing" />;
     case 'image':
-      return <img className="stage-img" src={item.data.src} alt="" draggable={false} decoding="async" />;
+      return <Picture src={item.data.src} w={item.w} h={item.h} svg={false} />;
     case 'brush':
       return <BrushView item={item} />;
     case 'lights':

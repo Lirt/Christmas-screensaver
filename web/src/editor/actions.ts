@@ -3,6 +3,7 @@
 // the overview.
 import { nanoid } from 'nanoid';
 import {
+  LAYERS,
   MAX_ITEMS_PER_SCENE,
   MAX_ITEM_SIZE,
   STAGE_H,
@@ -223,6 +224,23 @@ export function updateItem(id: string, fields: ItemPatch, opts: UpdateOptions = 
   record([{ type: 'patch', id, fields: prev }], opts.coalesceKey);
 }
 
+/** Several field-level changes (different items) as ONE undo step. No-op patches are skipped. */
+export function updateItems(patches: { id: string; fields: ItemPatch }[]): void {
+  if (!canEdit()) return;
+  const ops: InverseOp[] = [];
+  for (const p of patches) {
+    const cur = items()[p.id];
+    if (!cur) continue;
+    const keys = Object.keys(p.fields) as (keyof ItemPatch)[];
+    const now = cur as unknown as Record<string, unknown>;
+    const next = p.fields as Record<string, unknown>;
+    if (keys.every((k) => now[k] === next[k])) continue;
+    ops.push({ type: 'patch', id: p.id, fields: pick(cur, keys) });
+    patchItem(p.id, p.fields);
+  }
+  if (ops.length) record(ops);
+}
+
 export function pick(item: Item, keys: (keyof ItemPatch)[]): ItemPatch {
   const out: Record<string, unknown> = {};
   for (const k of keys) out[k] = (item as unknown as Record<string, unknown>)[k];
@@ -262,40 +280,137 @@ export async function duplicateItem(id: string, opts: { atViewCenter?: boolean }
   });
 }
 
-function layerSiblings(item: Item): Item[] {
+// ---------- stacking order ----------
+
+/** Items of a layer in visual order, back to front (same sort as the Stage: z, then id). */
+function layerOrder(layer: Layer): Item[] {
   return Object.values(items())
-    .filter((it) => it.layer === item.layer && it.id !== item.id)
-    .sort((a, b) => a.z - b.z);
+    .filter((it) => it.layer === layer)
+    .sort((a, b) => a.z - b.z || (a.id < b.id ? -1 : 1));
 }
 
-/** One step forward inside the layer. */
+/** Axis-aligned bounds of an item on the stage (rotation included). */
+function bounds(it: Item) {
+  const r = ((it.rot || 0) * Math.PI) / 180;
+  const hw = (Math.abs(Math.cos(r)) * it.w + Math.abs(Math.sin(r)) * it.h) / 2;
+  const hh = (Math.abs(Math.sin(r)) * it.w + Math.abs(Math.cos(r)) * it.h) / 2;
+  return { x0: it.x - hw, y0: it.y - hh, x1: it.x + hw, y1: it.y + hh };
+}
+
+function overlaps(a: Item, b: Item): boolean {
+  const p = bounds(a);
+  const q = bounds(b);
+  return p.x0 < q.x1 && q.x0 < p.x1 && p.y0 < q.y1 && q.y0 < p.y1;
+}
+
+/**
+ * Puts `id` at position `index` of `others` (the layer's other items, back to front) in `layer`, as one undo step.
+ * Usually one patch (a z strictly between the neighbours); when neighbours share a z (common: items added with the
+ * same z), the layer is renumbered 1..n in the new order, patching only the items whose z changes.
+ */
+function placeAt(id: string, layer: Layer, others: Item[], index: number): void {
+  const cur = items()[id];
+  if (!cur) return;
+  const lo = others[index - 1];
+  const hi = others[index];
+  let z: number | null = null;
+  if (!lo && !hi) z = cur.layer === layer ? cur.z : 1;
+  else if (!hi) z = Math.floor(lo.z) + 1;
+  else if (!lo) z = Math.ceil(hi.z) - 1;
+  else if (lo.z < hi.z) {
+    const m = (lo.z + hi.z) / 2;
+    if (m > lo.z && m < hi.z) z = m;
+  }
+  const layerPatch = cur.layer !== layer ? { layer } : {};
+  if (z != null) {
+    updateItems([{ id, fields: { ...layerPatch, z } }]);
+    return;
+  }
+  const order = [...others.slice(0, index), cur, ...others.slice(index)];
+  const patches: { id: string; fields: ItemPatch }[] = [];
+  order.forEach((it, i) => {
+    if (it.id === id) patches.push({ id, fields: { ...layerPatch, z: i + 1 } });
+    else if (it.z !== i + 1) patches.push({ id: it.id, fields: { z: i + 1 } });
+  });
+  updateItems(patches);
+}
+
+const layerName = (l: Layer) => l.charAt(0).toUpperCase() + l.slice(1);
+
+/**
+ * One step forward: above the next item of its layer that overlaps it (so every press visibly changes something).
+ * When nothing in its layer covers it, it moves up to the bottom of the next layer (base art of that layer included),
+ * with a toast; on the front layer it goes to the top and says "Already in front".
+ */
 export function bringForward(id: string): void {
+  if (!canEdit()) return;
   const cur = items()[id];
   if (!cur) return;
-  const sib = layerSiblings(cur);
-  const above = sib.filter((it) => it.z >= cur.z);
-  if (!above.length) return editor().showToast('Already in front');
-  const a = above[0];
-  const b = above[1];
-  updateItem(id, { z: b ? (a.z + b.z) / 2 : a.z + 1 });
+  const others = layerOrder(cur.layer).filter((it) => it.id !== id);
+  const at = layerOrder(cur.layer).findIndex((it) => it.id === id);
+  const above = others.slice(at);
+  const cover = above.findIndex((it) => overlaps(it, cur));
+  if (cover >= 0) return placeAt(id, cur.layer, others, at + cover + 1);
+  const li = LAYERS.indexOf(cur.layer);
+  if (li < LAYERS.length - 1) {
+    const next = LAYERS[li + 1];
+    placeAt(id, next, layerOrder(next), 0);
+    editor().showToast(`Moved to the ${layerName(next)} layer`);
+    return;
+  }
+  if (above.length) placeAt(id, cur.layer, others, others.length);
+  editor().showToast('Already in front');
 }
 
-/** One step back inside the layer. */
+/** One step back: below the previous overlapping item of its layer, else to the top of the layer below. */
 export function sendBackward(id: string): void {
+  if (!canEdit()) return;
   const cur = items()[id];
   if (!cur) return;
-  const sib = layerSiblings(cur);
-  const below = sib.filter((it) => it.z <= cur.z).reverse();
-  if (!below.length) return editor().showToast('Already at the back');
-  const a = below[0];
-  const b = below[1];
-  updateItem(id, { z: b ? (a.z + b.z) / 2 : a.z - 1 });
+  const others = layerOrder(cur.layer).filter((it) => it.id !== id);
+  const at = layerOrder(cur.layer).findIndex((it) => it.id === id);
+  const below = others.slice(0, at);
+  let cover = -1;
+  for (let i = below.length - 1; i >= 0; i--) {
+    if (overlaps(below[i], cur)) {
+      cover = i;
+      break;
+    }
+  }
+  if (cover >= 0) return placeAt(id, cur.layer, others, cover);
+  const li = LAYERS.indexOf(cur.layer);
+  if (li > 0) {
+    const next = LAYERS[li - 1];
+    const list = layerOrder(next);
+    placeAt(id, next, list, list.length);
+    editor().showToast(`Moved to the ${layerName(next)} layer`);
+    return;
+  }
+  if (below.length) placeAt(id, cur.layer, others, 0);
+  editor().showToast('Already at the back');
 }
 
 export function moveToLayer(id: string, layer: Layer): void {
   const cur = items()[id];
   if (!cur || cur.layer === layer) return;
   updateItem(id, { layer, z: topZ(layer) });
+}
+
+/** Mirror left-right (in the item's own frame). */
+export function flipH(id: string): void {
+  const cur = items()[id];
+  if (!cur) return;
+  updateItem(id, { flip: !cur.flip });
+}
+
+/**
+ * Mirror upside down (in the item's own frame). No extra field: a vertical mirror is a horizontal one plus a half
+ * turn (scaleY(-1) = rotate(180deg) scaleX(-1)), so it is one undoable patch of flip and rot.
+ */
+export function flipV(id: string): void {
+  const cur = items()[id];
+  if (!cur) return;
+  updateItem(id, { flip: !cur.flip, rot: normRot((cur.rot || 0) + 180) });
 }
 
 export function toggleEffect(id: string, effect: Effect): void {
@@ -312,7 +427,7 @@ export function nudge(id: string, dx: number, dy: number): void {
   updateItem(id, p, { coalesceKey: `nudge:${id}` });
 }
 
-/** Size keeping the aspect ratio (w is the new width). */
+/** Size keeping the aspect ratio, also for non-square items (w is the new width). */
 export function sizeFor(item: Item, w: number): { w: number; h: number } {
   const ratio = item.w > 0 ? item.h / item.w : 1;
   let nw = clamp(w, MIN_ITEM_SIZE, MAX_ITEM_SIZE);
@@ -325,6 +440,9 @@ export function sizeFor(item: Item, w: number): { w: number; h: number } {
     nh = MAX_ITEM_SIZE;
     nw = nh / ratio;
   }
+  // Very long thin items (free stretch) cannot keep the ratio inside both limits: clamp each side then.
+  nw = clamp(nw, MIN_ITEM_SIZE, MAX_ITEM_SIZE);
+  nh = clamp(nh, MIN_ITEM_SIZE, MAX_ITEM_SIZE);
   return { w: Math.round(nw * 10) / 10, h: Math.round(nh * 10) / 10 };
 }
 

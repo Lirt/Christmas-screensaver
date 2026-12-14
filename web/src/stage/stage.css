@@ -93,6 +93,15 @@
   user-select: none;
   -webkit-user-drag: none;
 }
+.stage-img--fill {
+  /* raster pictures stretch with the item's box (side handles); created at their natural ratio */
+  object-fit: fill;
+}
+.stage-img--stretch {
+  /* stretched SVG: laid out at its natural ratio (inline size) and squeezed by an inline transform */
+  object-fit: fill;
+  transform-origin: 0 0;
+}
 .stage-drawn {
   display: block;
   overflow: visible;

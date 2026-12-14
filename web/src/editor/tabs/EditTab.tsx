@@ -7,6 +7,8 @@ import {
   MIN_ITEM_SIZE,
   bringForward,
   duplicateItem,
+  flipH,
+  flipV,
   moveToLayer,
   normRot,
   removeItem,
@@ -158,11 +160,17 @@ export function EditTab() {
         </div>
       </div>
       <div className="ed-actions">
-        <button className="ed-soft-btn" onClick={() => updateItem(item.id, { flip: !item.flip })} disabled={readOnly} aria-pressed={item.flip}>
+        <button className="ed-soft-btn" onClick={() => flipH(item.id)} disabled={readOnly} aria-label="Flip sideways" title="Flip sideways (H)">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M12 3v18M8 7L3 17h5zM16 7l5 10h-5z" />
           </svg>
-          Flip
+          Flip ↔
+        </button>
+        <button className="ed-soft-btn" onClick={() => flipV(item.id)} disabled={readOnly} aria-label="Flip upside down" title="Flip upside down (V)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 12h18M7 8L17 3v5zM7 16l10 5v-5z" />
+          </svg>
+          Flip ↕
         </button>
         <button className="ed-soft-btn" onClick={() => bringForward(item.id)} disabled={readOnly} aria-label="Bring forward">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

@@ -270,17 +270,16 @@ function strokesOf(d: SketchItem['data']): (readonly (readonly [number, number])
 
 /**
  * All strokes as one SVG path `d` (one subpath per stroke) in item-local coordinates: origin = top-left of the item,
- * viewBox "0 0 w h". Points are stored in `data.box`; the renderer fits that box into the item uniformly and centred,
- * so the same mapping is applied here (identical unless the user resized the sketch).
+ * viewBox "0 0 w h". Points are stored in `data.box`; the renderer stretches that box to the item's w x h (the same
+ * mapping is applied here; identical unless the user resized the sketch out of proportion).
  */
 function sketchPathD(s: SketchItem): string {
   const bw = s.data.box?.[0] || s.w || 1;
   const bh = s.data.box?.[1] || s.h || 1;
-  const k = Math.min(s.w / bw, s.h / bh);
-  const ox = (s.w - bw * k) / 2;
-  const oy = (s.h - bh * k) / 2;
+  const kx = s.w / bw;
+  const ky = s.h / bh;
   return strokesOf(s.data)
-    .map((st) => st.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${r1(ox + x * k)} ${r1(oy + y * k)}`).join(' '))
+    .map((st) => st.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${r1(x * kx)} ${r1(y * ky)}`).join(' '))
     .join(' ');
 }
 

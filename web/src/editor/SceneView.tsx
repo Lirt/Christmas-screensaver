@@ -28,6 +28,22 @@ const TAP_SLOP_MOUSE = 4;
 const TAP_SLOP_TOUCH = 9;
 const DOUBLE_TAP_MS = 320;
 
+/**
+ * Mouse wheel (zoom) or trackpad scroll (pan)? Browsers do not say, so guess: line/page deltas and 120-multiples of
+ * the legacy wheelDeltaY come from wheels with notches; sideways deltas and Blink/WebKit's trackpad signature
+ * (wheelDeltaY = -3 x deltaY) come from trackpads; otherwise big whole-pixel steps are a wheel.
+ */
+function isMouseWheel(e: WheelEvent): boolean {
+  if (e.deltaMode !== 0) return true;
+  if (e.deltaX !== 0) return false;
+  const legacy = (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY;
+  if (legacy) {
+    if (legacy === -3 * e.deltaY) return false;
+    if (legacy % 120 === 0) return true;
+  }
+  return Number.isInteger(e.deltaY) && Math.abs(e.deltaY) >= 50;
+}
+
 const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y);
 const mid = (a: Pt, b: Pt) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 const angle = (a: Pt, b: Pt) => (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
@@ -117,7 +133,9 @@ export function SceneView({ baseId }: { baseId: string | null }) {
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     const hit = itemHit.current;
     itemHit.current = null;
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    // Mouse: left = select/move (or the tool), right or middle = drag the view (also over items).
+    const mousePan = e.pointerType === 'mouse' && (e.button === 1 || e.button === 2);
+    if (e.pointerType === 'mouse' && e.button !== 0 && !mousePan) return;
     const p = hostPt(e.clientX, e.clientY);
     if (e.isPrimary && pointers.current.size) {
       // A new first finger: any pointer we still track lost its pointerup somewhere. Start clean.
@@ -132,6 +150,15 @@ export function SceneView({ baseId }: { baseId: string | null }) {
       /* synthetic events */
     }
     const ed = useEditor.getState();
+    if (mousePan) {
+      if (ed.view3d) {
+        g.current = { kind: 'dead' };
+        return;
+      }
+      g.current = { kind: 'pan', id: e.pointerId, last: p };
+      if (ed.zoom > 1.001) ed.setGesture('pan'); // at zoom 1 there is nowhere to go (panBy is a no-op)
+      return;
+    }
     if (pointers.current.size === 2) {
       itemHit.current = hit;
       startTwoFinger();
@@ -299,19 +326,31 @@ export function SceneView({ baseId }: { baseId: string | null }) {
     } else if (g.current.kind === 'idle') ed.setGesture(null);
   };
 
-  // Wheel: Ctrl/Cmd (and trackpad pinch) zooms around the cursor, plain wheel pans when zoomed in.
+  // Wheel: a mouse wheel zooms around the cursor; trackpad pinch (ctrlKey wheel) and Ctrl/Cmd+scroll zoom too;
+  // trackpad two-finger scroll pans when zoomed in. Zooming out stops at the whole scene (zoomTo clamps).
   useEffect(() => {
     const el = hostRef.current;
     if (!el) return;
+    let last: { mouse: boolean; at: number } | null = null;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       const ed = useEditor.getState();
       if (ed.view3d) return;
+      const now = performance.now();
+      // One scroll stream (events < 250 ms apart) keeps its first guess, so momentum scrolling does not flip it.
+      const mouse = e.deltaX === 0 && last && now - last.at < 250 ? last.mouse : isMouseWheel(e);
+      last = { mouse, at: now };
       const p = hostPt(e.clientX, e.clientY);
-      const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
-      const dx = e.deltaMode === 1 ? e.deltaX * 16 : e.deltaX;
-      if (e.ctrlKey || e.metaKey) ed.zoomTo(ed.zoom * Math.exp(-dy * 0.01), p);
-      else if (ed.zoom > 1.001) ed.panBy(-dx, -dy);
+      const unit = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 800 : 1;
+      let dy = e.deltaY * unit;
+      const dx = e.deltaX * unit;
+      if (mouse) {
+        const legacy = (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY;
+        if (legacy && legacy % 120 === 0) dy = (-legacy / 120) * 100; // one notch = 100 px everywhere
+        ed.zoomTo(ed.zoom * clamp(Math.exp(-dy * 0.0015), 0.5, 2), p);
+      } else if (e.ctrlKey || e.metaKey) {
+        ed.zoomTo(ed.zoom * clamp(Math.exp(-dy * 0.01), 0.5, 2), p);
+      } else if (ed.zoom > 1.001) ed.panBy(-dx, -dy);
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
@@ -343,7 +382,7 @@ export function SceneView({ baseId }: { baseId: string | null }) {
       ref={onHost}
       className="ed-scene"
       style={{ cursor }}
-      aria-label="Scene. Tap something to select it, drag to move. Drag empty space to move around when zoomed in, double-tap to zoom."
+      aria-label="Scene. Tap something to select it, drag to move. Drag empty space to move around when zoomed in, double-tap to zoom. Mouse: wheel zooms, right-drag moves around."
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerEnd}
@@ -351,6 +390,9 @@ export function SceneView({ baseId }: { baseId: string | null }) {
       onDragOver={onDragOver}
       onDrop={onDrop}
       onContextMenu={(e) => e.preventDefault()}
+      onMouseDown={(e) => {
+        if (e.button === 1) e.preventDefault(); // no autoscroll: the middle button drags the view
+      }}
     >
       <Stage
         baseId={baseId}
