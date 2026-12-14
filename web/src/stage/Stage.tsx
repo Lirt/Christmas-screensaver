@@ -1,6 +1,7 @@
 import {
   memo,
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -85,6 +86,41 @@ const PERSPECTIVE_3D = 3400;
 const FIT_3D = 0.66;
 const TILT_FLAT = 'scale(1) rotateX(0deg) rotateY(0deg)';
 const tilt3d = (o: Orbit3d) => `scale(${FIT_3D * o.zoom}) rotateX(${o.pitch}deg) rotateY(${o.yaw}deg)`;
+/** Matches the .stage-tilt / .stage-layer transform transition (0.7 s) plus a little slack. */
+const LEAVE_3D_MS = 760;
+
+/**
+ * 'flat': no 3D at all (no perspective, no preserve-3d, no translateZ). This matters a lot: 3D styles make every layer
+ * its own composited 1920x1080 backing store (x3 on an iPhone), and many stages at once crash iOS Safari.
+ * 'enter': 3D styles on, still flat (one frame, so the tilt animates in). 'on': tilted. 'leave': animating back flat.
+ */
+type Phase3d = 'flat' | 'enter' | 'on' | 'leave';
+
+function use3dPhase(view3d: boolean): Phase3d {
+  const [phase, setPhase] = useState<Phase3d>(view3d ? 'on' : 'flat');
+  useEffect(() => {
+    if (view3d) {
+      if (phase === 'flat') setPhase('enter');
+      else if (phase === 'leave') setPhase('on');
+      else if (phase === 'enter') {
+        let r2 = 0;
+        const r1 = requestAnimationFrame(() => (r2 = requestAnimationFrame(() => setPhase('on'))));
+        return () => {
+          cancelAnimationFrame(r1);
+          cancelAnimationFrame(r2);
+        };
+      }
+    } else {
+      if (phase === 'on' || phase === 'enter') setPhase('leave');
+      else if (phase === 'leave') {
+        const t = setTimeout(() => setPhase('flat'), LEAVE_3D_MS);
+        return () => clearTimeout(t);
+      }
+    }
+    return undefined;
+  }, [view3d, phase]);
+  return phase;
+}
 
 /** Tracks an element's size and returns the stage fit transform for it. */
 export function useStageFit(
@@ -138,6 +174,9 @@ export function Stage({
   const host = useRef<HTMLDivElement | null>(null);
   const fitT = useStageFit(host, fit);
   const t = viewTransform ?? fitT;
+  const phase3d = use3dPhase(view3d);
+  const styles3d = phase3d !== 'flat';
+  const tilted = phase3d === 'on';
   const onHost = useCallback(
     (el: HTMLDivElement | null) => {
       host.current = el;
@@ -172,12 +211,12 @@ export function Stage({
           transform: `translate(${t.tx}px, ${t.ty}px) scale(${t.scale})`,
           transition: viewTransition,
           visibility: t.scale > 0 ? undefined : 'hidden',
-          perspective: PERSPECTIVE_3D,
+          perspective: styles3d ? PERSPECTIVE_3D : undefined,
         }}
       >
         <div
-          className={`stage-tilt${view3d && orbit?.live ? ' is-live' : ''}`}
-          style={{ transform: view3d ? tilt3d(orbit ?? DEFAULT_ORBIT) : TILT_FLAT }}
+          className={`stage-tilt${styles3d ? ' is-3d' : ''}${tilted && orbit?.live ? ' is-live' : ''}`}
+          style={{ transform: !styles3d ? undefined : tilted ? tilt3d(orbit ?? DEFAULT_ORBIT) : TILT_FLAT }}
         >
           {LAYERS.map((layer, i) => (
             <LayerView
@@ -185,7 +224,7 @@ export function Stage({
               layer={layer}
               baseId={baseId}
               items={byLayer[layer]}
-              z={view3d ? (i - (LAYERS.length - 1) / 2) * LAYER_GAP_Z : 0}
+              z={styles3d ? (tilted ? (i - (LAYERS.length - 1) / 2) * LAYER_GAP_Z : 0) : null}
               hidden={visibleLayers != null && !visibleLayers.includes(layer)}
               dimmed={view3d && dimmedLayers != null && dimmedLayers.includes(layer)}
               active={view3d && activeLayer === layer}
@@ -207,7 +246,8 @@ interface LayerViewProps {
   layer: Layer;
   baseId: string | null;
   items: Item[];
-  z: number;
+  /** null: flat stage, no 3D transform at all. */
+  z: number | null;
   hidden: boolean;
   dimmed: boolean;
   active: boolean;
@@ -235,7 +275,7 @@ const LayerView = memo(function LayerView({
     <div
       className={`stage-layer stage-layer--${layer}${active ? ' is-active' : ''}${dimmed ? ' is-dimmed' : ''}`}
       data-layer={layer}
-      style={{ transform: `translateZ(${z}px)` }}
+      style={z == null ? undefined : { transform: `translateZ(${z}px)` }}
     >
       {baseId ? <BaseImg key={`${baseId}/${layer}`} src={baseLayerUrl(baseId, layer)} /> : null}
       {items.map((it) => (

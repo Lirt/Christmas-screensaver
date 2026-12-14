@@ -16,8 +16,11 @@
 .stage-tilt {
   position: absolute;
   inset: 0;
-  transform-style: preserve-3d;
   transition: transform 0.7s var(--ease-pop, cubic-bezier(0.2, 0.8, 0.2, 1));
+}
+/* 3D only while the 3D view is on (or animating): see use3dPhase in Stage.tsx. */
+.stage-tilt.is-3d {
+  transform-style: preserve-3d;
 }
 /* Dragged in 3D: follow the finger. */
 .stage-tilt.is-live {
