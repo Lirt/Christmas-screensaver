@@ -97,8 +97,8 @@ const GOV_SLOW_FRAME_MS = 34;
 const GOV_BAD_SHARE = 0.25;
 /** Bad windows in a row before stepping down. */
 const GOV_BAD_WINDOWS = 2;
-/** Intervals longer than this are not frames (tab switch, a long task we do not judge, debugger): ignored. */
-const GOV_GAP_MS = 400;
+/** Intervals longer than this are not frames (tab switch, system dialog, debugger): they reset the window. */
+const GOV_GAP_MS = 1000;
 
 let governorStarted = false;
 
@@ -125,7 +125,7 @@ export function startQualityGovernor(): void {
   let badRun = 0;
 
   const verdict = () => {
-    if (samples.length < 20) return; // a page that hardly draws (or a long freeze) says nothing about smoothness
+    if (samples.length < 5) return;
     const sorted = [...samples].sort((a, b) => a - b);
     const median = sorted[Math.floor(sorted.length / 2)];
     const slow = samples.filter((d) => d > GOV_SLOW_FRAME_MS).length / samples.length;

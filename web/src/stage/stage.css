@@ -216,10 +216,20 @@
   opacity: 0.8;
 }
 
-/* A stage scrolled out of view (Stage.tsx observeOffscreen) holds still. */
+/* Every running CSS animation costs main-thread style work each frame, even a composited one, and the wall has
+   15-40 tiles. Below high, small stages (wall tiles, vote cards, picker cards) hold their decorations still: paused,
+   not removed, so items keep their staggered pose. A stage scrolled out of view (Stage.tsx observeOffscreen) too. */
+.q-medium .stage--grid .stage-box *,
+.q-medium .stage--grid .stage-box *::before,
+.q-low .stage--grid .stage-box *,
+.q-low .stage--grid .stage-box *::before,
 .stage-off .stage-box *,
 .stage-off .stage-box *::before {
   animation-play-state: paused !important;
+}
+/* Low: light halos stay lit instead of twinkling. */
+.q-low .stage-halo {
+  animation: none;
 }
 
 /* While a gesture runs (the editor sets these on the scene host, see editorStore markGesture): decorations hold

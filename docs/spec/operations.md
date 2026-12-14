@@ -72,6 +72,7 @@ Stop adding features first. Then, with the server running:
 - Back up the data: stop the server (or copy all `data/christmas.db*` files together, the WAL holds recent writes).
 - Wall laptop: Chrome full screen, sleep and screen saver off, projector at 1920x1080, sound off.
 - Open `/wall` and check the QR code scans from the back of the room.
+- Render quality: the wall picks it itself (console `[quality] ...`). If the wall laptop stutters, open `/wall?quality=medium` (static art, tiles hold still; kept until `?quality=auto`). A phone that stutters can use `/?quality=low` the same way.
 - Seed a few demo scenes (`scripts/seed.ts`) so the wall is not empty when people arrive.
 - Test the venue Wi-Fi with a phone. Keep the tunnel command ready.
 - Connect one agent beforehand (Claude Code) for a live demo: "ask your agent to draw a reindeer on the roof".
