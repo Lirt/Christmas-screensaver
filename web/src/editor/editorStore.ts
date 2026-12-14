@@ -9,11 +9,11 @@
  *     layout       'portrait' | 'landscape' | 'laptop'  (grids adapt: 6 / 3 / 4 columns)
  *     tab, panelOpen          active tab and whether the panel is open (laptop: always open)
  *     selectedId              selected item id or null (the item itself: useSceneStore(s => s.items[id]))
- *     activeLayer             layer for new items; `layerPicked` = the user chose it in the Layers tab
+ *     activeLayer             always null now (no layer picking); SceneView still passes it to the Stage's 3D highlight
  *     view3d                  layers pulled apart in 3D (view only: drag orbits, no editing on the scene)
  *     orbit                   3D pose {yaw, pitch, zoom, live}; reset when 3D is left
  *     dimmedLayers            layers shown see-through in 3D (the eye buttons); reset when 3D is left
- *     visibleLayers           layer filter (laptop combo, Layers tab solo toggle): layers drawn and hit-testable (all four by default)
+ *     visibleLayers           layer filter (the Layers popover in the top row): layers drawn and hit-testable (all four by default)
  *     readOnly                true while voting (voteState != 'closed'); actions refuse and toast
  *     zoom, view, viewport    zoom factor (1 = whole scene), Stage viewTransform, visible free area (host px)
  *     homeZoom, viewMode      zoom of the default view (phones: fill the height) and 'home' | 'whole' | 'free'
@@ -22,7 +22,7 @@
  *     undoCount, redoCount    entries on the undo stack / on the redo stack (undone changes)
  *
  *   Store actions (call `useEditor.getState().x(...)`):
- *     setTab(tab)  toggleTab(tab)  toggleAi()  setPanelOpen(open)  select(id | null)  setActiveLayer(layer)
+ *     setTab(tab)  toggleTab(tab)  toggleAi()  setPanelOpen(open)  select(id | null)  
  *     setView3d(on)  zoomTo(z, anchor?)  zoomBy(f, anchor?)  panBy(dx, dy)  resetView() (whole)  goHome()  centerOn(stageX, stageY)
  *     setSceneTool(tool | null)  showToast(text)
  *
@@ -54,10 +54,9 @@ import {
   type Orbit3d,
   type ViewTransform,
 } from '../stage';
-import { api, useSceneStore } from '../sync';
 
 /** 'ai' (AI & code) has no tab-bar button: the top-row "AI & code" button opens it. */
-export type EditorTab = 'add' | 'brushes' | 'pen' | 'edit' | 'layers' | 'ai';
+export type EditorTab = 'add' | 'brushes' | 'pen' | 'edit' | 'ai';
 export type LayoutMode = 'portrait' | 'landscape' | 'laptop';
 /**
  * Which view the user is in: 'home' = the default (phones: the scene fills the free height, wider than the screen,
@@ -102,8 +101,8 @@ export interface EditorState {
   prevTab: Exclude<EditorTab, 'ai'>;
   panelOpen: boolean;
   selectedId: string | null;
-  activeLayer: Layer;
-  layerPicked: boolean;
+  /** Unused since the Layers tab went away (new things go to Front / the top-most visible layer); stays null. */
+  activeLayer: Layer | null;
   view3d: boolean;
   orbit: Orbit3d;
   dimmedLayers: Layer[];
@@ -134,9 +133,7 @@ export interface EditorState {
   toggleAi: () => void;
   setPanelOpen: (open: boolean) => void;
   select: (id: string | null) => void;
-  setActiveLayer: (layer: Layer) => void;
   /** Back to automatic: each new thing goes on its natural layer (brushes/magic pen: front). */
-  clearLayerPick: () => void;
   setView3d: (on: boolean) => void;
   /** Turns/tips/zooms the 3D stack (clamped). `live` = a drag is running (no easing). */
   setOrbit: (o: Partial<Orbit3d>) => void;
@@ -209,8 +206,7 @@ const initial = {
   prevTab: 'add' as Exclude<EditorTab, 'ai'>,
   panelOpen: true,
   selectedId: null as string | null,
-  activeLayer: 'middle' as Layer,
-  layerPicked: false,
+  activeLayer: null as Layer | null,
   view3d: false,
   orbit: DEFAULT_ORBIT,
   dimmedLayers: [] as Layer[],
@@ -259,8 +255,6 @@ export const useEditor = create<EditorState>()((set, get) => ({
   select: (id) => {
     if (get().selectedId !== id) set({ selectedId: id });
   },
-  setActiveLayer: (layer) => set({ activeLayer: layer, layerPicked: true }),
-  clearLayerPick: () => set({ layerPicked: false }),
   setView3d: (on) => {
     if (on) set({ ...settle(get().base, get().viewport, 1, { x: 0, y: 0 }), viewMode: 'whole', view3d: true, orbit: DEFAULT_ORBIT, selectedId: null });
     else set({ ...LEAVE_3D, ...homeState(get().base, get().viewport, get().homeZoom) });
@@ -285,13 +279,7 @@ export const useEditor = create<EditorState>()((set, get) => ({
     if (!next.length) return; // never an empty scene
     const cur = get().visibleLayers;
     if (next.length === cur.length && next.every((l, i) => l === cur[i])) return;
-    const patch: Partial<EditorState> = { visibleLayers: next };
-    // One layer in view -> new things land there; also never leave the active layer out of sight.
-    if (next.length === 1 || !next.includes(get().activeLayer)) {
-      patch.activeLayer = next[0];
-      patch.layerPicked = true;
-    }
-    set(patch);
+    set({ visibleLayers: next });
   },
   zoomTo: (nz, anchor) => {
     const s = get();
@@ -408,21 +396,10 @@ export function viewCenterStage(): StagePoint {
 }
 
 /**
- * Layer for a new item: always Front (on top of the base art, so it is never hidden behind a mountain), unless the
- * user picked a layer in the Layers tab (an explicit choice) or Front is filtered out of view (then the active layer).
+ * Layer for a new item: always Front (on top of the base art, so it is never hidden behind a mountain), unless Front
+ * is hidden by the layers filter: then the top-most layer that is still visible.
  */
 export function defaultLayerForNew(): Layer {
-  const s = useEditor.getState();
-  if (s.layerPicked) return s.activeLayer;
-  return s.visibleLayers.includes('front') ? 'front' : s.activeLayer;
+  const { visibleLayers } = useEditor.getState();
+  return [...LAYERS].reverse().find((l) => visibleLayers.includes(l)) ?? 'front';
 }
-
-/**
- * Tells the server which layer the user picked, so the user's AI (MCP) puts new things there too (an explicit
- * `layer` from the agent still wins). Best effort: a failed call is ignored, the next pick sends it again.
- */
-useEditor.subscribe((s, prev) => {
-  if (s.layerPicked === prev.layerPicked && (!s.layerPicked || s.activeLayer === prev.activeLayer)) return;
-  const { sceneId, key } = useSceneStore.getState();
-  if (sceneId && key) void api.setPickedLayer(sceneId, key, s.layerPicked ? s.activeLayer : null).catch(() => {});
-});

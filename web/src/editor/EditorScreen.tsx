@@ -15,7 +15,7 @@ import { Minimap, WholeButton, ZoomPill } from './ViewControls';
 import { Panel } from './Panel';
 import { AddFx } from './AddFx';
 import { AiButton } from './AiButton';
-import { Layers3dButton, Layers3dLegend, LayersCombo } from './LayerControls';
+import { Layers3dLegend, LayersMenu } from './LayerControls';
 import { UndoIcon } from './tabs/EditTab';
 import { useShortcuts } from './useShortcuts';
 import { loadStickers } from './stickers';
@@ -130,8 +130,7 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
           {phone ? <StatusAvatar nickname={nickname} /> : <StatusPill nickname={nickname} />}
         </button>
         <AiButton />
-        <Layers3dButton />
-        <LayersCombo />
+        <LayersMenu />
         {menu ? (
           <>
             <div className="ed-menu-backdrop" onPointerDown={() => setMenu(false)} />

@@ -1,10 +1,8 @@
-// Layer view controls: the 3D toggle (top row, all layouts), the laptop "Layers: All" filter next to it, and the
-// 3D legend with an eye per layer (see-through, so you can look through it).
-import { useState, type CSSProperties } from 'react';
+// Layer view controls: the Layers popover (top row, all layouts: show/hide, Only, 3D switch), the laptop 3D button next to it, and the 3D legend with an eye per layer (see-through, so you can look through it).
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { LAYERS, type Layer } from '@shared';
 import { selectVisibleLayers, useEditor } from './editorStore';
 import { LAYER_NAMES } from './stickers';
-import { SoloIcon } from './tabs/LayersTab';
 
 /** Round button: pull the four layers apart in 3D. */
 export function Layers3dButton() {
@@ -25,64 +23,158 @@ export function Layers3dButton() {
   );
 }
 
-/** Laptop only: show all layers or just the ones you pick. */
-export function LayersCombo() {
+const StackIcon = ({ size = 18 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+    <path d="M12 3l9 5-9 5-9-5z" />
+    <path d="M3 13l9 5 9-5" />
+    <path d="M3 17.5l9 5 9-5" opacity="0.5" />
+  </svg>
+);
+
+/**
+ * The one layers control, same on phones and laptops: a popover with an eye + "Only" per layer, "All layers" and the
+ * 3D switch. Phones get a round icon button (badge "2/4" while layers are hidden), laptops the "Layers: All" pill
+ * next to the 3D button.
+ */
+export function LayersMenu() {
   const layout = useEditor((s) => s.layout);
   const visible = useEditor((s) => s.visibleLayers);
+  const view3d = useEditor((s) => s.view3d);
   const [open, setOpen] = useState(false);
-  if (layout !== 'laptop') return null;
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const laptop = layout === 'laptop';
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      setOpen(false);
+      btnRef.current?.focus();
+    };
+    // Tap anywhere else (scene, sheet, panels) closes the popover and does nothing else: the pointerdown and the
+    // click that follows are swallowed (a backdrop inside the top row would sit under the sheet and panels).
+    const swallowClick = (e: Event) => {
+      e.stopPropagation();
+      e.preventDefault();
+    };
+    const onDown = (e: PointerEvent) => {
+      if (wrapRef.current?.contains(e.target as Node)) return;
+      e.stopPropagation();
+      e.preventDefault();
+      setOpen(false);
+      document.addEventListener('click', swallowClick, { capture: true, once: true });
+      setTimeout(() => document.removeEventListener('click', swallowClick, true), 500);
+    };
+    document.addEventListener('keydown', onKey, true);
+    document.addEventListener('pointerdown', onDown, true);
+    return () => {
+      document.removeEventListener('keydown', onKey, true);
+      document.removeEventListener('pointerdown', onDown, true);
+    };
+  }, [open]);
+
   const all = visible.length === LAYERS.length;
   const label = all ? 'All' : visible.length === 1 ? LAYER_NAMES[visible[0]] : `${visible.length} of ${LAYERS.length}`;
   const set = useEditor.getState().setVisibleLayers;
   const toggle = (l: Layer) => set(visible.includes(l) ? visible.filter((x) => x !== l) : [...visible, l]);
+  const summary = all ? 'all layers shown' : `${visible.length} of ${LAYERS.length} layers shown`;
+
   return (
-    <div className="ed-combo">
-      <button
-        className="ed-combo-btn"
-        onClick={() => setOpen((o) => !o)}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        title="Choose which layers to show"
-      >
-        Layers: {label}
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M6 9l6 6 6-6" />
-        </svg>
-      </button>
-      {open ? (
-        <>
-          <div className="ed-menu-backdrop" onPointerDown={() => setOpen(false)} />
-          <div className="ed-menu ed-combo-menu" role="menu" aria-label="Layers to show">
-            <ComboRow checked={all} onClick={() => set([...LAYERS])}>
-              All layers
-            </ComboRow>
-            {LAYERS.map((l) => (
-              <ComboRow key={l} checked={visible.includes(l)} onClick={() => toggle(l)} onOnly={() => set([l])} onlyActive={visible.length === 1 && visible[0] === l}>
-                {LAYER_NAMES[l]}
-              </ComboRow>
-            ))}
-          </div>
-        </>
-      ) : null}
-    </div>
+    <>
+      {laptop ? <Layers3dButton /> : null}
+      <div className="ed-combo" ref={wrapRef}>
+        <button
+          ref={btnRef}
+          className={`ed-combo-btn${laptop ? '' : ` ed-combo-btn--round${view3d ? ' is-on' : ''}`}`}
+          onClick={() => setOpen((o) => !o)}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-label={`Layers: ${summary}${view3d ? ', 3D view on' : ''}`}
+          title="Layers: show, hide, 3D view"
+        >
+          {laptop ? (
+            <>
+              Layers: {label}
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </>
+          ) : (
+            <>
+              <StackIcon />
+              {all ? null : <span className="ed-combo-badge" aria-hidden="true">{visible.length}/{LAYERS.length}</span>}
+            </>
+          )}
+        </button>
+        {open ? (
+          <>
+            <div className="ed-menu ed-combo-menu" role="dialog" aria-label="Layers">
+              <ComboRow
+                checked={all}
+                label="All layers"
+                onClick={() => set([...LAYERS])}
+              />
+              {LAYERS.map((l) => (
+                <ComboRow
+                  key={l}
+                  checked={visible.includes(l)}
+                  label={LAYER_NAMES[l]}
+                  last={visible.length === 1 && visible[0] === l}
+                  onClick={() => toggle(l)}
+                  onOnly={() => set([l])}
+                />
+              ))}
+              <div className="ed-combo-sep" aria-hidden="true" />
+              <button
+                role="switch"
+                aria-checked={view3d}
+                className="ed-menu-item ed-combo-row"
+                onClick={() => {
+                  setOpen(false); // show the scene, not the popover
+                  useEditor.getState().setView3d(!view3d);
+                }}
+              >
+                <StackIcon size={20} />
+                3D view
+                <span className={`ed-combo-switch${view3d ? ' is-on' : ''}`} aria-hidden="true" />
+              </button>
+            </div>
+          </>
+        ) : null}
+      </div>
+    </>
   );
 }
 
+/** "All layers" (no Only button) or one layer: an eye toggle row plus a separate "Only" button (buttons can't nest). */
 function ComboRow({
   checked,
+  label,
   onClick,
   onOnly,
-  onlyActive,
-  children,
+  last,
 }: {
   checked: boolean;
+  label: string;
   onClick: () => void;
   onOnly?: () => void;
-  onlyActive?: boolean;
-  children: string;
+  last?: boolean;
 }) {
-  const row = (
-    <button role="menuitemcheckbox" aria-checked={checked} className="ed-menu-item ed-combo-row" onClick={onClick}>
+  const row = onOnly ? (
+    <button
+      className={`ed-menu-item ed-combo-row ed-combo-eye${checked ? '' : ' is-faded'}`}
+      aria-pressed={checked}
+      aria-label={`${label} layer: ${checked ? 'shown' : 'hidden'}`}
+      aria-disabled={last || undefined}
+      onClick={last ? undefined : onClick}
+    >
+      <EyeIcon off={!checked} />
+      <span className="ed-combo-name">{label}</span>
+    </button>
+  ) : (
+    <button className="ed-menu-item ed-combo-row" aria-pressed={checked} onClick={onClick}>
       <span className={`ed-combo-check${checked ? ' is-on' : ''}`} aria-hidden="true">
         {checked ? (
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
@@ -90,19 +182,29 @@ function ComboRow({
           </svg>
         ) : null}
       </span>
-      {children}
+      {label}
     </button>
   );
   if (!onOnly) return row;
-  // A separate button beside the row (buttons can't nest): shows only this layer, leaves the checkbox row alone.
   return (
     <div className="ed-combo-line">
       {row}
-      <button className={`ed-combo-only${onlyActive ? ' is-on' : ''}`} onClick={onOnly} aria-label={`Show only the ${children} layer`} title="Show only this layer">
+      <button className={`ed-combo-only${last ? ' is-on' : ''}`} onClick={onOnly} aria-label={`Show only the ${label} layer`} aria-pressed={last}>
         <SoloIcon size={15} />
         Only
       </button>
     </div>
+  );
+}
+
+/** Stack of layers with one highlighted: "only this one". */
+export function SoloIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+      <path d="M3 8l9 5 9-5" opacity="0.55" />
+      <path d="M3 16l9 5 9-5" opacity="0.55" />
+      <path d="M12 3l9 5-9 5-9-5z" fill="currentColor" fillOpacity="0.28" />
+    </svg>
   );
 }
 

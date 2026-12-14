@@ -388,21 +388,101 @@ button.ed-menu-item:focus-visible {
 }
 .ed-combo-menu {
   top: 42px;
-  min-width: 240px;
+  left: 0;
+  width: 264px;
+  max-width: calc(100vw - 20px);
+  gap: 2px;
+}
+/* Phones: the round button is not the menu's anchor, the whole top-left group is (menu at its left edge). */
+.ed-root:not([data-layout='laptop']) .ed-combo {
+  position: static;
+}
+.ed-root:not([data-layout='laptop']) .ed-combo-menu {
+  top: 52px;
+}
+.ed-combo-btn--round {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  justify-content: center;
+}
+.ed-combo-btn--round.is-on {
+  background: #ffc531;
+  box-shadow: 0 3px 0 #c98f00;
+}
+.ed-combo-badge {
+  position: absolute;
+  top: -5px;
+  right: -7px;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #17325c;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 16px;
+  text-align: center;
+  box-shadow: 0 0 0 2px #fff;
+  pointer-events: none;
 }
 .ed-combo-line {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
 }
 .ed-combo-line .ed-combo-row {
   flex: 1;
   min-width: 0;
 }
+.ed-combo-eye.is-faded {
+  color: var(--ink-2);
+}
+.ed-combo-eye.is-faded .ed-combo-name {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.ed-combo-sep {
+  height: 2px;
+  margin: 4px 4px;
+  border-radius: 2px;
+  background: #e3eef7;
+  flex: none;
+}
+.ed-combo-switch {
+  width: 40px;
+  height: 24px;
+  margin-left: auto;
+  flex: none;
+  border-radius: 999px;
+  background: #cbe3f3;
+  position: relative;
+  transition: background-color 0.15s ease;
+}
+.ed-combo-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(23, 50, 92, 0.3);
+  transition: transform 0.15s var(--ease-pop, ease);
+}
+.ed-combo-switch.is-on {
+  background: #ffc531;
+}
+.ed-combo-switch.is-on::after {
+  transform: translateX(16px);
+}
 .ed-combo-only {
   flex: none;
-  height: 32px;
-  padding: 0 10px 0 8px;
+  height: 40px;
+  padding: 0 12px 0 10px;
   border: 0;
   border-radius: 999px;
   background: var(--field);
@@ -803,9 +883,6 @@ button.ed-menu-item:focus-visible {
   height: 58px;
   font-size: 12px;
 }
-.ed-tab--dock:not(.is-on):hover {
-  background: var(--field);
-}
 .ed-side-head--dock {
   padding: 12px 16px 4px;
 }
@@ -1120,125 +1197,6 @@ button.ed-menu-item:focus-visible {
   box-shadow: none;
 }
 
-/* ---------- Layers tab ---------- */
-.ed-layers {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.ed-navy-btn {
-  height: 44px;
-  flex: none;
-  border: 0;
-  border-radius: 14px;
-  background: #17325c;
-  color: #fff;
-  font-size: 14px;
-  font-weight: 800;
-  box-shadow: 0 4px 0 #0b1d3a;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-.ed-navy-btn:active {
-  transform: translateY(4px);
-  box-shadow: none;
-}
-.ed-layer-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-.ed-layer {
-  height: 46px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--field);
-  box-shadow: 0 3px 0 #cbe3f3;
-  color: var(--navy);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  line-height: 1.1;
-}
-.ed-layer.is-on {
-  background: #ffc531;
-  box-shadow: 0 3px 0 #c98f00;
-}
-.ed-layer-name {
-  font-size: 13px;
-  font-weight: 800;
-}
-.ed-layers-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 40px;
-}
-.ed-layers-head-text {
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--ink-2);
-}
-.ed-solo-toggle {
-  flex: none;
-  width: 44px;
-  height: 40px;
-  border: 0;
-  border-radius: 14px;
-  background: var(--field);
-  color: var(--navy);
-  box-shadow: 0 3px 0 #8cc8ea;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.ed-solo-toggle.is-on {
-  background: #ffc531;
-  box-shadow: 0 3px 0 #c98f00;
-}
-.ed-solo-toggle:active:not(:disabled) {
-  transform: translateY(3px);
-  box-shadow: none;
-}
-.ed-layer-count {
-  font-size: 11px;
-  font-weight: 700;
-  color: #2c4a70;
-}
-.ed-note {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--ink-2);
-}
-.ed-link {
-  border: 0;
-  background: none;
-  padding: 2px 4px;
-  font: inherit;
-  color: var(--navy, #17325c);
-  text-decoration: underline;
-  cursor: pointer;
-}
-.ed-move {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  border-top: 2px solid #e3eef7;
-  padding-top: 8px;
-}
-.ed-move-title {
-  font-size: 13px;
-  font-weight: 800;
-}
-.ed-move-title span {
-  font-weight: 600;
-  color: var(--ink-2);
-}
-
 /* ---------- hover (mouse only: phones never get a sticky hover) ----------
    Playful but subtle: solid buttons lift 1px and brighten, flat ones (tabs, menu rows, zoom buttons...) get a
    soft tint. Disabled and selected (.is-on) buttons keep their look; pressing still pushes the button down.
@@ -1265,7 +1223,6 @@ button.ed-menu-item:focus-visible {
   .ed-root .ed-round-btn:hover:not(:disabled):not(.is-on),
   .ed-root .ed-ai-btn:hover:not(:disabled):not(.is-on),
   .ed-root .ed-combo-btn:hover:not(:disabled),
-  .ed-root .ed-solo-toggle:hover:not(:disabled):not(.is-on),
   .ed-root .ed-legend-chip:hover:not(:disabled) {
     background-color: #f1f9ff;
   }
@@ -1290,11 +1247,6 @@ button.ed-menu-item:focus-visible {
   }
   .ed-root .ed-sheet-grip:hover span {
     background: #9db4cc;
-  }
-  .ed-root .ed-link:hover:not(:disabled) {
-    translate: none;
-    filter: none;
-    color: var(--navy-dark);
   }
   /* the dark toolbar over the scene: the buttons light up */
   .ed-root .ed-tb-btn:hover:not(:disabled) {

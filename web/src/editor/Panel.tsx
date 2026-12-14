@@ -4,7 +4,6 @@ import { useEditor, type EditorTab } from './editorStore';
 import { AddTab } from './tabs/AddTab';
 import { BrushesTab, PenTab } from './tabs/BrushesTab';
 import { EditTab } from './tabs/EditTab';
-import { LayersTab } from './tabs/LayersTab';
 import { AiTab } from './tabs/AiTab';
 import type { Geometry } from './geometry';
 
@@ -13,7 +12,6 @@ export const TABS: { id: EditorTab; name: string; short: string; d: string }[] =
   { id: 'brushes', name: 'Brushes', short: 'Brush', d: 'M18 3l3 3-9 9-3-3zM9 12c-3 0-5 2-5 5 0 1.5-1 3-2 3 4 1 9 0 9-5z' },
   { id: 'pen', name: 'Magic pen', short: 'Pen', d: 'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3' },
   { id: 'edit', name: 'Edit', short: 'Edit', d: 'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4' },
-  { id: 'layers', name: 'Layers', short: 'Layers', d: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5' },
 ];
 
 /** AI & code: not in the tab bar, the top-row button (AiButton) opens it. Its content is shown like a tab. */
@@ -31,8 +29,6 @@ function TabContent({ tab }: { tab: EditorTab }) {
       return <PenTab />;
     case 'edit':
       return <EditTab />;
-    case 'layers':
-      return <LayersTab />;
     case 'ai':
       return <AiTab />;
   }
@@ -63,7 +59,7 @@ function Body({ children }: { children: ReactNode }) {
   const tab = useEditor((s) => s.tab);
   return (
     <div className="ed-panel-body" data-tab={tab}>
-      {readOnly && tab !== 'ai' && tab !== 'layers' ? (
+      {readOnly && tab !== 'ai' ? (
         <div className="ed-paused-note">Editing is paused for voting.</div>
       ) : null}
       {children}
