@@ -64,6 +64,8 @@ const THROW_MS = 620;
 const THROW_RELEASE = 290;
 const BREATH_MS = 980;
 const BREATH_START = 300;
+/** Holding the pointer down with the fire tool: one rapid shot per tick (ms). */
+const HOLD_FIRE_MS = 120;
 
 function trapezoid(u: number): number {
   const r = RAMP;
@@ -111,6 +113,8 @@ export class CertController {
   private pending: Attack | null = null;
   private lastState = '';
   private toolEl: HTMLElement | null = null;
+  /** Fire held down: the pointer, its latest position (client px) and the shot timer. */
+  private hold: { id: number; cx: number; cy: number; timer: number; shots: number; poseAt: number } | null = null;
 
   // geometry (overlay-local px)
   private W = 0;
@@ -168,6 +172,7 @@ export class CertController {
     const changed = key !== this.viewKey;
     this.viewKey = key;
     this.canAttack = canAttack;
+    if (changed) this.stopHold();
     if (changed && this.wantActive) {
       // he stays behind in his view: stop whatever he was doing there
       this.walk = null;
@@ -184,6 +189,7 @@ export class CertController {
     if (this.tool === t) return;
     this.tool = t;
     this.pending = null;
+    this.stopHold();
     this.emit();
   }
 
@@ -202,6 +208,7 @@ export class CertController {
     window.removeEventListener('pointerdown', this.onPointerDown, true);
     window.removeEventListener('click', this.onClick, true);
     window.removeEventListener('dblclick', this.onDblClick, true);
+    this.stopHold();
     for (const t of this.timers) clearTimeout(t);
     this.timers.clear();
     this.damage.cleanup();
@@ -226,6 +233,7 @@ export class CertController {
     e.preventDefault();
     e.stopPropagation();
     this.handlePoint(e.clientX, e.clientY);
+    this.startHold(e);
   };
 
   private onClick = (e: MouseEvent) => {
@@ -266,6 +274,97 @@ export class CertController {
     const p = this.clamp(local.x, local.y);
     this.startWalk(p.x, p.y, () => this.setPhase('idle'));
   }
+
+  // ---- holding fire ----
+
+  /** Pointer down with the fire tool on the focused scene: keep firing from the pointer until it is released. */
+  private startHold(e: PointerEvent) {
+    this.stopHold();
+    if (this.reduced) return;
+    if (!this.canAttack || !this.inView() || this.tool !== 'fire') return;
+    if (this.phase === 'waving' || this.phase === 'leaving') return;
+    this.hold = {
+      id: e.pointerId,
+      cx: e.clientX,
+      cy: e.clientY,
+      timer: window.setInterval(this.holdTick, HOLD_FIRE_MS),
+      shots: 0,
+      poseAt: 0,
+    };
+    window.addEventListener('pointermove', this.onHoldMove, true);
+    window.addEventListener('pointerup', this.onHoldEnd, true);
+    window.addEventListener('pointercancel', this.onHoldEnd, true);
+    window.addEventListener('blur', this.stopHold);
+    document.documentElement.addEventListener('pointerleave', this.onHoldEnd);
+  }
+
+  private stopHold = () => {
+    const h = this.hold;
+    if (!h) return;
+    this.hold = null;
+    clearInterval(h.timer);
+    window.removeEventListener('pointermove', this.onHoldMove, true);
+    window.removeEventListener('pointerup', this.onHoldEnd, true);
+    window.removeEventListener('pointercancel', this.onHoldEnd, true);
+    window.removeEventListener('blur', this.stopHold);
+    document.documentElement.removeEventListener('pointerleave', this.onHoldEnd);
+  };
+
+  private onHoldMove = (e: PointerEvent) => {
+    const h = this.hold;
+    if (!h || e.pointerId !== h.id) return;
+    h.cx = e.clientX;
+    h.cy = e.clientY;
+  };
+
+  private onHoldEnd = (e: PointerEvent) => {
+    if (this.hold && e.pointerId === this.hold.id) this.stopHold();
+  };
+
+  /**
+   * One rapid shot at the pointer: a small flame stream from his mouth that burns right away. While he is busy (the
+   * first click's walk and throw, entering) the tick waits; when the pointer moved far he steps to a better spot.
+   */
+  private holdTick = () => {
+    const h = this.hold;
+    if (!h) return;
+    if (!this.wantActive || !this.inView() || !this.canAttack || this.tool !== 'fire') {
+      this.stopHold();
+      return;
+    }
+    if (this.phase !== 'idle') return;
+    const root = this.focusRoot();
+    const r = root?.getBoundingClientRect();
+    if (!root || !r || h.cx < r.left || h.cx > r.right || h.cy < r.top || h.cy > r.bottom) return;
+    this.measure(false);
+    const tx = h.cx - this.left;
+    const ty = h.cy - this.top;
+    const stand = this.fireStand(tx, ty);
+    if (stand && Math.hypot(stand.x - this.x, stand.y - this.y) >= 6) {
+      this.startWalk(stand.x, stand.y, () => this.setPhase('idle'));
+      return;
+    }
+    if (Math.abs(tx - this.x) > 4) this.face(tx > this.x);
+    const now = performance.now();
+    if (now - h.poseAt > BREATH_MS - 60) {
+      h.poseAt = now;
+      this.pose('is-breathing', BREATH_MS);
+    }
+    const k = this.fxScale();
+    const scene = root.getAttribute('data-scene-id');
+    const full = h.shots++ % 3 === 0; // scorch marks and embers only every third shot
+    void flameStream(this.o.overlay, this.bodyPoint(MOUTH), { x: tx, y: ty }, k, 7).then(() => {
+      const rr = this.focusRoot();
+      if (this.destroyed || !this.hold || !rr || rr.getAttribute('data-scene-id') !== scene) return;
+      const at = { x: this.hold.cx - this.left, y: this.hold.cy - this.top };
+      const hits = this.damage.burn(rr, this.hold.cx, this.hold.cy, false, full);
+      burst(this.o.overlay, at, k * 0.6);
+      if (full && hits.length) {
+        const pts = hits.slice(0, 4).map((x) => ({ x: x.cx - this.left, y: x.cy - this.top - x.h * 0.2 }));
+        embers(this.o.overlay, pts, k, 8);
+      }
+    });
+  };
 
   // ---- attacks ----
 

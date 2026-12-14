@@ -93,8 +93,8 @@ export function Wall({ onOpenVoting }: { onOpenVoting?: () => void }) {
 
   const areaRef = useRef<HTMLDivElement>(null);
   const area = useElementSize(areaRef);
-  const pad = 10 * u; // room for the glow ring and the QR tile's shadow
-  const gap = 14 * u;
+  const pad = 8 * u; // room for the glow ring and the QR tile's shadow
+  const gap = 10 * u;
   const grid = computeGrid(area.w - 2 * pad, area.h - 2 * pad, data.shown.length + 1, gap, 560 * u);
 
   const openVoting = onOpenVoting ?? defaultOpenVoting;
