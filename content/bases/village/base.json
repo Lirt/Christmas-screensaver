@@ -1,7 +1,7 @@
 {
   "id": "village",
   "name": "Snowy village",
-  "description": "Two cosy houses (left red with a green roof, right yellow with a red roof) stand on snowy ground under an evening sky with a big moon at the top right. Flat snowy roof ridges (roof_left y=430, roof_right y=430), a chimney on the right house (x=1580, y=342), two front doors and glowing windows are good places for lights, Santa, wreaths and gifts. The sky (y 0-560) and the snowy ground in front of the houses (y 900-1000) are mostly free, as is the gap between the houses (x 740-1070). Distant hills and small pines sit around y 600-720.",
+  "description": "Two cosy houses (left red with a green roof, right yellow with a red roof) stand on snowy ground under an evening sky with a big moon at the top right. Behind them the snowy High Tatras rise on the back layer (jagged granite peaks y 280-600: Kriváň's hooked peak at the far left behind the red house x~250, the broad Gerlach massif x 700-880, Slavkovský štít x~1050 and the sharp Lomnický štít with its tiny observatory x~1284, y~280). Flat snowy roof ridges (roof_left y=430, roof_right y=430), a chimney on the right house (x=1580, y=342), two front doors and glowing windows are good places for lights, Santa, wreaths and gifts. The sky above the peaks (y 0-280) and the snowy ground in front of the houses (y 900-1000) are mostly free, as is the gap between the houses (x 740-1070). Low snowy hills with small pines sit around y 600-720.",
   "palette": [
     "#3A86E8",
     "#6CB8F5",
@@ -12,7 +12,9 @@
     "#FFC531",
     "#8A5A2B",
     "#187A43",
-    "#22A45D"
+    "#22A45D",
+    "#8FA5DE",
+    "#DCE9FA"
   ],
   "anchors": [
     {
@@ -44,6 +46,16 @@
       "h": 150,
       "layer": "back",
       "note": "distant snowy hills with small pines"
+    },
+    {
+      "name": "tatras",
+      "kind": "area",
+      "x": 960,
+      "y": 440,
+      "w": 1800,
+      "h": 300,
+      "layer": "back",
+      "note": "the snowy High Tatras range behind the houses; Lomnický štít (sharp peak with an observatory) is at x~1284, y~280"
     },
     {
       "name": "roof_left",
