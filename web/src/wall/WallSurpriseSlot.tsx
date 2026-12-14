@@ -3,13 +3,16 @@ import { ChristmasSurprise } from '../surprise';
 import { useWallStore } from './wallStore';
 
 /**
- * Christmas surprise (Čert), TECH-PLAN step 16. Wall-only and client-only: nothing is sent to the server.
- * The overlay covers `.wall__area` (the grid / focus area, which stays mounted), and Čert smashes the
- * `[data-wall-tile]` tiles inside it. While the grid is unmounted (focus view) he just walks around; when the
- * tiles come back they are re-smashed automatically.
+ * Christmas surprise (Čert), TECH-PLAN §10 / step 16. Wall-only and client-only: nothing is sent to the server.
+ * The overlay covers `.wall__area` (grid or focus view). Views: 'grid', or the focused scene's id; during the
+ * auto-tour there is none. Weapons only work in the focus view (`[data-wall-focus]`); while the surprise is on, a
+ * double-click on a grid tile opens it (single clicks steer Čert) and the side menu works as usual.
  */
 export function WallSurpriseSlot() {
   const surprise = useWallStore((s) => s.surprise);
+  const focusId = useWallStore((s) => s.focusId);
+  const touring = useWallStore((s) => s.touring);
+  const focus = useWallStore((s) => s.focus);
   // Lazy lookup: the element is resolved on each access, so a remounted wall area is always found.
   const areaRef = useMemo<RefObject<HTMLElement | null>>(
     () => ({
@@ -20,5 +23,16 @@ export function WallSurpriseSlot() {
     }),
     [],
   );
-  return <ChristmasSurprise active={surprise} containerRef={areaRef} tileSelector="[data-wall-tile]" />;
+  const view = touring ? null : (focusId ?? 'grid');
+  return (
+    <ChristmasSurprise
+      active={surprise}
+      containerRef={areaRef}
+      view={view}
+      canAttack={!touring && !!focusId}
+      onOpenScene={focus}
+      stageSelector="[data-wall-tile], [data-wall-focus]"
+      focusSelector="[data-wall-focus]"
+    />
+  );
 }

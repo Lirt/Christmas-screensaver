@@ -1,7 +1,7 @@
 // The Čert character: flat chunky toy shapes in the style A palette, drawn in parts so CSS can animate them.
 // Faces RIGHT by default; the actor flips him with scaleX(-1). ViewBox 240 x 300, feet on y = 286.
 // Part classes (see surprise.css): cert-bob, cert-tail, cert-leg-a/b, cert-arm-front/back, cert-chain, cert-sack,
-// cert-head, cert-eye (blink).
+// cert-head, cert-eye (blink), cert-hand (sooty black with the coal weapon), cert-mouth-open (fire breath).
 
 export const CERT_VIEW_W = 240;
 export const CERT_VIEW_H = 300;
@@ -43,7 +43,8 @@ export function CertSvg() {
           {/* back arm: holds the sack strap */}
           <g className="cert-arm-back">
             <path d="M98 152 C84 150 74 138 70 124" fill="none" stroke={FUR_DARK} strokeWidth="17" strokeLinecap="round" />
-            <circle cx="70" cy="122" r="10" fill={FUR_DARK} />
+            <circle className="cert-hand" cx="70" cy="122" r="10" fill={FUR_DARK} />
+            <circle className="cert-hand-shine" cx="66" cy="118" r="3" fill="#fff" />
           </g>
 
           {/* sack on the back */}
@@ -98,8 +99,9 @@ export function CertSvg() {
           <g className="cert-arm-front">
             <path d="M150 152 C162 160 170 178 172 196" fill="none" stroke={FUR} strokeWidth="18" strokeLinecap="round" />
             <rect x="162" y="190" width="22" height="9" rx="4.5" fill={LINK} transform="rotate(-8 173 195)" />
-            <circle cx="174" cy="208" r="11" fill={FUR} />
-            <circle cx="170" cy="205" r="3" fill={FUR_DARK} opacity=".5" />
+            <circle className="cert-hand" cx="174" cy="208" r="11" fill={FUR} />
+            <circle className="cert-hand-dot" cx="170" cy="205" r="3" fill={FUR_DARK} opacity=".5" />
+            <circle className="cert-hand-shine" cx="169" cy="203" r="3.2" fill="#fff" />
             <g className="cert-chain">
               <ellipse cx="174" cy="226" rx="5" ry="8" fill="none" stroke={LINK} strokeWidth="4" />
               <ellipse cx="174" cy="240" rx="4" ry="8" fill="none" stroke={LINK_DARK} strokeWidth="4" transform="rotate(8 174 240)" />
@@ -154,6 +156,13 @@ export function CertSvg() {
             <path d="M126 130 L132 138 L138 130 Z" fill="#fff" />
             <path d="M148 130 L154 138 L160 130 Z" fill="#fff" />
             <path d="M138 134 C142 144 154 144 156 134 Z" fill="#FF7A9A" />
+            {/* wide open mouth for the fire breath (hidden unless .is-breathing) */}
+            <g className="cert-mouth-open">
+              <ellipse cx="146" cy="130" rx="24" ry="16" fill="#0B1D3A" />
+              <ellipse cx="149" cy="134" rx="15" ry="9" fill="#FF7A1A" />
+              <ellipse cx="151" cy="135" rx="8" ry="4.5" fill="#FFE27A" />
+              <path d="M128 120 L133 128 L138 120 Z M156 120 L161 128 L166 120 Z" fill="#fff" />
+            </g>
           </g>
         </g>
       </g>

@@ -1,25 +1,70 @@
-// Imperative controller for Čert: walking, hit-testing tiles, enter/exit. The React component only renders the DOM.
-import { Smasher, tileIdOf } from './smash';
+// Imperative controller for Čert: views, input, walking, attacks, enter/exit. The React component renders the DOM
+// (overlay, actor, control bar) and mirrors `CertUiState`.
+//
+// Rules (TECH-PLAN §10):
+// - Walking never breaks anything. Only the weapons do, and only in a focused scene (one stage), never in the grid.
+// - Čert is bound to a view (the grid, or one focused scene). When the admin switches views he stays behind; the
+//   bar offers "Call Čert here" (or a click in the area) and he walks in from a side.
+// - While the surprise is on, pointer input inside the wall area goes to him (captured on window, so the overlay
+//   itself never blocks the side menu or the title bar). The focus view's "Back" button and the tile eyes still work;
+//   a double-click on a grid tile opens that scene.
+import { Damage } from './damage';
+import { burst, embers, fireball, flameStream, puffs, slam, type Pt } from './fx';
 
-type Phase = 'entering' | 'idle' | 'walking' | 'waving' | 'leaving';
+export type Tool = 'walk' | 'coal' | 'fire';
+
+export interface CertUiState {
+  /** The surprise is on (false while he walks out). */
+  active: boolean;
+  /** Picked tool (a weapon stays picked in the grid, but only walking works there). */
+  tool: Tool;
+  /** There is a view he could be in (false during the auto-tour). */
+  hasView: boolean;
+  /** He is in the current view. */
+  inView: boolean;
+  /** The current view is one focused scene (weapons work). */
+  canAttack: boolean;
+  /** Which body part throws the next fire. */
+  nextFire: 'hands' | 'mouth';
+}
+
+type Phase = 'away' | 'entering' | 'idle' | 'walking' | 'striking' | 'waving' | 'leaving';
 
 export interface ControllerOptions {
   overlay: HTMLElement;
   actor: HTMLElement;
-  sack: () => Element | null;
   getContainer: () => HTMLElement | null;
-  getSelector: () => string;
+  /** Elements that each show one scene's <Stage> and carry `data-scene-id` (tiles and the focus frame). */
+  stageSelector: string;
+  /** The focused scene's element inside the container (weapons aim at it). */
+  focusSelector: string;
+  /** Inside the container these keep their normal click (e.g. the focus view's Back button). */
+  passSelector: string;
+  onOpenScene?: (sceneId: string) => void;
+  onState: (s: CertUiState) => void;
   /** Called once the exit is fully done (items back, Čert gone). */
   onDone: () => void;
 }
 
 /** Aspect of the SVG (viewBox 240 x 300). */
-const ASPECT = 240 / 300;
+const VB_W = 240;
+const VB_H = 300;
+const ASPECT = VB_W / VB_H;
 /** Average walking speed in px/s at a 1920 px wide container. */
-const SPEED = 330;
+const SPEED = 360;
 const RAMP = 0.14;
+/** Body points in viewBox px (facing right) where the attacks come from. */
+const HAND_PUNCH = { x: 208, y: 172 };
+const HAND_THROW = { x: 206, y: 140 };
+const MOUTH = { x: 180, y: 126 };
+/** Pose timings (ms), matching surprise.css. */
+const PUNCH_MS = 560;
+const PUNCH_HIT = 300;
+const THROW_MS = 620;
+const THROW_RELEASE = 290;
+const BREATH_MS = 980;
+const BREATH_START = 300;
 
-/** Trapezoid velocity profile: ease in and out at the ends, constant speed between. */
 function trapezoid(u: number): number {
   const r = RAMP;
   if (u <= 0) return 0;
@@ -39,16 +84,33 @@ interface Walk {
   done: () => void;
 }
 
+interface Attack {
+  kind: 'coal' | 'fire';
+  /** Target in client px. */
+  cx: number;
+  cy: number;
+}
+
 export class CertController {
   private o: ControllerOptions;
-  private smasher = new Smasher();
+  private damage = new Damage();
   private reduced = false;
   private raf = 0;
   private timers = new Set<number>();
-  private phase: Phase = 'entering';
+  private phase: Phase = 'away';
   private wantActive = false;
   private destroyed = false;
-  private finished = false;
+  private finished = true;
+
+  private tool: Tool = 'walk';
+  private nextFire: 'hands' | 'mouth' = 'hands';
+  private viewKey: string | null = null;
+  private canAttack = false;
+  /** The view Čert is in (null: none yet). */
+  private certView: string | null = null;
+  private pending: Attack | null = null;
+  private lastState = '';
+  private toolEl: HTMLElement | null = null;
 
   // geometry (overlay-local px)
   private W = 0;
@@ -69,77 +131,335 @@ export class CertController {
   constructor(o: ControllerOptions) {
     this.o = o;
     this.reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.smasher.onGrab = () => this.bumpSack();
+    window.addEventListener('pointerdown', this.onPointerDown, true);
+    window.addEventListener('click', this.onClick, true);
+    window.addEventListener('dblclick', this.onDblClick, true);
     this.raf = requestAnimationFrame(this.frame);
   }
 
-  /** active=true: (re)enter. active=false: wave, leave, return the items, finish. */
+  // ---- public API ----
+
+  /** active=true: he walks into the current view. active=false: wave, leave, everything returns, finish. */
   setActive(active: boolean) {
     if (this.destroyed || active === this.wantActive) return;
     this.wantActive = active;
     if (active) {
-      if (this.phase === 'leaving' || this.phase === 'waving' || this.finished) this.hardReset();
-      this.enter();
+      this.hardReset();
+      this.finished = false;
+      this.o.overlay.style.visibility = '';
+      if (this.viewKey !== null) {
+        this.certView = this.viewKey;
+        this.enter(null);
+      } else {
+        this.certView = null;
+        this.setPhase('away');
+        this.applyVisibility();
+      }
     } else {
       this.exit();
     }
+    this.emit();
   }
 
-  /** Walk to a point given in client coordinates (called on overlay click). */
-  goToClient(cx: number, cy: number) {
-    if (!this.wantActive || this.phase === 'leaving' || this.phase === 'waving') return;
-    this.o.overlay.classList.add('has-clicked');
-    const { x, y } = this.clamp(cx - this.left, cy - this.top);
-    this.startWalk(x, y, () => this.setPhase('idle'));
+  /** The wall's current view: a key per view (e.g. 'grid' or a scene id), null when there is none (auto-tour). */
+  setView(key: string | null, canAttack: boolean) {
+    if (this.destroyed) return;
+    if (key === this.viewKey && canAttack === this.canAttack) return;
+    const changed = key !== this.viewKey;
+    this.viewKey = key;
+    this.canAttack = canAttack;
+    if (changed && this.wantActive) {
+      // he stays behind in his view: stop whatever he was doing there
+      this.walk = null;
+      this.pending = null;
+      if (this.phase === 'walking' || this.phase === 'entering' || this.phase === 'striking') this.setPhase('idle');
+      this.clearPoses();
+    }
+    this.applyVisibility();
+    this.lastSweep = 0;
+    this.emit();
+  }
+
+  setTool(t: Tool) {
+    if (this.tool === t) return;
+    this.tool = t;
+    this.pending = null;
+    this.emit();
+  }
+
+  /** Bring him into the current view (from a side), optionally walking to a point (overlay-local px). */
+  callHere(to?: Pt) {
+    if (!this.wantActive || this.viewKey === null || this.inView()) return;
+    if (this.phase === 'waving' || this.phase === 'leaving') return;
+    this.certView = this.viewKey;
+    this.enter(to ?? null);
+    this.emit();
   }
 
   destroy() {
     this.destroyed = true;
     cancelAnimationFrame(this.raf);
+    window.removeEventListener('pointerdown', this.onPointerDown, true);
+    window.removeEventListener('click', this.onClick, true);
+    window.removeEventListener('dblclick', this.onDblClick, true);
     for (const t of this.timers) clearTimeout(t);
     this.timers.clear();
-    this.smasher.cleanup();
+    this.damage.cleanup();
+    this.setToolAttr(null);
+    for (const el of document.querySelectorAll('.cert-shake')) el.classList.remove('cert-shake');
+  }
+
+  // ---- input ----
+
+  /** The event is for Čert: inside the wall area, not on a pass-through control. */
+  private mine(e: MouseEvent): HTMLElement | null {
+    if (!this.wantActive || this.viewKey === null || e.button !== 0) return null;
+    const c = this.o.getContainer();
+    const t = e.target;
+    if (!c || !(t instanceof Element) || !c.contains(t)) return null;
+    if (t.closest(this.o.passSelector)) return null;
+    return c;
+  }
+
+  private onPointerDown = (e: PointerEvent) => {
+    if (!this.mine(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    this.handlePoint(e.clientX, e.clientY);
+  };
+
+  private onClick = (e: MouseEvent) => {
+    if (!this.mine(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  private onDblClick = (e: MouseEvent) => {
+    if (!this.mine(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (this.canAttack) return;
+    const tile = (e.target as Element).closest(this.o.stageSelector);
+    const id = tile?.getAttribute('data-scene-id');
+    if (id) this.o.onOpenScene?.(id);
+  };
+
+  private handlePoint(cx: number, cy: number) {
+    if (this.phase === 'waving' || this.phase === 'leaving') return;
+    this.measure(false);
+    const local = { x: cx - this.left, y: cy - this.top };
+    if (!this.inView()) {
+      this.callHere(this.clamp(local.x, local.y));
+      return;
+    }
+    const tool = this.canAttack ? this.tool : 'walk';
+    if (tool !== 'walk') {
+      const root = this.focusRoot();
+      const r = root?.getBoundingClientRect();
+      if (r && cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom) {
+        this.attack({ kind: tool, cx, cy });
+        return;
+      }
+    }
+    this.pending = null;
+    if (this.phase === 'striking') return; // he finishes the strike first
+    const p = this.clamp(local.x, local.y);
+    this.startWalk(p.x, p.y, () => this.setPhase('idle'));
+  }
+
+  // ---- attacks ----
+
+  private attack(a: Attack) {
+    if (this.phase === 'striking' || this.phase === 'entering') {
+      this.pending = a; // the latest click wins
+      return;
+    }
+    const tx = a.cx - this.left;
+    const ty = a.cy - this.top;
+    const stand = a.kind === 'coal' ? this.coalStand(tx, ty) : this.fireStand(tx, ty);
+    if (!stand || Math.hypot(stand.x - this.x, stand.y - this.y) < 6) {
+      this.strike(a);
+      return;
+    }
+    this.startWalk(stand.x, stand.y, () => this.strike(a));
+  }
+
+  /** Where to stand so that the punching hand lands on the target. */
+  private coalStand(tx: number, ty: number): Pt {
+    const reach = ((HAND_PUNCH.x - VB_W / 2) / VB_W) * this.certW;
+    let dir = this.x <= tx ? 1 : -1;
+    let sx = tx - dir * reach;
+    const m = this.certW * 0.4;
+    if (sx < m || sx > this.W - m) {
+      dir = -dir;
+      sx = tx - dir * reach;
+    }
+    const sy = ty + (1 - HAND_PUNCH.y / VB_H) * this.certH;
+    return this.clamp(sx, sy);
+  }
+
+  /** Fire works from a distance: stay if he is already in a good spot, else walk to one. */
+  private fireStand(tx: number, ty: number): Pt | null {
+    const dx = Math.abs(tx - this.x);
+    const feetToMouth = (1 - MOUTH.y / VB_H) * this.certH;
+    const dy = Math.abs(ty - (this.y - feetToMouth));
+    if (dx > this.W * 0.1 && dx < this.W * 0.42 && dy < this.H * 0.45) return null;
+    let dir = this.x <= tx ? 1 : -1;
+    const dist = this.W * 0.24;
+    let sx = tx - dir * dist;
+    const m = this.certW * 0.4;
+    if (sx < m || sx > this.W - m) {
+      dir = -dir;
+      sx = tx - dir * dist;
+    }
+    return this.clamp(sx, ty + feetToMouth * 0.9);
+  }
+
+  private strike(a: Attack) {
+    if (!this.wantActive || !this.inView()) return;
+    const tx = a.cx - this.left;
+    if (Math.abs(tx - this.x) > 4) this.face(tx > this.x);
+    this.setPhase('striking');
+    const scene = this.focusRoot()?.getAttribute('data-scene-id') ?? null;
+    const view = this.viewKey;
+    // the strike only lands if the admin is still looking at the same scene
+    const root = () => {
+      const r = this.focusRoot();
+      return r && view === this.viewKey && r.getAttribute('data-scene-id') === scene ? r : null;
+    };
+    const target = { x: tx, y: a.cy - this.top };
+    const k = this.fxScale();
+
+    if (a.kind === 'coal') {
+      this.pose('is-punching', PUNCH_MS);
+      this.later(() => {
+        const r = root();
+        if (!r) return;
+        const hand = this.bodyPoint(HAND_PUNCH);
+        this.damage.smash(r, a.cx, a.cy, { x: hand.x + this.left, y: hand.y + this.top }, this.reduced);
+        if (!this.reduced) {
+          slam(this.o.overlay, target, k);
+          puffs(this.o.overlay, target, k, 'soot', 9);
+          this.pulse(r, 'cert-shake', 600);
+        }
+      }, this.reduced ? 0 : PUNCH_HIT);
+      this.later(() => this.strikeDone(), this.reduced ? 250 : PUNCH_MS);
+      return;
+    }
+
+    const src = this.nextFire;
+    this.nextFire = src === 'hands' ? 'mouth' : 'hands';
+    this.emit();
+    const land = () => {
+      const r = root();
+      if (!r) return;
+      const hits = this.damage.burn(r, a.cx, a.cy, this.reduced);
+      if (!this.reduced) {
+        burst(this.o.overlay, target, k);
+        embers(
+          this.o.overlay,
+          [target, ...hits.map((h) => ({ x: h.cx - this.left, y: h.cy - this.top - h.h * 0.2 }))],
+          k,
+        );
+      }
+    };
+    if (this.reduced) {
+      land();
+      this.later(() => this.strikeDone(), 300);
+      return;
+    }
+    if (src === 'hands') {
+      this.pose('is-throwing', THROW_MS);
+      this.later(() => {
+        if (!root()) return;
+        void fireball(this.o.overlay, this.bodyPoint(HAND_THROW), target, k).then(() => {
+          if (!this.destroyed) land();
+        });
+      }, THROW_RELEASE);
+      this.later(() => this.strikeDone(), THROW_MS);
+    } else {
+      this.pose('is-breathing', BREATH_MS);
+      this.later(() => {
+        if (!root()) return;
+        void flameStream(this.o.overlay, this.bodyPoint(MOUTH), target, k).then(() => {
+          if (!this.destroyed) land();
+        });
+      }, BREATH_START);
+      this.later(() => this.strikeDone(), BREATH_MS);
+    }
+  }
+
+  private strikeDone() {
+    if (this.phase !== 'striking') return;
+    this.setPhase('idle');
+    const p = this.pending;
+    this.pending = null;
+    if (p && this.wantActive && this.inView() && this.canAttack) this.attack(p);
+  }
+
+  /** A body point (viewBox px, facing right) in overlay-local px, for his current spot and direction. */
+  private bodyPoint(p: Pt): Pt {
+    const vx = this.right ? p.x : VB_W - p.x;
+    return {
+      x: this.x - this.certW / 2 + (vx / VB_W) * this.certW,
+      y: this.y - this.certH + (p.y / VB_H) * this.certH,
+    };
+  }
+
+  private fxScale() {
+    return Math.max(0.6, Math.min(1.6, this.certH / 240));
   }
 
   // ---- phases ----
 
-  private enter() {
-    this.finished = false;
-    this.o.overlay.classList.remove('has-clicked');
+  private inView() {
+    return this.certView !== null && this.certView === this.viewKey;
+  }
+
+  private enter(to: Pt | null) {
     this.o.actor.classList.remove('is-fading', 'is-waving');
+    this.clearPoses();
+    this.pending = null;
     this.measure(true);
+    this.applyVisibility();
+    const dest = to ?? { x: this.W * rnd(0.42, 0.58), y: this.H * rnd(0.6, 0.72) };
     if (this.reduced) {
-      this.x = this.W * 0.5;
-      this.y = this.H * 0.62;
+      this.x = dest.x;
+      this.y = dest.y;
       this.o.actor.classList.add('is-fading');
       this.place();
       requestAnimationFrame(() => requestAnimationFrame(() => this.o.actor.classList.remove('is-fading')));
-      this.setPhase('idle');
       this.placed = true;
+      this.setPhase('idle');
       return;
     }
-    const fromLeft = Math.random() < 0.5;
+    const fromLeft = to ? to.x < this.W / 2 : Math.random() < 0.5;
     this.x = fromLeft ? -this.certW : this.W + this.certW;
-    this.y = this.H * rnd(0.55, 0.7);
-    this.right = fromLeft;
+    this.y = dest.y;
+    this.face(fromLeft);
     this.placed = true;
     this.place();
     this.setPhase('entering');
-    this.startWalk(this.W * rnd(0.42, 0.58), this.H * rnd(0.55, 0.68), () => this.setPhase('idle'));
+    this.startWalk(dest.x, dest.y, () => {
+      this.setPhase('idle');
+      const p = this.pending;
+      this.pending = null;
+      if (p && this.inView() && this.canAttack) this.attack(p);
+    });
   }
 
   private exit() {
     if (this.finished) return;
     this.walk = null;
-    if (this.reduced) {
-      this.o.actor.classList.add('is-fading');
+    this.pending = null;
+    this.clearPoses();
+    this.setToolAttr(null);
+    const visible = this.inView() && this.placed;
+    if (this.reduced || !visible || this.isOutside()) {
+      if (visible) this.o.actor.classList.add('is-fading');
       this.setPhase('leaving');
-      this.later(() => this.finishAfterReturn(), 450);
-      return;
-    }
-    const off = this.isOutside();
-    if (off) {
-      this.leave();
+      void this.damage.returnAll(this.reduced).then(() => this.finish());
+      this.later(() => this.finish(), 4000);
       return;
     }
     this.setPhase('waving');
@@ -153,75 +473,104 @@ export class CertController {
   private leave() {
     this.setPhase('leaving');
     this.measure(false);
-    // the nearest edge, far enough that the whole body is gone
     const cands = [
       { tx: -this.certW, ty: this.y, d: this.x + this.certW },
       { tx: this.W + this.certW, ty: this.y, d: this.W + this.certW - this.x },
-      { tx: this.x, ty: -8, d: this.y + 8 },
-      { tx: this.x, ty: this.H + this.certH + 24, d: this.H + this.certH + 24 - this.y },
     ];
     cands.sort((a, b) => a.d - b.d);
     const c = cands[0]!;
-    // items fly back as he walks away
-    const ret = this.smasher.returnAll(false);
+    const ret = this.damage.returnAll(false);
     this.startWalk(c.tx, c.ty, () => {
       void ret.then(() => this.finish());
     });
-    // safety net if a returning animation never resolves
-    this.later(() => this.finish(), 6000);
-  }
-
-  private finishAfterReturn() {
-    void this.smasher.returnAll(true).then(() => this.finish());
-    this.later(() => this.finish(), 3000);
+    this.later(() => this.finish(), 6000); // safety net
   }
 
   private finish() {
     if (this.finished || this.destroyed || this.wantActive) return;
     this.finished = true;
-    this.smasher.cleanup();
+    this.damage.cleanup();
     this.walk = null;
     this.placed = false;
+    this.certView = null;
+    this.phase = 'away';
     this.o.overlay.style.visibility = 'hidden';
     this.o.onDone();
   }
 
-  /** Drop any exit in progress: everything snaps back at once. */
+  /** Drop an exit in progress: everything snaps back at once. */
   private hardReset() {
     for (const t of this.timers) clearTimeout(t);
     this.timers.clear();
-    this.smasher.cleanup();
+    this.damage.cleanup();
     this.walk = null;
+    this.pending = null;
+    this.clearPoses();
     this.o.actor.classList.remove('is-waving', 'is-walking', 'is-fading');
   }
 
   private setPhase(p: Phase) {
     this.phase = p;
-    const cl = this.o.actor.classList;
-    cl.toggle('is-walking', p === 'entering' || p === 'walking' || p === 'leaving');
+    this.o.actor.classList.toggle('is-walking', p === 'entering' || p === 'walking' || p === 'leaving');
     if (p === 'idle') this.nextHop = performance.now() + rnd(2200, 4500);
+  }
+
+  private applyVisibility() {
+    this.o.actor.classList.toggle('is-away', !this.inView());
+  }
+
+  private emit() {
+    const armed = this.canAttack && this.inView() ? this.tool : 'walk';
+    this.o.actor.classList.toggle('is-coal', armed === 'coal');
+    this.o.actor.classList.toggle('is-fire', armed === 'fire');
+    const s: CertUiState = {
+      active: this.wantActive,
+      tool: this.tool,
+      hasView: this.viewKey !== null,
+      inView: this.inView(),
+      canAttack: this.canAttack,
+      nextFire: this.nextFire,
+    };
+    const key = JSON.stringify(s);
+    if (key === this.lastState) return;
+    this.lastState = key;
+    this.o.onState(s);
+  }
+
+  // ---- poses ----
+
+  private pose(cls: string, ms: number) {
+    const a = this.o.actor;
+    a.classList.remove('is-punching', 'is-throwing', 'is-breathing');
+    void a.offsetWidth;
+    a.classList.add(cls);
+    this.later(() => a.classList.remove(cls), ms + 30);
+  }
+
+  private clearPoses() {
+    this.o.actor.classList.remove('is-punching', 'is-throwing', 'is-breathing');
+  }
+
+  private face(right: boolean) {
+    this.right = right;
+    this.o.actor.classList.toggle('is-left', !right);
   }
 
   // ---- walking ----
 
   private startWalk(tx: number, ty: number, done: () => void) {
     if (this.reduced) {
-      // no walking: appear there, smash what is under him
       this.x = tx;
       this.y = ty;
       this.place();
-      this.hitTest();
       done();
       return;
     }
     const dist = Math.hypot(tx - this.x, ty - this.y);
     const speed = SPEED * Math.max(0.5, Math.min(1.4, this.W / 1920));
     const dur = Math.max(250, (dist / speed) * 1000);
-    if (Math.abs(tx - this.x) > 4) {
-      this.right = tx > this.x;
-      this.o.actor.classList.toggle('is-left', !this.right);
-    }
-    if (this.phase === 'idle') this.setPhase('walking');
+    if (Math.abs(tx - this.x) > 4) this.face(tx > this.x);
+    if (this.phase === 'idle' || this.phase === 'striking') this.setPhase('walking');
     this.walk = { fx: this.x, fy: this.y, tx, ty, t0: performance.now(), dur, done };
   }
 
@@ -237,23 +586,43 @@ export class CertController {
       this.x = w.fx + (w.tx - w.fx) * p;
       this.y = w.fy + (w.ty - w.fy) * p;
       this.place();
-      if (this.phase !== 'leaving') this.hitTest();
       if (u >= 1) {
         this.walk = null;
         w.done();
       }
     } else if (this.placed) {
       this.place();
-      if (this.phase === 'idle' && now > this.nextHop) {
+      if (this.phase === 'idle' && now > this.nextHop && this.inView()) {
         this.nextHop = now + rnd(3500, 7000);
         this.hop();
       }
     }
     if (now - this.lastSweep > 500) {
       this.lastSweep = now;
-      if (this.wantActive || this.phase === 'leaving') this.sweepTiles();
+      this.sweep();
     }
   };
+
+  /** Re-apply damage to re-mounted stages, keep the cursor hint on the container. */
+  private sweep() {
+    const c = this.o.getContainer();
+    if (!c || !c.isConnected) return;
+    if (this.wantActive) this.setToolAttr(c);
+    if (this.damage.hasAny()) this.damage.sync(Array.from(c.querySelectorAll<HTMLElement>(this.o.stageSelector)));
+  }
+
+  private setToolAttr(c: HTMLElement | null) {
+    if (this.toolEl && this.toolEl !== c) delete this.toolEl.dataset.certTool;
+    this.toolEl = c;
+    if (!c) return;
+    const t = !this.inView() ? 'call' : this.canAttack ? this.tool : 'walk';
+    if (c.dataset.certTool !== t) c.dataset.certTool = t;
+  }
+
+  private focusRoot(): HTMLElement | null {
+    const c = this.o.getContainer();
+    return c?.querySelector<HTMLElement>(this.o.focusSelector) ?? null;
+  }
 
   /** Track the container rect and size Čert to it. Hides the overlay if the container is gone. */
   private measure(force: boolean) {
@@ -275,9 +644,7 @@ export class CertController {
       force = true;
       ov.style.visibility = 'visible';
     }
-    if (!force && r.left === this.left && r.top === this.top && r.width === this.W && r.height === this.H) {
-      return;
-    }
+    if (!force && r.left === this.left && r.top === this.top && r.width === this.W && r.height === this.H) return;
     const oldW = this.W;
     const oldH = this.H;
     this.left = r.left;
@@ -293,7 +660,6 @@ export class CertController {
     this.certW = this.certH * ASPECT;
     this.o.actor.style.setProperty('--cert-h', `${this.certH}px`);
     if (oldW > 0 && (oldW !== this.W || oldH !== this.H)) {
-      // keep him at the same relative spot, and scale a walk in progress
       const sx = this.W / oldW;
       const sy = this.H / oldH;
       this.x *= sx;
@@ -308,13 +674,12 @@ export class CertController {
   }
 
   private place() {
-    // feet centre -> actor top-left
     const tx = this.x - this.certW / 2;
     const ty = this.y - this.certH;
     this.o.actor.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0)`;
   }
 
-  private clamp(x: number, y: number) {
+  private clamp(x: number, y: number): Pt {
     const mx = this.certW * 0.4;
     return {
       x: Math.max(mx, Math.min(this.W - mx, x)),
@@ -324,55 +689,6 @@ export class CertController {
 
   private isOutside() {
     return this.x < -this.certW * 0.3 || this.x > this.W + this.certW * 0.3 || this.y < 0 || this.y > this.H + this.certH;
-  }
-
-  // ---- tiles ----
-
-  private tiles(): HTMLElement[] {
-    const c = this.o.getContainer();
-    if (!c || !c.isConnected) return [];
-    return Array.from(c.querySelectorAll<HTMLElement>(this.o.getSelector()));
-  }
-
-  private hitTest() {
-    const tiles = this.tiles();
-    if (!tiles.length) return;
-    // Čert's body box in client px
-    const bx0 = this.left + this.x - this.certW * 0.3;
-    const bx1 = this.left + this.x + this.certW * 0.3;
-    const by0 = this.top + this.y - this.certH * 0.85;
-    const by1 = this.top + this.y;
-    const hits: { el: HTMLElement; i: number }[] = [];
-    tiles.forEach((el, i) => {
-      if (this.smasher.hasSmashed(tileIdOf(el, i))) return;
-      const r = el.getBoundingClientRect();
-      if (r.right > bx0 && r.left < bx1 && r.bottom > by0 && r.top < by1) hits.push({ el, i });
-    });
-    if (!hits.length) return;
-    const sack = this.sackPoint();
-    for (const { el, i } of hits) {
-      this.smasher.smash(el, i, {
-        certX: this.left + this.x,
-        certY: this.top + this.y - this.certH * 0.45,
-        sackX: sack.x,
-        sackY: sack.y,
-        reduced: this.reduced,
-      });
-      if (!this.reduced) this.puff(el);
-    }
-  }
-
-  private sweepTiles() {
-    this.smasher.sweep(this.tiles());
-  }
-
-  private sackPoint() {
-    const s = this.o.sack();
-    if (s) {
-      const r = s.getBoundingClientRect();
-      if (r.width) return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    }
-    return { x: this.left + this.x, y: this.top + this.y - this.certH * 0.5 };
   }
 
   // ---- little effects ----
@@ -385,38 +701,16 @@ export class CertController {
     el.classList.add('is-hopping');
   }
 
-  private bumpSack() {
-    const el = this.o.actor.querySelector('.cert-sack');
-    if (!el) return;
-    el.classList.remove('is-bumped');
-    void (el as HTMLElement).getBoundingClientRect();
-    el.classList.add('is-bumped');
-  }
-
-  /** A few cartoon puffs at the middle of the tile he just hit. */
-  private puff(tile: HTMLElement) {
-    const r = tile.getBoundingClientRect();
-    const px = r.left + r.width / 2 - this.left;
-    const py = r.top + r.height / 2 - this.top;
-    const colors = ['#FFFFFF', '#FFC531', '#E6F6FF', '#FF5A5A'];
-    for (let i = 0; i < 7; i++) {
-      const d = document.createElement('div');
-      d.className = 'cert-puff';
-      d.style.left = `${px}px`;
-      d.style.top = `${py}px`;
-      d.style.background = colors[i % colors.length]!;
-      const ang = rnd(0, Math.PI * 2);
-      const dist = rnd(50, 130);
-      this.o.overlay.appendChild(d);
-      const a = d.animate(
-        [
-          { transform: 'translate(0,0) scale(.4)', opacity: 1 },
-          { transform: `translate(${Math.cos(ang) * dist}px, ${Math.sin(ang) * dist - 30}px) scale(${rnd(1.2, 2)})`, opacity: 0 },
-        ],
-        { duration: rnd(450, 750), easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' },
-      );
-      a.onfinish = () => d.remove();
-    }
+  /** Add a class for a while (restarting its CSS animation). Removed by the timer, or by `destroy` via cleanup. */
+  private pulse(el: HTMLElement, cls: string, ms: number) {
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+    const t = window.setTimeout(() => {
+      this.timers.delete(t);
+      el.classList.remove(cls);
+    }, ms + 50);
+    this.timers.add(t);
   }
 
   private later(fn: () => void, ms: number) {
