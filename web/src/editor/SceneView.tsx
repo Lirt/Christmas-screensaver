@@ -39,22 +39,6 @@ const TOOL_TAP_SLOP = 8;
 /** Touch on an item: lifting sooner than this without moving is a tap (selects); a longer hold selects nothing. */
 const TOUCH_TAP_MS = 350;
 
-/**
- * Mouse wheel (zoom) or trackpad scroll (pan)? Browsers do not say, so guess: line/page deltas and 120-multiples of
- * the legacy wheelDeltaY come from wheels with notches; sideways deltas and Blink/WebKit's trackpad signature
- * (wheelDeltaY = -3 x deltaY) come from trackpads; otherwise big whole-pixel steps are a wheel.
- */
-function isMouseWheel(e: WheelEvent): boolean {
-  if (e.deltaMode !== 0) return true;
-  if (e.deltaX !== 0) return false;
-  const legacy = (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY;
-  if (legacy) {
-    if (legacy === -3 * e.deltaY) return false;
-    if (legacy % 120 === 0) return true;
-  }
-  return Number.isInteger(e.deltaY) && Math.abs(e.deltaY) >= 50;
-}
-
 const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y);
 const mid = (a: Pt, b: Pt) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 const angle = (a: Pt, b: Pt) => (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
@@ -360,31 +344,27 @@ export function SceneView({ baseId }: { baseId: string | null }) {
     } else if (g.current.kind === 'idle') ed.setGesture(null);
   };
 
-  // Wheel: a mouse wheel zooms around the cursor; trackpad pinch (ctrlKey wheel) and Ctrl/Cmd+scroll zoom too;
-  // trackpad two-finger scroll pans when zoomed in. Zooming out stops at the whole scene (zoomTo clamps).
+  // Wheel: plain scroll (mouse wheel or trackpad, any browser) zooms around the cursor, proportionally to the delta;
+  // trackpad pinch (ctrlKey wheel) zooms too. Shift+scroll or a mostly sideways trackpad swipe pans when zoomed in.
+  // No mouse-vs-trackpad guessing: it misread real wheels (smooth-scroll pixel deltas) and left them doing nothing.
+  // Zooming out stops at the whole scene (zoomTo clamps).
   useEffect(() => {
     const el = hostRef.current;
     if (!el) return;
-    let last: { mouse: boolean; at: number } | null = null;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       const ed = useEditor.getState();
       if (ed.view3d) return;
-      const now = performance.now();
-      // One scroll stream (events < 250 ms apart) keeps its first guess, so momentum scrolling does not flip it.
-      const mouse = e.deltaX === 0 && last && now - last.at < 250 ? last.mouse : isMouseWheel(e);
-      last = { mouse, at: now };
-      const p = hostPt(e.clientX, e.clientY);
       const unit = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 800 : 1;
-      let dy = e.deltaY * unit;
       const dx = e.deltaX * unit;
-      if (mouse) {
-        const legacy = (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY;
-        if (legacy && legacy % 120 === 0) dy = (-legacy / 120) * 100; // one notch = 100 px everywhere
-        ed.zoomTo(ed.zoom * clamp(Math.exp(-dy * 0.0015), 0.5, 2), p);
-      } else if (e.ctrlKey || e.metaKey) {
-        ed.zoomTo(ed.zoom * clamp(Math.exp(-dy * 0.01), 0.5, 2), p);
-      } else if (ed.zoom > 1.001) ed.panBy(-dx, -dy);
+      const dy = e.deltaY * unit;
+      if (e.ctrlKey || e.metaKey) {
+        ed.zoomTo(ed.zoom * Math.exp(-clamp(dy, -60, 60) * 0.01), hostPt(e.clientX, e.clientY));
+      } else if (e.shiftKey || Math.abs(dx) > Math.abs(dy)) {
+        if (ed.zoom > 1.001) ed.panBy(-(dx || dy), 0);
+      } else if (dy !== 0) {
+        ed.zoomTo(ed.zoom * Math.exp(-clamp(dy, -400, 400) * 0.0015), hostPt(e.clientX, e.clientY));
+      }
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);

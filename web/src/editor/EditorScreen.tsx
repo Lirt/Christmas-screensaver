@@ -11,7 +11,7 @@ import { computeGeometry, fitInRect, homeZoomFor, layoutFor, useScreenSize } fro
 import { SceneView } from './SceneView';
 import { SelectionGuard } from './SelectionGuard';
 import { FloatingToolbar } from './FloatingToolbar';
-import { Minimap, WholeButton, ZoomPill } from './ViewControls';
+import { Minimap, WholeButton } from './ViewControls';
 import { Panel } from './Panel';
 import { ToolBadge } from './ToolBadge';
 import { AddFx } from './AddFx';
@@ -97,7 +97,7 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
   const topMsg = !readOnly && layout === 'portrait' && rotateTip && !view3d ? 'rotate' : null;
 
   // The voting pill (vote/PhoneVoteLayer) floats bottom-centre: keep it clear of the sheet and panels.
-  // The pill adds its own 12 px; phones have no zoom pill any more.
+  // The pill adds its own 12 px; there is no zoom pill any more (magnifier in the top row, wheel / pinch on the scene).
   const phone = layout !== 'laptop';
   const nickname = scene?.nickname ?? session.nickname;
   const sync = useSyncStatus();
@@ -179,7 +179,7 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
       </div>
 
       <div className="ed-topright" style={{ right }}>
-        {phone ? <WholeButton /> : null}
+        <WholeButton />
         <button className="ed-round-btn ed-round-btn--lg" onClick={() => void undo()} disabled={undoCount === 0 || readOnly} aria-label="Undo" title="Undo (Ctrl/Cmd+Z)">
           <UndoIcon size={18} />
         </button>
@@ -217,10 +217,9 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
       ) : null}
 
       <Minimap baseId={baseId} style={{ left: 10, bottom }} />
-      {phone ? null : <ZoomPill style={{ right, bottom }} />}
 
       {toast ? (
-        <div key={toast.id} className="ed-toast" role="status" style={{ bottom: bottom + (phone ? 4 : 58), left: (w - geo.rightInset) / 2 }}>
+        <div key={toast.id} className="ed-toast" role="status" style={{ bottom: bottom + 4, left: (w - geo.rightInset) / 2 }}>
           {toast.text}
         </div>
       ) : null}
