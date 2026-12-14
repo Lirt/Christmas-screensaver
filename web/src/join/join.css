@@ -18,6 +18,14 @@
   gap: 14px;
   justify-content: center;
 }
+/* iPhone Safari tip line under "Let's go": the artwork gives up a bit of room for it */
+.join-screen--tip {
+  --nick-chrome: 525px;
+}
+.join-foot--tip .join-linkbtn {
+  padding: 2px 4px;
+  font-weight: 700;
+}
 /* nickname screen, short phones: the artwork shrinks and the hill goes, so "Let's go" is never under the browser bar */
 @media (max-width: 699px) {
   .join-screen--nick .join-art {

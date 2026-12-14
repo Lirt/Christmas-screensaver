@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { STAGE_H, STAGE_W } from '@shared';
 import { useSession, type PhoneSession } from '../session';
+import { AddToHomeScreenDialog, FullscreenMenuItem } from '../ui';
 import { StatusPill, closeScene, openScene, saveNow, useScene, useSceneStore } from '../sync';
 import { useReplayTips } from '../join';
 import { useEditor } from './editorStore';
@@ -132,6 +133,7 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
               >
                 Help
               </button>
+              <FullscreenMenuItem onDone={() => setMenu(false)} />
               {!readOnly ? (
                 <button
                   role="menuitem"
@@ -158,6 +160,7 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
             </div>
           </>
         ) : null}
+        <AddToHomeScreenDialog />
       </div>
 
       <div className="ed-topright" style={{ right }}>

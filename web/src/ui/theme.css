@@ -413,3 +413,16 @@ h3 {
     filter: brightness(1.03);
   }
 }
+
+/* ---------- full screen / Add to Home Screen help (ui/fullscreen.tsx) ---------- */
+.fs-help__text {
+  font-size: 17px;
+  line-height: 1.45;
+  margin: 0 0 16px;
+  color: var(--ink-3);
+}
+.fs-help__share {
+  display: inline-block;
+  vertical-align: -3px;
+  color: #1f6fd6;
+}
