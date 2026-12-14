@@ -89,7 +89,8 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
   const topMsg = !readOnly && layout === 'portrait' && rotateTip && !view3d ? 'rotate' : null;
 
   // The voting pill (vote/PhoneVoteLayer) floats bottom-centre: keep it clear of the sheet, zoom pill and panels.
-  const floatBottom = layout === 'portrait' ? geo.bottomInset + 56 : 0;
+  // Portrait: above the sheet and the zoom pill; landscape: above the zoom pill (bottom right of the scene area).
+  const floatBottom = layout === 'portrait' ? geo.bottomInset + 56 : layout === 'landscape' ? 58 : 0;
   const floatRight = geo.rightInset;
   useEffect(() => {
     const st = document.documentElement.style;
