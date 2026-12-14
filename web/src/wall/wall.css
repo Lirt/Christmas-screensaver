@@ -341,6 +341,17 @@
   font-weight: 700;
   color: var(--ink-2);
 }
+/* many scenes = small tiles: drop the text before it overflows, the QR code matters most */
+@container (max-height: 110px) {
+  .wall-qr-tile__sub {
+    display: none;
+  }
+}
+@container (max-height: 80px) {
+  .wall-qr-tile__text {
+    display: none;
+  }
+}
 
 /* ---------- focus ---------- */
 .wall-focus {
