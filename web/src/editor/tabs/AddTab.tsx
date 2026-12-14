@@ -1,4 +1,4 @@
-// Add tab: search, category chips, sticker grid; "My creations" = this scene's svg/code/tixy items (tap duplicates).
+// Add tab: search + category select in one row, sticker grid; "My creations" = this scene's svg/code/tixy items (tap duplicates).
 import { useMemo, useState, type DragEvent, type ReactNode } from 'react';
 import { STICKER_CATEGORIES, stickerUrl, svgUrl, type Item, type Sticker } from '@shared';
 import { useItems, useSceneStore } from '../../sync';
@@ -52,37 +52,39 @@ export function AddTab() {
 
   return (
     <div className="ed-add" aria-disabled={readOnly || undefined}>
-      <label className="ed-search">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" />
-          <path d="M20 20l-4-4" />
-        </svg>
-        <span className="ed-sr">Search stickers</span>
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search: reindeer, lights, snow…"
-          enterKeyHint="search"
-          autoComplete="off"
-        />
-        {query ? (
-          <button className="ed-search-clear" onClick={() => setQuery('')} aria-label="Clear search">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </button>
-        ) : null}
-      </label>
-      {q ? null : (
-        <div className="ed-chips" role="tablist" aria-label="Categories">
-          {CATS.map((c) => (
-            <button key={c} role="tab" aria-selected={c === cat} className={`ed-cat${c === cat ? ' is-on' : ''}`} onClick={() => setCat(c)}>
-              {c}
+      <div className="ed-top">
+        <label className="ed-search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-4-4" />
+          </svg>
+          <span className="ed-sr">Search stickers</span>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search: reindeer, lights, snow…"
+            enterKeyHint="search"
+            autoComplete="off"
+          />
+          {query ? (
+            <button className="ed-search-clear" onClick={() => setQuery('')} aria-label="Clear search">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
             </button>
-          ))}
-        </div>
-      )}
+          ) : null}
+        </label>
+        {q ? null : (
+          <select className="ed-select ed-select--compact" aria-label="Category" value={cat} onChange={(e) => setCat(e.target.value as Cat)} data-testid="cat-select">
+            {CATS.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
       <div className="ed-grid">
         {shown.map((s) => (
           <button
