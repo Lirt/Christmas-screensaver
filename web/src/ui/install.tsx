@@ -108,7 +108,7 @@ export function InstallOffer({ idle }: { idle?: () => boolean }) {
           <img className="fs-offer__icon" src="/icon-192.png" alt="" width="56" height="56" />
           <div className="fs-offer__text">
             <h2 className="fs-offer__title">Play full screen</h2>
-            <p className="fs-offer__sub">{native ? 'Install the app (1 tap): no browser bars.' : 'Add it to your Home Screen: no browser bars.'}</p>
+            <p className="fs-offer__sub">{native ? 'Install the app (1 tap): no browser bars.' : 'Add to Home Screen: no browser bars.'}</p>
           </div>
         </div>
         {native ? (
