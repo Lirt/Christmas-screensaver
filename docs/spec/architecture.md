@@ -89,6 +89,9 @@ The scene picture can be drawn with WebGL (`web/src/stage/gl/`); the DOM rendere
   Falls back to DOM, for the rest of the page life, on: no context, context lost (`__xmasGl.lose()` simulates it),
   probe failure (Firefox: SMIL in an `<img>` does not tick for `drawImage`). The 3D view and the Christmas surprise
   (WAAPI on DOM items) always use DOM (`forceDom()` during the surprise).
+- **Grid stages stay DOM** (wall tiles, phone vote cards): GL is for the editor, focus, tour and podium. With 15 wall
+  tiles the Redmi 12C ran 7 fps in GL vs 23 fps in DOM, and a Mac was equal. `?glgrid=1` tries GL there
+  (localStorage `xmas.glgrid`, `?glgrid=0` clears it).
 - **One shared WebGL1 context** for all stages (premultiplied alpha, no AA). Present mode `copy` (default): the
   only GL stage on the page shows the shared canvas itself ("solo", editor, focus, tour); with more stages (wall
   grid, vote cards) each stage's region is copied with 2D `drawImage`. `?glpresent=bitmap` (OffscreenCanvas +
