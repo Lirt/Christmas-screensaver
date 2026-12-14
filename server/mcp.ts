@@ -1,4 +1,4 @@
-// MCP server (TECH-PLAN §7, step 11 + sketch tools of step 17): POST /mcp/:key, stateless Streamable HTTP.
+// MCP server (docs/spec/architecture.md): POST /mcp/:key, stateless Streamable HTTP.
 // Also serves GET /api/scenes/:id/prompt (the "Copy AI prompt" text, built in agent-text.ts).
 import vm from 'node:vm';
 import type { Express, NextFunction, Request, Response } from 'express';
@@ -743,7 +743,7 @@ export function register(app: Express): void {
     res.set('Allow', 'POST, OPTIONS').status(405).json(rpcError(-32000, 'Method not allowed. This MCP server is stateless: use POST.'));
   });
 
-  // "Copy AI prompt" for people without an agent (TECH-PLAN §7).
+  // "Copy AI prompt" for people without an agent (docs/spec/architecture.md).
   app.get('/api/scenes/:id/prompt', requireSceneKey, (req, res) => {
     const type = String(req.query.type ?? 'svg') as PromptType;
     if (!PROMPT_TYPES.includes(type)) {

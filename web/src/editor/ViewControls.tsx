@@ -1,33 +1,7 @@
-// Zoom pill (laptop: − / % / + / Whole), the phones' top-row Whole button, and the minimap shown while zoomed in.
+// The Whole button (top row, all layouts) and the minimap shown while zoomed in.
 import { useEffect, useMemo, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { LAYERS, STAGE_H, STAGE_W, baseLayerUrl, clamp } from '@shared';
 import { useEditor } from './editorStore';
-
-export function ZoomPill({ style }: { style?: CSSProperties }) {
-  const zoom = useEditor((s) => s.zoom);
-  const view3d = useEditor((s) => s.view3d);
-  const ed = useEditor.getState;
-  return (
-    <div className="ed-zoom" style={style}>
-      <button className="ed-zoom-btn" aria-label="Zoom out" onClick={() => ed().zoomBy(1 / 1.5)} disabled={zoom <= 1.001}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
-          <path d="M5 12h14" />
-        </svg>
-      </button>
-      <div className="ed-zoom-pct" aria-live="polite">
-        {Math.round(zoom * 100)}%
-      </div>
-      <button className="ed-zoom-btn" aria-label="Zoom in" onClick={() => ed().zoomBy(1.5)}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
-          <path d="M12 5v14M5 12h14" />
-        </svg>
-      </button>
-      <button className="ed-zoom-whole" onClick={() => ed().resetView()} aria-pressed={zoom <= 1.001 && !view3d}>
-        Whole
-      </button>
-    </div>
-  );
-}
 
 /**
  * Phones (top row): zoom to the whole scene. Disabled while the whole scene is already shown (zoom 1; the 3D view

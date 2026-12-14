@@ -1,4 +1,4 @@
-// Voting (TECH-PLAN §1, §6, §10): public vote info, one ballot per scene, and the admin state/results routes.
+// Voting (docs/spec/product.md): public vote info, one ballot per scene, and the admin state/results routes.
 //
 // Decisions:
 // - A scene may cast a ballot only with a base and at least one live item (403 empty_scene).

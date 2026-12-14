@@ -1,4 +1,4 @@
-// Voting on the phone (TECH-PLAN §10, prototype VoteFlow.dc.html). Mounted by PhoneApp on top of the editor.
+// Voting on the phone (docs/spec/product.md, prototype VoteFlow.dc.html). Mounted by PhoneApp on top of the editor.
 // open: "Voting is open" sheet -> rank (tap 1st/2nd/3rd) -> check & send (podium) -> "Ballot sent" (change until close).
 // revealed: "Results are on the big screen!". closed: renders nothing.
 import { useEffect, useMemo, useRef, useState } from 'react';

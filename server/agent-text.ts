@@ -1,4 +1,4 @@
-// Text for AI agents: MCP server instructions, tool guides and the "Copy AI prompt" text (TECH-PLAN §7).
+// Text for AI agents: MCP server instructions, tool guides and the "Copy AI prompt" text (docs/spec/architecture.md).
 // Shared by server/mcp.ts and GET /api/scenes/:id/prompt.
 import {
   MAX_CODE_BYTES,
@@ -9,11 +9,6 @@ import {
   STAGE_W,
 } from '@shared';
 import type { Anchor, BaseScene, Item, Scene } from '@shared';
-
-export const DEFAULT_PALETTE = [
-  '#3A86E8', '#6CB8F5', '#FFE27A', '#FFFFFF', '#E6F6FF', '#8A5A2B', '#187A43', '#2FA36B',
-  '#D7322A', '#9E1F19', '#FFC531', '#FF5A5A', '#5AE08F',
-];
 
 const PALETTE_LINE =
   'Palette (style "Toy workshop"): sky blue #3A86E8 / #6CB8F5, moon yellow #FFE27A, snow white #FFFFFF / #E6F6FF, ' +

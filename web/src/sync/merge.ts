@@ -1,4 +1,4 @@
-// Pure op application, mirroring the server rules (TECH-PLAN §5):
+// Pure op application, mirroring the server rules (docs/spec/architecture.md):
 //   put = create or replace; patch merges field by field; put/patch on a deleted item is ignored; delete wins.
 import type { Item, Op } from '@shared';
 

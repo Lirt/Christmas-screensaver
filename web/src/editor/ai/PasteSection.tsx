@@ -1,5 +1,5 @@
 // Paste: "Copy AI prompt" for people with only a chatbot, and the paste box that detects svg / code / tixy,
-// previews it and adds it to the scene (TECH-PLAN §7 "Without an agent").
+// previews it and adds it to the scene (docs/spec/architecture.md).
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../../ui';
 import { useSession } from '../../session';

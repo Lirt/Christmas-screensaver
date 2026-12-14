@@ -2,7 +2,7 @@ import { create } from 'zustand';
 
 /**
  * The phone's identity: which scene this device edits. Persisted in localStorage so a returning
- * device skips the nickname (TECH-PLAN §10 Join). Written by the join flow, read by the editor.
+ * device skips the nickname (docs/spec/product.md Join). Written by the join flow, read by the editor.
  *
  * Phone app screens (App.tsx PhoneApp):
  *   no session            -> JoinScreen (nickname, team sheet)

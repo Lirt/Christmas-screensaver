@@ -1,5 +1,4 @@
 export { JoinScreen } from './JoinScreen';
-export { NotYouLink, type NotYouLinkProps } from './NotYouLink';
 export {
   FirstVisitTips,
   useReplayTips,

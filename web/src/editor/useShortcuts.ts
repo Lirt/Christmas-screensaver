@@ -1,4 +1,4 @@
-// Laptop keyboard shortcuts (TECH-PLAN §10 Editor, step 18).
+// Laptop keyboard shortcuts (docs/spec/product.md).
 //   Cmd/Ctrl+Z undo · Cmd/Ctrl+Shift+Z or Ctrl+Y redo · Cmd/Ctrl+S save now · Delete/Backspace delete · Cmd/Ctrl+D duplicate
 //   arrows nudge 4 px (Shift = 40 px) · [ ] send backward / bring forward · H / V flip sideways / upside down
 //   Escape deselect / leave 3D · 0 zoom to the whole scene

@@ -1,4 +1,4 @@
-// Scene routes: base scene, poll, ops, item status (TECH-PLAN §5, §6).
+// Scene routes: base scene, poll, ops, item status (docs/spec/architecture.md).
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Express, Request, Response } from 'express';

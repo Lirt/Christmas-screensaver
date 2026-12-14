@@ -1,7 +1,7 @@
 // Imperative controller for Čert: views, input, walking, attacks, enter/exit. The React component renders the DOM
 // (overlay, actor, control bar) and mirrors `CertUiState`.
 //
-// Rules (TECH-PLAN §10):
+// Rules (docs/spec/product.md):
 // - Walking never breaks anything. Only the weapons do, and only in a focused scene (one stage), never in the grid.
 // - Čert is bound to a view (the grid, or one focused scene). When the admin switches views he stays behind; the
 //   bar offers "Call Čert here" (or a click in the area) and he walks in from a side.

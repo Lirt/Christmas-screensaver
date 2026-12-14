@@ -1,4 +1,4 @@
-// GET /api/admin/export: everything as one downloadable JSON (TECH-PLAN §13 "after the event"). Never includes scene keys.
+// GET /api/admin/export: everything as one downloadable JSON (docs/spec/operations.md). Never includes scene keys.
 import type { Express } from 'express';
 import type { AdminExport, Ballot, Item } from '@shared';
 import { currentSeq, db } from '../db';

@@ -1,4 +1,4 @@
-// Sync client (TECH-PLAN §5, step 6).
+// Sync client (docs/spec/architecture.md).
 export {
   useSceneStore,
   openScene,

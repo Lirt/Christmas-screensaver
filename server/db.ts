@@ -1,4 +1,4 @@
-// SQLite via the built-in node:sqlite (no native build). Schema from TECH-PLAN §3.
+// SQLite via the built-in node:sqlite (no native build). Schema from docs/spec/architecture.md.
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';

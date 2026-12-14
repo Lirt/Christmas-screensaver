@@ -35,7 +35,7 @@ const INITIAL: CertUiState = { active: false, tool: 'walk', hasView: false, inVi
 /**
  * The Christmas surprise: a cute 2D Čert the admin steers around the wall. Walking is harmless; in a focused scene
  * he can smash things with coal hands (coal stays where he hit) or throw fire (hands and mouth in turn).
- * Client-only; nothing is sent anywhere. See TECH-PLAN §10.
+ * Client-only; nothing is sent anywhere. See docs/spec/product.md.
  */
 export function ChristmasSurprise({
   active,

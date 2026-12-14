@@ -1,4 +1,4 @@
-// GET /api/wall?since=seq: the wall's poll (TECH-PLAN §5, §6). Public read, never includes scene keys.
+// GET /api/wall?since=seq: the wall's poll (docs/spec/architecture.md). Public read, never includes scene keys.
 import type { Express } from 'express';
 import type { WallPollResponse } from '@shared';
 import { currentSeq, db } from '../db';

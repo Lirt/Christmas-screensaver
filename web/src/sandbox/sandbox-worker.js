@@ -1,5 +1,5 @@
 /*
- * Sandbox worker for code and tixy items (TECH-PLAN §8).
+ * Sandbox worker for code and tixy items (docs/spec/architecture.md).
  *
  * Plain JS on purpose: no build step. The server serves this file at GET /sandbox.js (server/sandbox-route.ts) and
  * prepends `self.__SANDBOX_CFG = {...}` with the SANDBOX constants of shared/limits.ts, so the budgets live in one place.

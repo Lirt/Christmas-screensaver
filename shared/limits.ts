@@ -1,4 +1,4 @@
-// Shared limits and small pure helpers. Used by server, web and MCP (TECH-PLAN §5, §8, §9).
+// Shared limits and small pure helpers. Used by server, web and MCP (docs/spec/architecture.md).
 
 /** Virtual stage, origin top-left. Item x,y is the item's centre. */
 export const STAGE_W = 1920;
@@ -32,7 +32,7 @@ export const MAX_STROKES_PER_SKETCH = 40;
 export const MAX_ID_CHARS = 64;
 /** Item ids, sticker ids and op ids: url-safe only (nanoid's alphabet). */
 export const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
-/** Whole-wall caps (TECH-PLAN §9): total scenes, and creation of NEW scenes (token bucket, joins of existing nicknames are free). */
+/** Whole-wall caps (docs/spec/architecture.md): total scenes, and creation of NEW scenes (token bucket, joins of existing nicknames are free). */
 export const MAX_SCENES = 400;
 export const JOIN_NEW_PER_MINUTE = 30;
 export const JOIN_NEW_BURST = 60;
@@ -65,7 +65,7 @@ export function nameKey(nickname: string): string {
   return cleanNickname(nickname).toLowerCase();
 }
 
-// Polling and saving (TECH-PLAN §5)
+// Polling and saving (docs/spec/architecture.md)
 export const EDITOR_POLL_MS = 2000;
 export const WALL_POLL_MS = 3000;
 export const FLUSH_DEBOUNCE_MS = 2000;
@@ -76,7 +76,7 @@ export const AGENT_CONNECTED_MS = 60_000;
 /** Auto-tour: seconds per scene. */
 export const TOUR_SCENE_MS = 8000;
 
-// Sandbox budgets (TECH-PLAN §8)
+// Sandbox budgets (docs/spec/architecture.md)
 export const SANDBOX = {
   maxCanvasW: 960,
   maxCanvasH: 540,
@@ -93,7 +93,6 @@ export const SANDBOX = {
   blockedGlobals: ['fetch', 'XMLHttpRequest', 'WebSocket', 'importScripts', 'EventSource', 'indexedDB', 'caches'],
 } as const;
 
-export const ADMIN_PIN_LENGTH = 4;
 /** Wrong tries per IP before that IP is locked out for ADMIN_PIN_LOCK_MS. */
 export const ADMIN_PIN_MAX_TRIES = 5;
 export const ADMIN_PIN_LOCK_MS = 60_000;

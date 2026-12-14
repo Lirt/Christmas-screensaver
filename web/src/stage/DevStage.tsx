@@ -1,4 +1,4 @@
-// /dev/stage: a hard-coded scene rendered in a 390 px box and full screen, with a 3D toggle (TECH-PLAN step 4).
+// /dev/stage: a hard-coded scene rendered in a 390 px box and full screen, with a 3D toggle.
 import { useCallback, useState } from 'react';
 import { LAYERS, type Effect, type Item, type Layer, type Point, type SvgItem } from '@shared';
 import { Stage } from './Stage';

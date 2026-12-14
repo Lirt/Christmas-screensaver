@@ -1,4 +1,4 @@
-// <Stage> renderer (TECH-PLAN §4, step 4).
+// <Stage> renderer (docs/spec/architecture.md).
 export {
   Stage,
   useStageFit,

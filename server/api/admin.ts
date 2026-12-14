@@ -1,4 +1,4 @@
-// Admin: PIN login with a persisted session cookie, hide/unhide (TECH-PLAN §6, §9).
+// Admin: PIN login with a persisted session cookie, hide/unhide (docs/spec/architecture.md).
 // The voting step adds /api/admin/vote and /api/admin/results to this file's neighbours using `requireAdmin`.
 import { createHash, randomBytes } from 'node:crypto';
 import type { Express, NextFunction, Request, Response } from 'express';

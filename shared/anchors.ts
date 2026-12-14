@@ -1,4 +1,4 @@
-// Content types (base scenes, stickers, anchors) and anchor placement (TECH-PLAN §7, §11).
+// Content types (base scenes, stickers, anchors) and anchor placement (docs/spec/architecture.md).
 import { STAGE_H, STAGE_W, clamp } from './limits';
 import type { Layer } from './types';
 
@@ -81,7 +81,7 @@ const GOLDEN_ANGLE = 2.399963229728653;
 /**
  * Resolve `at` to the CENTRE (x, y) of an item of size `size` on the 1920x1080 stage.
  *
- * Rules (TECH-PLAN §7):
+ * Rules (docs/spec/architecture.md):
  * - surface anchor: the item's bottom centre sits on the anchor point (centre = point - h/2).
  * - area anchor: the item is centred in the area box.
  * - `{anchor, dx, dy}`: the same, then shifted by dx, dy (stage px).

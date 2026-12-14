@@ -1,4 +1,4 @@
-// SVG sanitiser (TECH-PLAN §9) and the GET /svg/:itemId/:rev.svg route.
+// SVG sanitiser (docs/spec/architecture.md) and the GET /svg/:itemId/:rev.svg route.
 //
 // Approach: parse as XML with @xmldom/xmldom, then REBUILD the markup from scratch with our own serialiser, keeping
 // only allowlisted elements and safe attributes. Output elements are always un-prefixed in the SVG namespace, so

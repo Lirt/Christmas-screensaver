@@ -1,4 +1,4 @@
-// The contract between server, web and MCP. Mirrors TECH-PLAN §3, §5, §6.
+// The contract between server, web and MCP. Mirrors docs/spec/architecture.md.
 
 // ---------- Layers and effects ----------
 
@@ -108,7 +108,7 @@ export type ItemDataByKind = {
   image: ImageData;
 };
 
-// ---------- Ops (TECH-PLAN §5) ----------
+// ---------- Ops (docs/spec/architecture.md) ----------
 
 /** Fields a patch may change. `id` and `kind` can never change. `data` is replaced as a whole. */
 export type ItemPatch = Partial<Omit<ItemBase, 'id'>> & { data?: Item['data'] };
@@ -149,7 +149,7 @@ export interface Scene {
   createdAt: number;
 }
 
-// ---------- API payloads (TECH-PLAN §6) ----------
+// ---------- API payloads (docs/spec/architecture.md) ----------
 
 export interface ApiError { error: string; message?: string }
 

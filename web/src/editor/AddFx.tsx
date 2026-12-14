@@ -1,4 +1,4 @@
-// Fly-in + 3 s highlight for a freshly added item (TECH-PLAN §10 polish; fed by addFxStore.ts).
+// Fly-in + 3 s highlight for a freshly added item (fed by addFxStore.ts).
 //  - Flight (~650 ms): a ghost copy of the picture flies from the tapped tile to the item's spot, with an arc, a
 //    little spin and a bounce at landing. The real item is hidden (a tiny <style> rule) until the ghost lands.
 //  - Highlight (3 s): a golden dashed ring with twinkling sparkles in a small box over the item (it follows pan and

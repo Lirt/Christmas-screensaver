@@ -1,4 +1,4 @@
-/* Editor (TECH-PLAN §10, style A tokens §14). Prototypes: PhonePortrait.dc.html, PhoneLandscape.dc.html. */
+/* Editor (docs/spec/product.md, style A tokens in docs/spec/design.md). Prototypes: PhonePortrait.dc.html, PhoneLandscape.dc.html. */
 
 body.ed-lock {
   overflow: hidden;
@@ -677,55 +677,7 @@ button.ed-menu-item:focus-visible {
   pointer-events: none;
 }
 
-/* ---------- zoom pill, minimap ---------- */
-.ed-zoom {
-  position: absolute;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  background: #fff;
-  border-radius: 999px;
-  padding: 3px;
-  box-shadow: 0 3px 0 #8cc8ea;
-  transition:
-    bottom 0.3s var(--ease-pop),
-    right 0.3s var(--ease-pop);
-}
-.ed-zoom-btn {
-  width: 40px;
-  height: 40px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--navy);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-}
-.ed-zoom-btn:disabled {
-  color: #a9b6c4;
-}
-.ed-zoom-btn:active:not(:disabled) {
-  background: var(--field);
-}
-.ed-zoom-pct {
-  font-size: 13px;
-  font-weight: 800;
-  min-width: 44px;
-  text-align: center;
-}
-.ed-zoom-whole {
-  height: 40px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 999px;
-  background: #17325c;
-  color: #fff;
-  font-size: 13px;
-  font-weight: 800;
-}
+/* ---------- minimap ---------- */
 .ed-minimap {
   position: absolute;
   z-index: 10;
@@ -1352,8 +1304,6 @@ button.ed-menu-item:focus-visible {
     background-color: #f1f9ff;
   }
   /* flat buttons: tint only */
-  .ed-root .ed-zoom-btn:hover:not(:disabled):not(.is-on),
-  .ed-root .ed-zoom-whole:hover:not(:disabled):not(.is-on),
   .ed-root .ed-menu-item:hover:not(:disabled):not(.is-on),
   .ed-root .ed-tab:hover:not(:disabled):not(.is-on),
   .ed-root .ed-icon-btn:hover:not(:disabled):not(.is-on),

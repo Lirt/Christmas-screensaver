@@ -6,3 +6,4 @@ web/dist
 design
 *.md
 !README.md
+docs

@@ -1,4 +1,4 @@
-// Pure scoring for the vote (TECH-PLAN §1): 3/2/1 points, tie-breaker = total points, then more 1st places,
+// Pure scoring for the vote (docs/spec/product.md): 3/2/1 points, tie-breaker = total points, then more 1st places,
 // then more 2nd places, otherwise a shared place. No database access here, so it is easy to test.
 import type { Ballot, ResultRow } from '@shared';
 

@@ -2,7 +2,7 @@
 
 A Christmas "screensaver" web app for a local IT meetup. People scan a QR code, pick a nickname and a base scene and
 decorate it on their phone (or with their own AI agent through MCP). An admin wall shows all scenes.
-Specs: `TECH-PLAN.md` (build plan), `design/README.md` (UI), `christmas-screensaver.md` (product history).
+Specs: `docs/spec/` (what the app does, how it is built and run), `design/README.md` (older UI prototypes).
 
 ## Local dev
 
@@ -66,4 +66,4 @@ cp data/christmas.db* backup/
 
 The loadtest scenes are named `loadtest-<n>`; hide them from the wall (admin) or wipe the DB afterwards.
 Fallback if the venue network or Fly misbehaves: run on the laptop (see "Backup: run on a laptop") and start
-`cloudflared tunnel --url http://localhost:3000`, with `PUBLIC_URL` set to the printed URL. Full checklist: `TECH-PLAN.md` §13.
+`cloudflared tunnel --url http://localhost:3000`, with `PUBLIC_URL` set to the printed URL. Full checklist: `docs/spec/operations.md`.

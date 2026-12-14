@@ -6,14 +6,14 @@ own AI agent through our MCP server). An admin wall shows all scenes, auto-tours
 "Christmas surprise" monster.
 
 ## Read first
-1. `TECH-PLAN.md`: the build spec. Build in the order of its §12 (components one by one). It wins over older notes.
-2. `design/README.md` and `design/prototypes/`: the accepted UI (style A "Toy workshop"). Match layout, copy and the
-   style tokens in `TECH-PLAN.md` §14. Live canvas: https://claude.ai/artifact/5zspTG6G16ehiKJQ1MxxWe
-3. `christmas-screensaver.md`: product decisions and history (rounds 1–11) when you need the "why".
+1. `docs/spec/README.md`: what the app is, with links to the product, design, architecture and operations specs.
+   The app is the truth: if the spec and the code differ, fix whichever is wrong.
+2. `docs/spec/design.md`: the look (style A "Toy workshop"), tokens and layout rules. `design/` has the older
+   prototypes for reference only (the app wins). Live canvas: https://claude.ai/artifact/5zspTG6G16ehiKJQ1MxxWe
 
 ## Working agreements
 - The user trusts Claude with technical decisions and with screens that have no prototype: decide, note the decision
-  in `TECH-PLAN.md`, and keep going. Ask only about product or look changes to the prototyped screens.
+  in the matching `docs/spec` file, and keep going. Ask only about product or look changes to the prototyped screens.
 - Phones first (portrait and landscape), laptops too. The scene is the main part of the screen; controls are small.
 - No server-side AI and no API keys: AI comes from users' own agents through MCP.
 - Keep it playful, colourful, elfy. No cyberpunk or hacker look.

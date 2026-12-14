@@ -1,4 +1,4 @@
-// The control panel: portrait bottom sheet, landscape rail + side panel, laptop docked panel (TECH-PLAN §10).
+// The control panel: portrait bottom sheet, landscape rail + side panel, laptop docked panel (docs/spec/product.md).
 import type { ReactNode } from 'react';
 import { useEditor, type EditorTab } from './editorStore';
 import { AddTab } from './tabs/AddTab';

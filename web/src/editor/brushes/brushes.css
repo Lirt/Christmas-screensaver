@@ -1,4 +1,4 @@
-/* Brushes tab (TECH-PLAN §14 style A tokens). */
+/* Brushes tab (docs/spec/design.md style A tokens). */
 .br-tab {
   display: flex;
   flex-direction: column;
