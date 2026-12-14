@@ -1,4 +1,4 @@
-// Typed fetch helpers for every endpoint in TECH-PLAN §6.
+// Typed fetch helpers for every endpoint in docs/spec/architecture.md.
 import { nanoid } from 'nanoid';
 import {
   HEADER_SCENE_KEY,

@@ -1,4 +1,4 @@
-/* <Stage> renderer (TECH-PLAN §4). Sizes inside .stage-box are stage px (1920x1080). */
+/* <Stage> renderer (docs/spec/architecture.md). Sizes inside .stage-box are stage px (1920x1080). */
 
 .stage-host {
   position: relative;
@@ -278,7 +278,7 @@
   width: max-content;
 }
 
-/* ---------- Code / tixy placeholder (replaced in step 14) ---------- */
+/* ---------- Code / tixy wrapper ---------- */
 .stage-code {
   position: relative;
   width: 100%;
@@ -326,7 +326,7 @@
   }
 }
 
-/* Live code/tixy canvas (step 14): transparent, the code draws the picture. */
+/* Live code/tixy canvas: transparent, the code draws the picture. */
 .stage-code--live {
   background: none;
   border-radius: 0;

@@ -6,7 +6,7 @@ import { ROOT_DIR } from './config';
 
 const WORKER_FILE = path.join(ROOT_DIR, 'web', 'src', 'sandbox', 'sandbox-worker.js');
 
-/** Own CSP for the worker script: user code can be compiled (unsafe-eval) but cannot reach the network (TECH-PLAN §8). */
+/** Own CSP for the worker script: user code can be compiled (unsafe-eval) but cannot reach the network (docs/spec/architecture.md). */
 export const SANDBOX_CSP = "script-src 'self' 'unsafe-eval'; connect-src 'none'; default-src 'none'";
 
 let cache: { mtimeMs: number; body: string } | null = null;

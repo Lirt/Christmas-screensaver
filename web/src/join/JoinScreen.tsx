@@ -10,7 +10,7 @@ import { Logo } from './Logo';
 import './join.css';
 
 /**
- * Join flow (TECH-PLAN §10, prototype design/prototypes/JoinFlow.dc.html).
+ * Join flow (docs/spec/product.md, prototype design/prototypes/JoinFlow.dc.html).
  *   no session           -> nickname screen (+ "name already has a scene" sheet)
  *   session, no baseId   -> base scene picker
  * App.tsx shows the editor as soon as the session has a baseId.

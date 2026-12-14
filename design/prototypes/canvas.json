@@ -65,7 +65,7 @@
       "w": 420,
       "size": 24,
       "fill": "green",
-      "text": "Accepted designs only: style A \"Toy workshop\". Build these. Rejected looks (pixel, paper, candy) and the first editor draft were removed; they stay in the version history. Spec: TECH-PLAN.md in the repo (section \"Style A tokens\" has fonts, colours and button shapes). Screens not drawn here are built in code in the same style. Scenes, names and the QR code are placeholders."
+      "text": "Accepted designs only: style A \"Toy workshop\". Build these. Rejected looks (pixel, paper, candy) and the first editor draft were removed; they stay in the version history. Spec: docs/spec/design.md in the repo (fonts, colours and button shapes). Screens not drawn here are built in code in the same style. Scenes, names and the QR code are placeholders."
     },
     "tE": {
       "x": 0,

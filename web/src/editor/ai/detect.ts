@@ -1,5 +1,5 @@
 // "Paste SVG / code": find out what the user pasted and pull the useful part out of chatbot answers
-// (markdown fences, prose around it, `(t,i,x,y) =>` prefixes). TECH-PLAN §7 "Without an agent".
+// (markdown fences, prose around it, `(t,i,x,y) =>` prefixes).
 import { MAX_CODE_BYTES, MAX_SVG_BYTES, MAX_TIXY_EXPR_CHARS } from '@shared';
 
 export type Detected =

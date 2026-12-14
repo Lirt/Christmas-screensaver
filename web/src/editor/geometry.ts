@@ -1,4 +1,4 @@
-// Screen layout of the editor: which layout, how big the panel is, where the scene fits (TECH-PLAN §10).
+// Screen layout of the editor: which layout, how big the panel is, where the scene fits (docs/spec/product.md).
 import { useEffect, useState } from 'react';
 import { computeFit, type ViewTransform } from '../stage';
 import { MAX_ZOOM, type LayoutMode, type Rect } from './editorStore';

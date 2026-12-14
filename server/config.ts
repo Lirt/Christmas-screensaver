@@ -14,7 +14,7 @@ export const ADMIN_PIN_SET = Boolean(process.env.ADMIN_PIN);
 /** null = admin login is disabled (production without ADMIN_PIN: never fall back to the well-known dev PIN). */
 export const ADMIN_PIN: string | null = process.env.ADMIN_PIN || (PROD ? null : '122512');
 
-/** Content-Security-Policy for the app's HTML responses (TECH-PLAN §9). */
+/** Content-Security-Policy for the app's HTML responses (docs/spec/architecture.md). */
 export const APP_CSP =
   "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; " +
   "connect-src 'self'; worker-src 'self'; frame-ancestors 'none'";

@@ -1,4 +1,4 @@
-// Copy to the clipboard in a way that also works on iOS Safari (TECH-PLAN step 12).
+// Copy to the clipboard in a way that also works on iOS Safari.
 import { useEditor } from '../editorStore';
 
 /** Old-school copy through a temporary textarea (works inside a tap handler on iOS and over plain http). */

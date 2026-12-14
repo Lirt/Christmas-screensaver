@@ -1,4 +1,4 @@
-// Connect: agent status light, the personal MCP URL, per-agent setup commands (TECH-PLAN §7 "Connect panel commands").
+// Connect: agent status light, the personal MCP URL, per-agent setup commands (docs/spec/architecture.md).
 import { useEffect, useState } from 'react';
 import { AGENT_CONNECTED_MS } from '@shared';
 import { Icon } from '../../ui';

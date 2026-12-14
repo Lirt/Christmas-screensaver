@@ -22,4 +22,4 @@ Notes:
 - `JoinFlow.dc.html` contains placeholder art for the 4 base scenes and 8 sample scenes as path data in a
   320×180 box (`this.SCN` in its script). Scale ×6 for the 1920×1080 stage if you want a quick start for
   `content/bases/`.
-- Style tokens (fonts, colours, button shapes) are listed in `TECH-PLAN.md` § "Style A tokens".
+- Style tokens (fonts, colours, button shapes) are listed in `docs/spec/design.md`. The prototypes are older than the app; the app wins.

@@ -1,4 +1,4 @@
-// Sync client for the open scene (TECH-PLAN §5, step 6).
+// Sync client for the open scene (docs/spec/architecture.md).
 //
 // visible items = serverItems  +  settling ops (acked, not yet seen in a poll)  +  outbox ops (not acked)
 //                 + drag preview (never sent)

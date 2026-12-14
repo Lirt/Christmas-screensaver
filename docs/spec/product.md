@@ -1,0 +1,160 @@
+# Product: screens and flows
+
+Phones come first (portrait and landscape), laptops work too. The scene is the main part of every screen; controls
+are small and grouped in tabs.
+
+## Join (phone and laptop at `/`)
+
+1. **Nickname screen.** The logo, one field, a dice button for a random funny nickname, and the line "Same nickname =
+   Same team/scene". Nickname rules: 2 to 16 characters, letters, digits, space and `- _ . &`.
+   A returning device skips this screen (the nickname and scene key are kept in `localStorage`). On phones a
+   one-time "install the app / add to home screen" offer appears here.
+2. **Team sheet.** If the nickname already has a scene, a sheet shows it ("already has a scene") with a preview
+   and a "Join the team" button. Anyone who types a nickname edits that scene. That is the team feature, on purpose.
+3. **Base scene picker.** A big preview plus a scrolling list of 15 base scenes with short captions. Picking
+   one starts the scene.
+4. **Editor with 3 first-visit tips** (spotlight): this is your scene, add your first sticker, got an AI agent?
+   The editor menu has "Help" to replay them.
+
+**Change background** (editor menu) reopens the picker. A person has one background, so a real change erases
+the scene. If the scene has items, a red "Erase your scene?" dialog asks to type `DELETE`. "Cancel" restores the
+old background. It is hidden while voting is open. **Log out** forgets the scene on this device (the scene stays on the server).
+
+If the organisers remove a scene, the owner's phone returns to the join screen with a message and can start a
+fresh one.
+
+## Editor
+
+### Layout
+
+- **Phone portrait:** the whole scene sits at the top. A bottom sheet has the tabs; it covers about 40% of the
+  screen when open and collapses to the tab bar (tap the active tab or the grip). The scene starts with the full
+  height visible, a little wider than the screen: drag sideways. A tip says "Turn your phone sideways".
+- **Phone landscape:** an icon rail on the right (64 px) plus a panel (216 px max), together at most a third of the width.
+  The scene fits the free area. The panel collapses to the rail.
+- **Laptop** (width 900 px or more): a docked 340 px panel on the right, always open, with its tab row on top.
+  Stickers can be dragged in from the Add tab.
+- **Top-left row:** a pill with your avatar and nickname (on phones just the avatar) that shows the save state
+  and opens a menu (Help, Full screen, Change background, Log out); the **AI** button; the **Layers** menu.
+- **Top-right row:** **Whole** (zoom to the whole scene), **Undo**, **Redo**, **Save now**.
+- Small messages appear as a toast at the bottom ("Moved to the Front layer", "Prompt copied").
+
+### Tabs
+
+| Tab | What it does |
+|---|---|
+| **Add** | Search plus a category select (Popular, Decor, Weather, Characters, My creations). Tap a sticker to place it in the middle of the view; on a laptop drag it onto the scene. "My creations" lists the scene's own svg, code and tixy items (tap to duplicate) |
+| **Brushes** | Draw with one finger (two fingers still move the scene). Brush select: Snow, Grass, Light string, Neon, Garland. Size slider and colour swatches. New drawings go to the Front layer |
+| **Magic pen** | Scribble a rough picture. Strokes made close together and soon after each other join one sketch (max 40 strokes). A "What is it?" line describes it for the AI. See [AI and MCP](#ai-and-mcp) |
+| **Gizmos** | Three sub-tabs: **Tixy** (expression, examples, grid size, shape, two colours, live preview, one Add button), **Code** (a textarea with Run and inline errors), **Paste** (see below) |
+| **Edit** | For the selected item: name and layer, an effect select (None, Sway, Glow, Blink, Spin, Bob, Pulse), layer buttons, Flip sideways and Flip upside down. Code and tixy items also get "Edit code" / "Edit tixy". Tixy items have no effects |
+
+Adding something never selects it. Tapping an item on the scene selects it and opens the Edit tab.
+
+### Working on the scene
+
+- **Select and move:** one finger on an item selects and drags it. On empty space a tap deselects, drag pans when zoomed.
+- **Handles on the selected item:** a corner handle resizes (keeps the shape), side handles stretch one way, a handle above rotates (snaps to 90 degrees, Shift for 15).
+- **Floating toolbar** next to the selected item: effects, forward, back, copy, delete. Size, turn, order, copy and delete live here and on the handles, not in the Edit tab.
+- **Order:** forward moves an item above the next item that overlaps it in the layer; if nothing covers it, it moves to the bottom of the next layer up (and says so).
+- **Layer for new things:** until you pick a layer, stickers use a natural layer (moon, cloud, snowflake, star,
+  sleigh and angel go to Sky; snow pile to Front; the rest to Middle) and brushes go to Front. After you pick one in
+  the Layers menu (or move something), new things go there.
+- **Zoom and pan:** pinch or double-tap on phones, 1x to 5x. Home view, Whole view and free view are three modes;
+  "Whole" is disabled when already whole. A minimap shows where you are while zoomed. There is no zoom pill on phones. On a
+  laptop the mouse wheel zooms around the cursor, trackpad pinch zooms, and right-drag or middle-drag pans. Two-finger
+  gestures never select or move items by accident.
+- **Layers menu:** a popover with an eye and an "Only" button per layer, "All layers", and a 3D switch.
+- **3D view:** the four layers pull apart in 3D. Drag to orbit, pinch or wheel to zoom. Eye buttons float at each
+  layer to dim it. It is view only: nothing can be edited there.
+- **Undo and redo:** 100 steps. Undoing a delete brings the item back under a new id.
+- **Shortcuts (laptop):** Ctrl/Cmd+Z undo, Ctrl/Cmd+Shift+Z or Ctrl+Y redo, Ctrl/Cmd+S save, Delete, Ctrl/Cmd+D
+  copy, arrows nudge 4 px (Shift 40), `[` and `]` order, H and V flip, 0 whole scene, Escape deselects or leaves 3D.
+
+### Saving
+
+Changes apply on the device first, then go to the server about 2 seconds later (or at once with Save). The pill shows
+**Saved**, **Saving...**, **Offline, N changes kept on this device** or **Editing paused for voting**. If the network drops, nothing is
+lost: the changes wait on the device and are sent later. The last copy of the scene is also kept, so reopening it
+without network still shows it. Teammates' and the agent's changes appear within about 2 seconds.
+
+## AI and MCP
+
+No server-side AI. Three ways to get AI help:
+
+1. **Connect an agent.** The **AI** button (top row) opens a dialog: a status light ("Agent connected" while a tool was
+   called in the last minute), the personal MCP link with Copy, and a chip per app with the right setup command:
+   Claude Code, Codex, Gemini CLI, Cursor, VS Code, the Claude app (custom connector), or any other agent. Then the
+   user asks something like "Draw a reindeer on the left roof."
+2. **No agent: copy a prompt.** In Gizmos, **Paste** has "Copy AI prompt" for SVG, Code or Tixy. It copies a prompt with the
+   scene description, anchors and format rules for any chatbot.
+3. **Paste the answer.** The paste box detects what it got (SVG, `draw` code, or a single tixy expression), shows a
+   preview and adds it to the scene.
+
+**Magic pen flow.** The user scribbles in Magic pen. The sketch shows as a dashed box "waiting for your AI agent".
+The user can describe it ("What is it?", or "Describe it for your AI agent" in the Edit tab). Then they tell their
+agent "make my sketch nice". The agent reads the sketch (strokes and description) and replaces it with an SVG in
+the same place. Until then the sketch has only that free-text description.
+
+**What agents can do:** read the scene and its anchors, list stickers, add stickers, SVG, code and tixy, move,
+resize or delete items, and read and replace sketches. If the user picked a layer, the agent's new things go there
+unless the agent names a layer. Code errors show up in the scene state so the agent can fix them.
+
+## Wall (`/wall`)
+
+- **Title bar:** "Christmas Wall", **Back to all tiles** (enabled in focus view), **Remove** (in focus view), **Auto-tour**,
+  **Open voting / Close voting / Show results**, **Christmas surprise**.
+- **Grid:** all tiles at once, no scrolling. The column count that gives the biggest 16:9 tiles is chosen. Each tile
+  is the live scene with a nickname pill and an eye button. The last tile is the **QR tile** "Join the wall". Hidden
+  scenes and scenes without a base leave the grid.
+- **Updated:** a tile whose scene changed glows with an "Updated" badge for 20 seconds. The admin's own hide/unhide does not count.
+- **Side menu** "Elves N" (foldable): every nickname. Click to focus (click again to go back), the eye hides or shows,
+  the bin removes the scene for good. Hidden scenes are dimmed, scenes without a base say "picking...".
+- **Focus view:** one scene big, with a big nickname. Esc or "Back to all tiles" returns.
+- **Auto-tour:** full screen, 8 seconds per scene with a crossfade, a big nickname, a corner QR and a small round
+  clock. Scenes that changed since they were last shown come first, then the one shown longest ago, never the same
+  twice in a row. Click or Esc stops it.
+- **Admin PIN:** the wall opens for everyone. A modal with a 6-digit keypad appears when you start voting, use the
+  surprise, hide, or remove. After a correct PIN the action runs, and the browser stays logged in for 3 days.
+- **Hide** takes a scene off the grid, the tour and the ballot. **Remove** deletes it for good (confirmation dialog):
+  its items, its nickname and its key. Its picks on other ballots drop out and the ones below move up. The owner's phone goes back to join.
+- Code and tixy items run at 10 fps in the grid and at full speed in focus view and the tour.
+
+## Voting
+
+- The admin opens voting from the wall. **Editing pauses** on every phone while voting is open and after results.
+- **Phone:** a "Voting is open!" sheet, then rank: tap a scene for 1st, again for 2nd and 3rd, tap a chosen one to
+  remove it. Your own scene is not in the list. 1st is required, 2nd and 3rd are optional (no 3rd without a 2nd).
+  "Check & send" shows the podium, then "Send ballot", then "Ballot sent!". The ballot can be changed until voting
+  closes. **One ballot per scene:** teammates share it. A scene can only vote if it has a base and at least one item.
+- **Wall while open:** "Vote on your phone", a QR code and a live count ("12 of 31 ballots in"). Buttons: "Close voting & show
+  results" and "Cancel voting".
+- **Points:** 3, 2, 1. **Ties:** total points, then more 1st places, then more 2nd places, otherwise a shared place
+  (places go 1, 1, 3).
+- **Hidden scenes** are not on the ballot and get no points, but they may still vote.
+- **Results:** a podium reveals 3rd, then 2nd, then 1st, with the scenes playing live and confetti. Scenes with zero points never
+  stand on it. Buttons: "Back to the wall" (hides the podium only), "Replay", "Reopen editing" (state back to closed).
+- Ballots stay when voting closes or reopens, so an accidental close can be undone. The state can move in any
+  order (closed, open, revealed). Clearing all ballots exists only in the API (`POST /api/admin/vote/reset`), not as a button.
+
+## Christmas surprise (Čert)
+
+A funny devil character (our own design) the admin steers around the wall. It exists only in the admin's browser:
+nothing is saved and nothing is sent to the server. Needs the PIN to switch on.
+
+- A small bar at the top: **Walk** (1), **Coal hands** (2), **Fire** (3), and **Call Čert here** (C) when he is
+  not in the current view. A hint line says what a click does.
+- **Walking** is harmless. **Weapons** only work in the focus view (one scene), not in the grid.
+- **Coal hands:** click a point, he walks there and slams. Items within about 190 stage px fly off, the scene shakes, and coal lumps stay.
+- **Fire:** click a point, he throws fire from his hands or mouth, one after another. Hold the pointer down to keep firing. Items within about
+  210 px burn and turn charred, a second hit turns them to ash. Scorch marks fade.
+- Čert belongs to the view he was called into. Switching views leaves him behind. During the auto-tour he and the bar hide.
+- Damage is remembered per scene while the surprise is on, so it also shows on the grid tile. Turning it off: he waves, walks
+  out, items fly back, char fades, coal pops away.
+- With "reduce motion" set, he fades instead of walking and damage only fades.
+
+## Other behaviour
+
+- **PWA:** a web manifest and an "install the app" offer. There is no service worker, so a reload with no network shows
+  the browser's offline page. Full screen is in the editor menu.
+- **Fonts and assets** are self-hosted, so venue Wi-Fi does not need Google Fonts.

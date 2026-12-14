@@ -1,4 +1,4 @@
-// POST /api/join: find or create a scene by nickname (TECH-PLAN §6).
+// POST /api/join: find or create a scene by nickname (docs/spec/architecture.md).
 import type { Express } from 'express';
 import { customAlphabet, nanoid } from 'nanoid';
 import { JOIN_NEW_BURST, JOIN_NEW_PER_MINUTE, JoinRequestSchema, MAX_SCENES, SCENE_KEY_LENGTH, nameKey } from '@shared';

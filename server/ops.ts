@@ -1,4 +1,4 @@
-// The one place scenes change (TECH-PLAN §5). Used by the HTTP editor API and, later, by the MCP tools.
+// The one place scenes change (docs/spec/architecture.md). Used by the HTTP editor API and the MCP tools.
 // Plain function API, nothing here knows about Express.
 import { nanoid } from 'nanoid';
 import {

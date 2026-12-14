@@ -72,27 +72,6 @@ export function getBase(id: string | null | undefined): BaseScene | undefined {
   );
 }
 
-/** All base scenes (from bases/index.json, else from the sub-directories). */
-export function listBases(): BaseScene[] {
-  const index = load<{ id: string }[]>(
-    path.join(dir(), 'bases', 'index.json'),
-    (text) => {
-      const j = JSON.parse(text) as unknown;
-      return Array.isArray(j) ? j.map((b) => ({ id: typeof b === 'string' ? b : String((b as { id?: unknown })?.id ?? '') })) : [];
-    },
-    [],
-  );
-  let ids = index.map((b) => b.id);
-  if (!ids.length) {
-    try {
-      ids = fs.readdirSync(path.join(dir(), 'bases'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
-    } catch {
-      ids = [];
-    }
-  }
-  return ids.map((id) => getBase(id)).filter((b): b is BaseScene => b !== undefined);
-}
-
 /** The sticker library (content/stickers/stickers.json). */
 export function listStickers(): Sticker[] {
   return load<Sticker[]>(

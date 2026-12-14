@@ -3,7 +3,7 @@ import './logo.css';
 /**
  * "Christmas Screensaver" logo (feedback round 3): the words, a string of glowing lights woven through the letters,
  * a slim pine garland with baubles between the words and a happy reindeer in a Santa hat in the corner. Pure inline SVG, scales with
- * its width. Palette from TECH-PLAN §14. Twinkle is CSS (off for prefers-reduced-motion).
+ * its width. Palette from docs/spec/design.md. Twinkle is CSS (off for prefers-reduced-motion).
  */
 
 const W = 400;

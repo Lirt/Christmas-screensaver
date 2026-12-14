@@ -12,8 +12,8 @@ export interface WallState {
   /** Auto-tour running. */
   touring: boolean;
   /**
-   * HOOK POINT (Christmas surprise, step 16): the title bar button toggles this; `<WallSurpriseSlot/>` should
-   * render the monster while it is true and walk him out / fly the items back when it turns false.
+   * Christmas surprise: the title bar button toggles this; `<WallSurpriseSlot/>` renders the monster while it is true
+   * and walks him out / flies the items back when it turns false.
    */
   surprise: boolean;
   /** Optimistic hide state until the 3 s poll confirms it. */

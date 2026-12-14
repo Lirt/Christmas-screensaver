@@ -1,5 +1,5 @@
 /**
- * Editor-level state (TECH-PLAN §10 Editor, steps 8-9). One zustand store, `useEditor`, shared by the shell
+ * Editor-level state (docs/spec/product.md). One zustand store, `useEditor`, shared by the shell
  * (EditorScreen, SceneView, Panel) and the tab panels in ./tabs. Item changes go through ./actions.ts (undo aware).
  *
  * How a tab plugs in (BrushesTab, AiTab, ...): a tab is a prop-less component rendered inside the panel while it

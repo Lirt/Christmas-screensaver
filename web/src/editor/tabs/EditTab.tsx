@@ -1,4 +1,4 @@
-// Edit tab (TECH-PLAN §10): selected item's name and layer, effect picker, layer, flip. Size, turn, order, copy and
+// Edit tab (docs/spec/product.md): selected item's name and layer, effect picker, layer, flip. Size, turn, order, copy and
 // delete live on the item in the scene (handles + floating toolbar).
 import { LAYERS, type Effect } from '@shared';
 import { useSceneStore } from '../../sync';

@@ -1,5 +1,5 @@
 // Item actions for the editor: every change goes through the sync client (putItem/patchItem/deleteItem) and
-// records its inverse on an undo stack (TECH-PLAN §10 "own undo stack of inverse ops"). See editorStore.ts for
+// records its inverse on an undo stack (docs/spec/product.md). See editorStore.ts for
 // the overview.
 import { nanoid } from 'nanoid';
 import {
