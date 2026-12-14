@@ -1,6 +1,7 @@
 import { Icon } from '../ui';
 import { useWallData } from './context';
 import { useAdminVote } from '../vote/wall';
+import { useRequireAdmin } from './adminAccess';
 import { voteButtonLabel } from './wallActions';
 import { useWallStore } from './wallStore';
 
@@ -14,6 +15,7 @@ export function WallTitleBar({ onOpenVoting }: { onOpenVoting: () => void }) {
   const startTour = useWallStore((s) => s.startTour);
   const surprise = useWallStore((s) => s.surprise);
   const toggleSurprise = useWallStore((s) => s.toggleSurprise);
+  const run = useRequireAdmin(); // the surprise needs the PIN (voting is gated in useOpenVoting / useAdminVote)
 
   return (
     <header className="wall-title">
@@ -29,7 +31,7 @@ export function WallTitleBar({ onOpenVoting }: { onOpenVoting: () => void }) {
         type="button"
         className={`wall-btn wall-btn--navy${surprise ? ' is-on' : ''}`}
         aria-pressed={surprise}
-        onClick={toggleSurprise}
+        onClick={() => run(toggleSurprise)}
       >
         <Icon name="sparkle" size={16} strokeWidth={2.4} />
         Christmas surprise

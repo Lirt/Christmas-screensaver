@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { WALL_UPDATED_GLOW_MS, WALL_POLL_MS } from '@shared';
 import { useWallFeed } from '../sync';
+import { AdminPinDialog } from './adminAccess';
 import { AutoTour } from './AutoTour';
 import { WallDataContext, type WallData } from './context';
 import { FocusView } from './FocusView';
@@ -14,7 +15,7 @@ import { WallVoteLayer } from './WallVoteLayer';
 import { useOpenVoting } from './wallActions';
 import { useWallStore } from './wallStore';
 
-/** The logged-in wall. Layers (z-index): grid/focus < tour 20 < <WallVoteLayer/> 30 < <WallSurpriseSlot/> 40 < pill 50. */
+/** The logged-in wall. Layers (z-index): grid/focus < tour 20 < <WallVoteLayer/> 30 < <WallSurpriseSlot/> 40 < pill 50 < PIN dialog 100. */
 export function Wall({ onOpenVoting }: { onOpenVoting?: () => void }) {
   const feed = useWallFeed();
   const defaultOpenVoting = useOpenVoting();
@@ -131,6 +132,7 @@ export function Wall({ onOpenVoting }: { onOpenVoting?: () => void }) {
         {touring ? <AutoTour /> : null}
         <WallVoteLayer />
         <WallSurpriseSlot />
+        <AdminPinDialog />
         {feed.offline ? <div className="wall-offline">Reconnecting…</div> : null}
       </div>
     </WallDataContext.Provider>

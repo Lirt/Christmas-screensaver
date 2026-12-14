@@ -3,7 +3,7 @@ import { useWallData } from './context';
 import { dotColor } from './hooks';
 import { useWallStore } from './wallStore';
 
-/** Foldable "Elves N" list (ToyWall.dc.html): click a name = focus, the eye hides or unhides. */
+/** Small foldable "Elves N" list: click a name = focus (again = back to the grid), the eye hides or unhides (PIN). */
 export function SideMenu() {
   const { scenes, shown, isHidden } = useWallData();
   const open = useWallStore((s) => s.menuOpen);
@@ -30,7 +30,7 @@ export function SideMenu() {
           aria-expanded={open}
           onClick={toggleMenu}
         >
-          <Icon name={open ? 'chevron-left' : 'chevron-right'} size={20} strokeWidth={2.4} />
+          <Icon name={open ? 'chevron-left' : 'chevron-right'} size={16} strokeWidth={2.4} />
         </button>
       </div>
       {open ? (
@@ -62,13 +62,13 @@ export function SideMenu() {
                     aria-label={`${hidden ? 'Show' : 'Hide'} ${s.nickname}`}
                     onClick={() => void setHidden(s.id, !hidden)}
                   >
-                    <Icon name={hidden ? 'eye-off' : 'eye'} size={20} strokeWidth={2.2} />
+                    <Icon name={hidden ? 'eye-off' : 'eye'} size={15} strokeWidth={2.2} />
                   </button>
                 </div>
               );
             })}
           </div>
-          <div className="wall-menu__hint">Click a name to focus. The eye hides a scene from the wall.</div>
+          <div className="wall-menu__hint">Click a name to focus, again to go back. The eye hides (PIN).</div>
         </>
       ) : null}
     </aside>

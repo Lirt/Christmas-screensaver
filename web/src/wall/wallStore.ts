@@ -1,7 +1,8 @@
 // Wall UI state (zustand). The wall never reads or writes this from outside web/src/wall/ except through the
 // documented hook points (see index.ts): `surprise` for the Christmas surprise agent.
 import { create } from 'zustand';
-import { ApiError, api } from '../sync';
+import { api } from '../sync';
+import { adminLost, requireAdmin, useAdminAccess } from './adminAccess';
 
 export interface WallState {
   /** Scene shown in the focus view, or null for the grid. */
@@ -19,8 +20,6 @@ export interface WallState {
   hideOverride: Record<string, boolean>;
   /** When this admin last toggled a scene (so the hide itself does not make the tile glow "Updated"). */
   hideToggledAt: Record<string, number>;
-  /** An admin call returned 401: the screen goes back to the PIN. */
-  authLost: boolean;
 
   focus: (id: string | null) => void;
   toggleMenu: () => void;
@@ -39,9 +38,9 @@ export const useWallStore = create<WallState>((set, get) => ({
   surprise: false,
   hideOverride: {},
   hideToggledAt: {},
-  authLost: false,
 
-  focus: (id) => set({ focusId: id, touring: false }),
+  // Clicking the scene that is already focused goes back to the grid.
+  focus: (id) => set((s) => ({ focusId: id !== null && s.focusId === id ? null : id, touring: false })),
   toggleMenu: () => set((s) => ({ menuOpen: !s.menuOpen })),
   startTour: () => set({ touring: true, focusId: null }),
   stopTour: () => set({ touring: false }),
@@ -54,6 +53,8 @@ export const useWallStore = create<WallState>((set, get) => ({
       return { hideOverride: rest };
     }),
   async setHidden(id, hidden) {
+    // Hiding needs the PIN: ask first, then come back here.
+    if (useAdminAccess.getState().admin !== true) return requireAdmin(() => void get().setHidden(id, hidden));
     set((s) => ({
       hideOverride: { ...s.hideOverride, [id]: hidden },
       hideToggledAt: { ...s.hideToggledAt, [id]: Date.now() },
@@ -63,7 +64,7 @@ export const useWallStore = create<WallState>((set, get) => ({
       await api.admin.hide(id, hidden);
     } catch (e) {
       get().clearOverride(id);
-      if (e instanceof ApiError && e.status === 401) set({ authLost: true });
+      if (adminLost(e)) requireAdmin(() => void get().setHidden(id, hidden));
     }
   },
 }));

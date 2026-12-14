@@ -13,6 +13,33 @@ interface Layer {
   id: string;
 }
 
+/** Corner clock: the wedge fills and the hand turns once in TOUR_SCENE_MS; keyed per scene, so it restarts on a switch. */
+function TourClock() {
+  const style = { animationDuration: `${TOUR_SCENE_MS}ms` };
+  return (
+    <svg className="wall-tour__clock" viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="32" cy="32" r="29" fill="#fff" stroke="#17325C" strokeWidth="4" />
+      <circle
+        className="wall-tour__clock-wedge"
+        cx="32"
+        cy="32"
+        r="14"
+        fill="none"
+        stroke="#FFC531"
+        strokeWidth="28"
+        pathLength="100"
+        transform="rotate(-90 32 32)"
+        style={style}
+      />
+      <circle cx="32" cy="32" r="27" fill="none" stroke="#17325C" strokeWidth="1.5" strokeOpacity="0.25" />
+      <g className="wall-tour__clock-hand" style={style}>
+        <line x1="32" y1="32" x2="32" y2="9" stroke="#17325C" strokeWidth="4" strokeLinecap="round" />
+      </g>
+      <circle cx="32" cy="32" r="4" fill="#17325C" />
+    </svg>
+  );
+}
+
 /** Full-screen tour: one scene at a time for TOUR_SCENE_MS with a crossfade. Click or Esc stops (Wall handles Esc). */
 export function AutoTour() {
   const { shown, feed, joinUrl } = useWallData();
@@ -92,7 +119,7 @@ export function AutoTour() {
           </div>
         );
       })}
-      {top ? <div key={top.key} className="wall-tour__progress" style={{ animationDuration: `${TOUR_SCENE_MS}ms` }} /> : null}
+      {top ? <TourClock key={top.key} /> : null}
       <QrCorner url={joinUrl} />
       <div className="wall-tour__hint">Click or press Esc to stop the tour</div>
     </div>

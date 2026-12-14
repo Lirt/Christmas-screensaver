@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { create } from 'zustand';
 import type { ResultsResponse, VoteState } from '@shared';
 import { api } from '../../sync';
+import { adminLost, requireAdmin } from '../../wall/adminAccess';
 
 const POLL_MS = 3000;
 
@@ -64,8 +65,14 @@ async function change(state: VoteState): Promise<boolean> {
     return true;
   } catch (e) {
     set({ busy: false, error: e instanceof Error ? e.message : 'Could not change voting' });
+    adminLost(e);
     return false;
   }
+}
+
+/** Vote changes are admin only: runs now with the admin cookie, else after the PIN dialog (false if it is closed). */
+function gated(fn: () => Promise<boolean>): Promise<boolean> {
+  return new Promise((resolve) => requireAdmin(() => void fn().then(resolve), () => resolve(false)));
 }
 
 let subs = 0;
@@ -110,10 +117,10 @@ export function useAdminVote(): AdminVote {
     ballotCount: s.ballotCount,
     sceneCount: s.sceneCount,
     results: s.results,
-    open: () => change('open'),
-    close: () => change('closed'),
-    reveal: () => change('revealed'),
-    reset: async () => {
+    open: () => gated(() => change('open')),
+    close: () => gated(() => change('closed')),
+    reveal: () => gated(() => change('revealed')),
+    reset: () => gated(async () => {
       set({ busy: true, error: null });
       try {
         await api.admin.voteReset();
@@ -122,9 +129,10 @@ export function useAdminVote(): AdminVote {
         return true;
       } catch (e) {
         set({ busy: false, error: e instanceof Error ? e.message : 'Could not reset' });
+        adminLost(e);
         return false;
       }
-    },
+    }),
     podiumHidden: s.podiumHidden,
     hidePodium: () => set({ podiumHidden: true }),
     showPodium: () => set({ podiumHidden: false }),
