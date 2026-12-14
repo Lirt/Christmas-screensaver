@@ -134,7 +134,6 @@ export function PasteSection() {
 
   return (
     <div className="ai-sec">
-      <PromptCopy />
       <div className="ai-sec-title">Paste SVG / code</div>
       <textarea
         className="ai-text"
@@ -185,6 +184,7 @@ export function PasteSection() {
           </div>
         </div>
       )}
+      <PromptCopy />
     </div>
   );
 }

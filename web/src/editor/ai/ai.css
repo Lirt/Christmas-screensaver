@@ -607,3 +607,76 @@
   flex-wrap: wrap;
   overflow: visible;
 }
+
+/* Compact top block of Tixy and Code: a small preview on the left, the main controls stacked on the right, so they
+   all fit in the short phone sheet without scrolling. */
+.ai-top {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+.ai-top-left {
+  gap: 4px;
+}
+.ai-top-left,
+.ai-top-right {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.ai-top .ai-preview {
+  --pv-h: 96px;
+  align-items: stretch;
+  gap: 0;
+}
+.ai-top .ai-preview-frame {
+  width: min(100%, calc(var(--pv-h) * var(--ratio, 1.78)));
+  margin: 0 auto;
+}
+/* "Running" is noise here; problems still show */
+.ai-top .ai-status--ok,
+.ai-top .ai-status--idle {
+  display: none;
+}
+.ai-top .ai-status--bad {
+  font-size: 11px;
+}
+.ai-top .ai-select,
+.ai-top .ai-colour-btn,
+.ai-top .ai-go,
+.ai-top .ai-run,
+.ai-top .ai-soft,
+.ai-top .ai-input {
+  height: 36px;
+}
+.ai-top .ai-go,
+.ai-top .ai-run,
+.ai-top .ai-soft {
+  padding: 0 10px;
+}
+.ai-soft--icon {
+  flex: none;
+  width: 36px;
+  padding: 0 !important;
+}
+.ai-colours {
+  position: relative;
+}
+.ai-colours .ai-palette {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + 2px);
+  right: 0;
+  margin-top: 0;
+  width: 296px;
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+}
+
+/* phones: slimmer Tixy | Code | Paste switch to leave room for the controls */
+[data-layout='portrait'] .ai-subs button,
+[data-layout='landscape'] .ai-subs button {
+  height: 30px;
+}

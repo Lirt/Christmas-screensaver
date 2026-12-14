@@ -76,25 +76,40 @@ export function CodeSection() {
 
   return (
     <div className="ai-sec">
-      <div className="ai-sticky">
-        <SandboxPreview spec={{ kind: 'code', code: draft.running, name, ...box }} onStatus={setStatus} />
+      <div className="ai-top">
+        <div className="ai-top-left">
+          <SandboxPreview spec={{ kind: 'code', code: draft.running, name, ...box }} onStatus={setStatus} />
+        </div>
+        <div className="ai-top-right">
+          <div className="ai-row">
+            <input
+              className="ai-input"
+              value={draft.name}
+              maxLength={60}
+              onChange={(e) => useAi.getState().setCode({ name: e.target.value })}
+              placeholder="Name"
+              aria-label="Name"
+            />
+            {draft.loadedId ? (
+              <button className="ai-soft ai-soft--icon" onClick={fresh} title="Start a new program" aria-label="New program">
+                <Icon name="plus" size={16} />
+              </button>
+            ) : null}
+          </div>
+          <button className="ai-run" onClick={run} data-testid="code-run">
+            <Icon name="play" size={16} /> Run
+          </button>
+          <button className={target ? 'ai-soft' : 'ai-go'} onClick={add} disabled={readOnly || tooBig || broken || !draft.src.trim()} data-testid="code-add">
+            <Icon name="plus" size={16} /> Add to scene
+          </button>
+          {target ? (
+            <button className="ai-go" onClick={update} disabled={readOnly || tooBig || broken || !draft.src.trim()} data-testid="code-update">
+              <Icon name="edit" size={16} /> Update in scene
+            </button>
+          ) : null}
+        </div>
       </div>
       {target ? <ItemProblem status={target.status} what={`"${target.data.name}" in the scene`} /> : null}
-      <div className="ai-row">
-        <input
-          className="ai-input"
-          value={draft.name}
-          maxLength={60}
-          onChange={(e) => useAi.getState().setCode({ name: e.target.value })}
-          placeholder="Name"
-          aria-label="Name"
-        />
-        {draft.loadedId ? (
-          <button className="ai-soft" onClick={fresh} title="Start a new program">
-            <Icon name="plus" size={16} /> New
-          </button>
-        ) : null}
-      </div>
       <textarea
         className="ai-text ai-text--code"
         value={draft.src}
@@ -112,19 +127,6 @@ export function CodeSection() {
           {size} / {MAX_CODE_BYTES} bytes
         </span>
         {dirty ? <span>press Run to see changes</span> : null}
-      </div>
-      <div className="ai-actions">
-        <button className="ai-run" onClick={run} data-testid="code-run">
-          <Icon name="play" size={16} /> Run
-        </button>
-        <button className="ai-go" onClick={add} disabled={readOnly || tooBig || broken || !draft.src.trim()} data-testid="code-add">
-          <Icon name="plus" size={16} /> Add to scene
-        </button>
-        {target ? (
-          <button className="ai-soft" onClick={update} disabled={readOnly || tooBig || broken || !draft.src.trim()} data-testid="code-update">
-            <Icon name="edit" size={16} /> Update in scene
-          </button>
-        ) : null}
       </div>
     </div>
   );

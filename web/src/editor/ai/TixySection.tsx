@@ -143,19 +143,26 @@ export function TixySection() {
 
   return (
     <div className="ai-sec">
-      <div className="ai-sticky">
-        <SandboxPreview
-          spec={{ kind: 'tixy', expr, name, ...previewBox, cols: draft.cols, rows: draft.rows, shape: draft.shape, colors: draft.colors }}
-          onStatus={setStatus}
-        />
-      </div>
-      {target ? <ItemProblem status={target.status} what={`"${target.data.name}" in the scene`} /> : null}
-
-      <div className="ai-pair">
-        <label className="ai-field">
-          <span className="ed-row-label">Effect</span>
+      <div className="ai-top">
+        <div className="ai-top-left">
+          <SandboxPreview
+            spec={{ kind: 'tixy', expr, name, ...previewBox, cols: draft.cols, rows: draft.rows, shape: draft.shape, colors: draft.colors }}
+            onStatus={setStatus}
+          />
+          {target ? (
+            <button className="ai-go" onClick={update} disabled={readOnly || tooLong || empty || broken} data-testid="tixy-update">
+              <Icon name="edit" size={16} /> Update
+            </button>
+          ) : null}
+          <button className={target ? 'ai-soft' : 'ai-go'} onClick={add} disabled={readOnly || tooLong || empty || broken} data-testid="tixy-add">
+            <Icon name="plus" size={16} /> Add
+          </button>
+        </div>
+        <div className="ai-top-right">
           <select
             className="ai-select"
+            aria-label="Effect"
+            title="Effect"
             value={draft.example ?? ''}
             onChange={(ev) => {
               const e = TIXY_EXAMPLES.find((x) => x.id === ev.target.value);
@@ -171,22 +178,17 @@ export function TixySection() {
               </option>
             ))}
           </select>
-        </label>
-        <label className="ai-field">
-          <span className="ed-row-label">Shape</span>
-          <select className="ai-select" value={draft.shape} onChange={(e) => set({ shape: e.target.value as TixyShape })} data-testid="tixy-shape">
+          <select className="ai-select" aria-label="Shape" title="Shape" value={draft.shape} onChange={(e) => set({ shape: e.target.value as TixyShape })} data-testid="tixy-shape">
             {TIXY_SHAPES.map((s) => (
               <option key={s} value={s}>
                 {SHAPE_NAMES[s]}
               </option>
             ))}
           </select>
-        </label>
+          <ColourPair colors={draft.colors} onChange={(colors) => set({ colors })} />
+        </div>
       </div>
-      <div className="ai-field">
-        <span className="ed-row-label">Colour</span>
-        <ColourPair colors={draft.colors} onChange={(colors) => set({ colors })} />
-      </div>
+      {target ? <ItemProblem status={target.status} what={`"${target.data.name}" in the scene`} /> : null}
 
       <textarea
         className="ai-text ai-text--code"
@@ -223,16 +225,6 @@ export function TixySection() {
         {draft.loadedId ? (
           <button className="ai-soft" onClick={fresh} title="Start a new tixy">
             <Icon name="plus" size={16} /> New
-          </button>
-        ) : null}
-      </div>
-      <div className="ai-actions">
-        <button className="ai-go" onClick={add} disabled={readOnly || tooLong || empty || broken} data-testid="tixy-add">
-          <Icon name="plus" size={16} /> Add to scene
-        </button>
-        {target ? (
-          <button className="ai-soft" onClick={update} disabled={readOnly || tooLong || empty || broken} data-testid="tixy-update">
-            <Icon name="edit" size={16} /> Update in scene
           </button>
         ) : null}
       </div>
