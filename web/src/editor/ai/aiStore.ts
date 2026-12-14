@@ -52,7 +52,7 @@ export const useAi = create<AiState>()((set) => ({
   pasteName: '',
   code: { name: 'My code', src: CODE_STARTER, running: CODE_STARTER, loadedId: null },
   tixy: {
-    name: 'My tixy',
+    name: first.name,
     expr: first.expr,
     cols: first.cols,
     rows: first.rows,

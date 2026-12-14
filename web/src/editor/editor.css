@@ -1169,6 +1169,39 @@ button.ed-menu-item:focus-visible {
   background: #17325c;
   color: #fff;
 }
+.ed-row--select {
+  flex-wrap: nowrap;
+}
+.ed-select {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 34px 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2317325c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") no-repeat right 11px center;
+  box-shadow: 0 3px 0 #cbe3f3;
+  color: var(--navy);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 800;
+  -webkit-appearance: none;
+  appearance: none;
+  text-overflow: ellipsis;
+}
+.ed-select:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 0;
+}
+.ed-select:disabled {
+  opacity: 0.6;
+}
+.ed-edit-hint {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2);
+  padding: 2px 2px 0;
+}
 .ed-slider {
   display: flex;
   align-items: center;
