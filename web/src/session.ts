@@ -15,6 +15,8 @@ export interface PhoneSession {
   key: string;
   baseId: string | null;
   tipsSeen: boolean;
+  /** Set while the user is changing the background from the editor: the base to go back to on Cancel. */
+  switchFrom?: string;
 }
 
 const STORAGE_KEY = 'xmas.session';

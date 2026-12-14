@@ -25,6 +25,8 @@ export function JoinScreen() {
 interface BaseInfo {
   id: string;
   name: string;
+  /** Short card caption (bases/index.json `blurb`). */
+  blurb?: string;
 }
 
 const FALLBACK_BASES: BaseInfo[] = [
@@ -302,7 +304,8 @@ function BasePicker() {
   const session = useSession((s) => s.session)!;
   const updateSession = useSession((s) => s.updateSession);
   const bases = useBases();
-  const [picked, setPicked] = useState('village');
+  const switchFrom = session.switchFrom;
+  const [picked, setPicked] = useState(switchFrom ?? 'village');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const current = useMemo(() => bases.find((b) => b.id === picked) ?? bases[0], [bases, picked]);
@@ -313,7 +316,7 @@ function BasePicker() {
     setError(null);
     try {
       await api.setBase(session.sceneId, session.key, current.id);
-      updateSession({ baseId: current.id }); // App switches to the editor
+      updateSession({ baseId: current.id, switchFrom: undefined }); // App switches to the editor
     } catch (err) {
       setError(errorText(err));
       setBusy(false);
@@ -325,17 +328,28 @@ function BasePicker() {
       <div className="join-body join-body--base">
         <div className="join-col">
           <div className="join-topbar">
-            <NotYouLink label="Back" className="join-backbtn" aria-label="Back to nickname" />
+            {switchFrom ? (
+              <button type="button" className="join-backbtn" onClick={() => updateSession({ baseId: switchFrom, switchFrom: undefined })}>
+                Cancel
+              </button>
+            ) : (
+              <NotYouLink label="Back" className="join-backbtn" aria-label="Back to nickname" />
+            )}
             <div className="toy-pill join-namepill">
               <span className="join-avatar">{session.nickname.charAt(0).toUpperCase()}</span>
               <span>Hi, {session.nickname}!</span>
             </div>
           </div>
-          <h1 className="join-h1">Pick your scene</h1>
-          <p className="join-sub">This is your background. Add stickers, lights and code on top. You can switch it later.</p>
+          <h1 className="join-h1">{switchFrom ? 'Change background' : 'Pick your scene'}</h1>
+          <p className="join-sub">
+            {switchFrom
+              ? 'Your stickers, lights and code stay where they are.'
+              : 'This is your background. Add stickers, lights and code on top. You can switch it later.'}
+          </p>
           <ScenePreview baseId={current?.id ?? null} label={current?.name} className="join-bigpreview" />
         </div>
         <div className="join-col">
+          <div className="join-cards-scroll">
           <div className="join-cards" role="radiogroup" aria-label="Base scene">
             {bases.map((b) => {
               const on = b.id === current?.id;
@@ -343,7 +357,7 @@ function BasePicker() {
                 <button key={b.id} type="button" role="radio" aria-checked={on} className={`join-basecard${on ? ' is-on' : ''}`} onClick={() => setPicked(b.id)}>
                   <ScenePreview baseId={b.id} className="join-basecard__thumb" />
                   <span className="join-basecard__name">{b.name}</span>
-                  {BASE_BLURB[b.id] && <span className="join-basecard__desc">{BASE_BLURB[b.id]}</span>}
+                  {(b.blurb ?? BASE_BLURB[b.id]) && <span className="join-basecard__desc">{b.blurb ?? BASE_BLURB[b.id]}</span>}
                   {on && (
                     <span className="join-basecard__tick">
                       <Icon name="check" size={16} strokeWidth={3.4} />
@@ -353,11 +367,12 @@ function BasePicker() {
               );
             })}
           </div>
+          </div>
           <div className="join-msg join-msg--center" role="status" aria-live="polite">
             {error && <span className="join-msg__bad">{error}</span>}
           </div>
           <ToyButton variant={busy ? 'disabled' : 'red'} size="lg" block className="join-go" onClick={start} disabled={busy}>
-            {busy ? 'One moment...' : 'Start decorating'}
+            {busy ? 'One moment...' : switchFrom ? 'Use this background' : 'Start decorating'}
             {!busy && <Icon name="chevron-right" size={24} strokeWidth={3} />}
           </ToyButton>
           <p className="join-foot">

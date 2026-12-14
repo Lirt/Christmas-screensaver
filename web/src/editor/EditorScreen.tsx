@@ -1,7 +1,7 @@
 // The phone/laptop editor (TECH-PLAN §10, steps 8-9). Prototypes: PhonePortrait.dc.html, PhoneLandscape.dc.html.
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { STAGE_H, STAGE_W } from '@shared';
-import type { PhoneSession } from '../session';
+import { useSession, type PhoneSession } from '../session';
 import { StatusPill, closeScene, openScene, saveNow, useScene, useSceneStore } from '../sync';
 import { NotYouLink, useReplayTips } from '../join';
 import { useEditor } from './editorStore';
@@ -133,6 +133,19 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
               >
                 Show tips again
               </button>
+              {!readOnly ? (
+                <button
+                  role="menuitem"
+                  className="ed-menu-item"
+                  onClick={() => {
+                    setMenu(false);
+                    void saveNow();
+                    useSession.getState().updateSession({ baseId: null, switchFrom: baseId ?? undefined });
+                  }}
+                >
+                  Change background
+                </button>
+              ) : null}
               <div className="ed-menu-item ed-menu-item--muted">
                 Not {scene?.nickname ?? session.nickname}? <NotYouLink />
               </div>

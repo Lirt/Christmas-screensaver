@@ -200,6 +200,11 @@
   margin-bottom: 4px;
 }
 .join-topbar .join-backbtn {
+  border: 0;
+  font-family: inherit;
+  font-weight: 800;
+  color: var(--navy);
+  cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -234,6 +239,16 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+.join-cards-scroll {
+  /* 13+ base scenes: the cards scroll, "Start decorating" stays on screen */
+  max-height: 40dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0 -12px;
+  padding: 10px 12px 8px;
+  -webkit-overflow-scrolling: touch;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 14px), transparent 100%);
 }
 .join-cards {
   display: grid;
@@ -325,6 +340,9 @@
 
 /* two columns: phone landscape and laptops */
 @media (min-width: 700px) {
+  .join-cards-scroll {
+    max-height: min(62dvh, 560px);
+  }
   .join-body {
     max-width: 1000px;
     flex-direction: row;
@@ -340,6 +358,9 @@
 }
 @media (min-width: 700px) and (max-height: 520px) {
   /* phone landscape: tighten */
+  .join-cards-scroll {
+    max-height: calc(100dvh - 150px);
+  }
   .join-body {
     padding-top: 10px;
     padding-bottom: 10px;
@@ -394,6 +415,9 @@
   }
 }
 @media (min-width: 1000px) and (min-height: 700px) {
+  .join-body--base .join-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   .join-title h1 {
     font-size: 36px;
   }
