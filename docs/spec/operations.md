@@ -94,6 +94,15 @@ The smoke tests expect a scratch database (fixed ids), not the real one. Start t
 | `mcp-smoke.ts` | Connects as an MCP client and uses the tools |
 | `seed.ts` | Creates about 8 demo scenes with stickers (safe to run again) |
 | `loadtest.ts` | 40 fake editors and a wall for 10 minutes, with latency and error stats |
+| `perf-seed.ts` | Creates `SCENES` (default 15) heavy scenes `perf-NN` (effects, lights, brushes, tixy, code, animated svg); writes `OUT` (JSON with ids and keys) |
+| `perf-measure.ts` | Chrome (Playwright + CDP) fps, long tasks and CPU for phone editor, picker, wall and tour |
+
+Performance check (uses system Google Chrome via `playwright-core`; use a scratch `DATA_DIR`, the server built with `npm run build:web`):
+
+```sh
+BASE_URL=http://localhost:3201 OUT=/tmp/perf-scenes.json npx tsx scripts/perf-seed.ts
+BASE_URL=http://localhost:3201 SCENES_FILE=/tmp/perf-scenes.json [TRACE=1] [CPU=6] [WALL_CPU=2] npx tsx scripts/perf-measure.ts [phone-editor|phone-landscape|phone-picker|wall|wall-tour]
+```
 
 Unit tests exist for scoring (`npx tsx --test server/vote-score.test.ts`) and sync merging
 (`npx tsx --test web/src/sync/merge.test.ts`). There is no `npm test` script.

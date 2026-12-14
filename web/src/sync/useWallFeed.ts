@@ -46,6 +46,18 @@ export function useWallFeed(enabled = true): WallFeed {
         seq.current = res.seq;
         const now = Date.now();
         setFeed((f) => {
+          // Nothing changed (the common poll): keep the same object, so the wall does not re-render.
+          if (
+            f.loaded &&
+            !f.offline &&
+            res.scenes.length === 0 &&
+            f.voteState === res.voteState &&
+            f.publicUrl === res.publicUrl &&
+            f.ballotCount === (res.ballotCount ?? f.ballotCount) &&
+            (!Array.isArray(res.sceneIds) ||
+              (res.sceneIds.length === Object.keys(f.scenes).length && res.sceneIds.every((id) => id in f.scenes)))
+          )
+            return f;
           const scenes = { ...f.scenes };
           const updatedAt = { ...f.updatedAt };
           for (const ws of res.scenes) {
