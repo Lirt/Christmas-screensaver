@@ -17,7 +17,8 @@ import {
   type SvgItem,
 } from '@shared';
 import { deleteItem, patchItem, putItem, useSceneStore } from '../sync';
-import { defaultLayerForNew, useEditor, viewCenterStage } from './editorStore';
+import { defaultLayerForNew, stageToHost, useEditor, viewCenterStage } from './editorStore';
+import { computeGeometry } from './geometry';
 
 /** A new item without the fields the editor fills in (id, position, layer, z, rot, flip, effects are optional). */
 export type ItemDraft = Item extends infer I
@@ -32,7 +33,7 @@ export interface AddOptions {
   svg?: string;
   /** Natural layer used when the user has not picked one in the Layers tab. */
   layerHint?: Layer;
-  /** Select the new item (default true). */
+  /** Select the new item (default false: adding something does not select it; the user stays in the current tab). */
   select?: boolean;
   /** Nudge the position if another item already sits at the exact same spot (default true). */
   avoidStacking?: boolean;
@@ -145,6 +146,26 @@ export async function undo(): Promise<boolean> {
   return true;
 }
 
+// ---------- picking on the scene ----------
+
+/**
+ * The user tapped an item on the scene: select it and show the Edit tab (Edit highlighted, Edit mode).
+ * Laptop and landscape also open a collapsed panel. Phone portrait opens the sheet too, unless that would hide the
+ * item under it: the sheet covers the scene (it does not re-fit it, `fitRect` is computed for the open sheet and at
+ * zoom 1 nothing moves), but a zoomed-in item low on the screen would vanish behind it, so then only the tab switches.
+ */
+export function pickItem(id: string): void {
+  const ed = editor();
+  if (ed.selectedId === id && ed.tab === 'edit') return; // already there: do not pop open a panel the user collapsed
+  ed.select(id);
+  if (ed.layout !== 'portrait' || ed.panelOpen) return ed.setTab('edit');
+  const it = items()[id];
+  const sheetTop = window.innerHeight - computeGeometry('portrait', window.innerWidth, window.innerHeight, true).sheetH;
+  const bottom = it ? stageToHost(it.x, bounds(it).y1).y : Infinity;
+  if (it && bottom < sheetTop - 40) ed.setTab('edit');
+  else useEditor.setState({ tab: 'edit' });
+}
+
 // ---------- svg markup ----------
 
 /** The raw markup of an svg item (local preview if not stored yet, else the sanitised server file). */
@@ -162,7 +183,7 @@ export async function fetchSvgMarkup(item: SvgItem): Promise<string | null> {
 
 // ---------- actions ----------
 
-/** Adds an item (position defaults to the view centre). Records undo, selects it. Returns the id or null. */
+/** Adds an item (position defaults to the view centre). Records undo (does not select it). Returns the id or null. */
 export function addItem(draft: ItemDraft, opts: AddOptions = {}): string | null {
   if (!canEdit()) return null;
   const all = items();
@@ -195,7 +216,7 @@ export function addItem(draft: ItemDraft, opts: AddOptions = {}): string | null 
   } as Item;
   putItem(item, opts.svg != null ? { svg: opts.svg } : undefined);
   record([{ type: 'delete', id }]);
-  if (opts.select !== false) editor().select(id);
+  if (opts.select === true) editor().select(id);
   return id;
 }
 
@@ -256,7 +277,10 @@ export function removeItem(id: string): void {
   if (editor().selectedId === id) editor().select(null);
 }
 
-/** Copies an item (+36 px, or into the view centre), on top of its layer, and selects the copy. */
+/**
+ * Copies an item (+36 px, or into the view centre), on top of its layer. Duplicate is an edit action: the copy is
+ * selected so it can be moved straight away. A copy added from the Add tab (`atViewCenter`) is an "add": not selected.
+ */
 export async function duplicateItem(id: string, opts: { atViewCenter?: boolean } = {}): Promise<string | null> {
   if (!canEdit()) return null;
   const cur = items()[id];
@@ -277,6 +301,7 @@ export async function duplicateItem(id: string, opts: { atViewCenter?: boolean }
   return addItem({ ...rest, x: pos.x, y: pos.y, z: topZ(cur.layer) } as ItemDraft, {
     svg,
     avoidStacking: !!opts.atViewCenter,
+    select: !opts.atViewCenter,
   });
 }
 

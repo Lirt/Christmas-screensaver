@@ -367,3 +367,49 @@ h3 {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- hover (mouse only: phones never get a sticky hover) ----------
+   Solid toy buttons lift and brighten; chips and clickable cards get a soft tint. Disabled / active ones keep
+   their look and pressing still pushes the button down. */
+@media (hover: hover) and (pointer: fine) {
+  .toy-btn:not(:disabled),
+  .toy-chip:not(:disabled) {
+    cursor: pointer;
+    transition:
+      transform 0.08s ease,
+      box-shadow 0.08s ease,
+      translate 0.12s ease,
+      filter 0.12s ease,
+      background-color 0.12s ease;
+  }
+  .toy-btn:hover:not(:disabled) {
+    translate: 0 -2px;
+    filter: brightness(1.07);
+  }
+  .toy-btn:hover:active:not(:disabled),
+  .toy-chip:hover:active:not(:disabled) {
+    translate: none;
+    filter: none;
+  }
+  .toy-chip:hover:not(:disabled):not(.toy-chip--active) {
+    translate: 0 -1px;
+    background-color: #f1f9ff;
+  }
+  .toy-chip--active:hover:not(:disabled) {
+    filter: brightness(1.15);
+  }
+  button.toy-card,
+  a.toy-card,
+  .toy-card[role='button'] {
+    cursor: pointer;
+    transition:
+      translate 0.12s ease,
+      filter 0.12s ease;
+  }
+  button.toy-card:hover:not(:disabled),
+  a.toy-card:hover,
+  .toy-card[role='button']:hover {
+    translate: 0 -2px;
+    filter: brightness(1.03);
+  }
+}

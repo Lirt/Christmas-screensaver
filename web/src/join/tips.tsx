@@ -10,7 +10,7 @@ export interface TipStep {
 
 /**
  * The 3 first-visit tips from the prototype (JoinFlow.dc.html, phone 4). The editor adds the
- * data-tip attributes: "scene" on the scene area, "add-tab" on the Add tab, "ai-tab" on the AI & code tab.
+ * data-tip attributes: "scene" on the scene area, "add-tab" on the Add tab, "ai-tab" on the AI & code button in the top row.
  */
 export const DEFAULT_TIPS: TipStep[] = [
   {
@@ -26,7 +26,7 @@ export const DEFAULT_TIPS: TipStep[] = [
   {
     targetSelector: '[data-tip="ai-tab"]',
     title: 'Got an AI coding agent?',
-    text: 'Connect it in AI & code, then ask it to draw things into your scene.',
+    text: 'Tap AI & code at the top, connect it, then ask it to draw things into your scene.',
   },
 ];
 
@@ -184,10 +184,10 @@ export function FirstVisitTips({ steps, onDone, doneLabel = "Let's build!" }: Fi
 
 /**
  * Mount-and-forget tips for the editor: shows them on the first visit (session.tipsSeen is false), and again
- * whenever `replay()` is called (the "?" button). Finishing or skipping sets `tipsSeen` in the session.
+ * whenever `replay()` is called (Help in the nickname menu). Finishing or skipping sets `tipsSeen` in the session.
  *
  *   const tips = useReplayTips();
- *   ... <button aria-label="Show tips again" onClick={tips.replay}>?</button> ... {tips.element}
+ *   ... <button onClick={tips.replay}>Help</button> ... {tips.element}
  */
 export function useReplayTips(steps: TipStep[] = DEFAULT_TIPS): {
   element: ReactNode;

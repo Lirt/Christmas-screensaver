@@ -6,7 +6,7 @@ import { addItem, updateItem, canEdit, type ItemDraft } from '../actions';
 import type { SceneTool, StagePoint } from '../editorStore';
 import { clampToStage, layoutStrokes, pathLength, simplifyStroke, type Pad } from './geometry';
 import { LiveStroke } from './LiveStroke';
-import { resolvePrefs, useBrushPrefs, useLiveStroke, type BrushId } from './brushStore';
+import { paintBrush, resolvePrefs, useBrushPrefs, useLiveStroke, type BrushId } from './brushStore';
 
 /** A new point is taken when the finger moved at least this far (stage px). */
 const MIN_STEP = 4;
@@ -123,7 +123,8 @@ function finishBrush(brush: BrushId, stroke: Point[]) {
   addItem(draft, { layerHint: 'front', select: false, avoidStacking: false });
 }
 
-export function createBrushTool(): SceneTool {
+/** `forced` = a fixed brush (the Magic pen tab); otherwise the brush picked in the Brushes tab. */
+export function createBrushTool(forced?: BrushId): SceneTool {
   let pts: Point[] = [];
   let brush: BrushId = 'snow';
   let startedAt = 0;
@@ -146,10 +147,10 @@ export function createBrushTool(): SceneTool {
   };
 
   return {
-    id: 'brushes',
+    id: forced ?? 'brushes',
     cursor: 'crosshair',
     onStart(p) {
-      brush = useBrushPrefs.getState().brush;
+      brush = forced ?? paintBrush(useBrushPrefs.getState().brush);
       pts = [];
       down = true;
       startedAt = Date.now();

@@ -617,6 +617,66 @@
   box-shadow: 0 calc(5 * var(--u)) 0 var(--yellow-shadow);
 }
 
+/* ---------- hover (mouse only; the wall is driven from a laptop, phones get nothing sticky) ---------- */
+@media (hover: hover) and (pointer: fine) {
+  .wall-btn:not(:disabled),
+  .pin__key:not(:disabled),
+  .wall-menu__fold,
+  .wall-menu__eye,
+  .wall-tile__eye {
+    cursor: pointer;
+    transition:
+      transform 0.08s ease,
+      box-shadow 0.08s ease,
+      translate 0.12s ease,
+      scale 0.12s ease,
+      filter 0.12s ease,
+      background-color 0.12s ease;
+  }
+  .wall-btn:hover:not(:disabled),
+  .pin__key:hover:not(:disabled) {
+    translate: 0 calc(-2 * var(--u));
+    filter: brightness(1.07);
+  }
+  .wall-btn:hover:active:not(:disabled),
+  .pin__key:hover:active:not(:disabled) {
+    translate: none;
+    filter: none;
+  }
+  /* side menu: the elf row lights up, the eye / fold buttons grow a little */
+  .wall-menu__name {
+    transition: background-color 0.12s ease;
+  }
+  .wall-menu__row:not(.is-focus):hover {
+    background: var(--field);
+  }
+  .wall-menu__name:not(:disabled) {
+    cursor: pointer;
+  }
+  .wall-menu__eye:hover,
+  .wall-menu__fold:hover {
+    scale: 1.12;
+    filter: brightness(1.08);
+  }
+  .wall-tile__eye:hover {
+    background: #fff;
+    scale: 1.12;
+  }
+  /* a tile you can click to focus: lifts and brightens */
+  .wall-tile {
+    transition:
+      translate 0.12s ease,
+      filter 0.12s ease;
+  }
+  .wall-tile:hover {
+    translate: 0 calc(-3 * var(--u));
+    filter: brightness(1.05);
+  }
+  .wall-tile__hit {
+    cursor: pointer;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .wall-tile.is-updated {
     animation: none;
@@ -628,7 +688,8 @@
   }
   .wall-menu,
   .wall-btn,
-  .pin__key {
+  .pin__key,
+  .wall-tile {
     transition: none;
   }
 }

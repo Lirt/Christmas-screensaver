@@ -215,13 +215,6 @@ button.ed-menu-item:hover,
 button.ed-menu-item:focus-visible {
   background: var(--field);
 }
-.ed-menu-item--muted {
-  color: var(--ink-2);
-  font-weight: 700;
-}
-.ed-menu-item--muted .join-linkbtn {
-  font-weight: 800;
-}
 .ed-topright {
   position: absolute;
   top: calc(10px + env(safe-area-inset-top));
@@ -249,6 +242,35 @@ button.ed-menu-item:focus-visible {
 .ed-round-btn:active {
   transform: translateY(3px);
   box-shadow: 0 0 0 #8cc8ea;
+}
+
+/* AI & code button (top row): icon + label, gold while its panel content is shown. */
+.ed-ai-btn {
+  flex: none;
+  height: 34px;
+  padding: 0 11px 0 9px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 #8cc8ea;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.ed-ai-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 #8cc8ea;
+}
+.ed-ai-btn.is-on {
+  background: #ffc531;
+  box-shadow: 0 3px 0 #c98f00;
+}
+.ed-ai-btn.is-on:active {
+  box-shadow: 0 0 0 #c98f00;
 }
 
 /* 3D toggle on: gold like the other selected controls. */
@@ -823,7 +845,7 @@ button.ed-menu-item:focus-visible {
 .ed-tile:active:not(:disabled) {
   transform: scale(0.94);
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .ed-tile:hover:not(:disabled) {
     background: #dcefff;
   }
@@ -1070,4 +1092,77 @@ button.ed-menu-item:focus-visible {
 .ed-move-title span {
   font-weight: 600;
   color: var(--ink-2);
+}
+
+/* ---------- hover (mouse only: phones never get a sticky hover) ----------
+   Playful but subtle: solid buttons lift 1px and brighten, flat ones (tabs, menu rows, zoom buttons...) get a
+   soft tint. Disabled and selected (.is-on) buttons keep their look; pressing still pushes the button down.
+   Covers the editor panels too (brushes.css, ai.css buttons live inside .ed-root). */
+@media (hover: hover) and (pointer: fine) {
+  .ed-root button:not(:disabled) {
+    cursor: pointer;
+    transition:
+      translate 0.12s ease,
+      filter 0.12s ease,
+      background-color 0.12s ease,
+      transform 0.08s ease,
+      box-shadow 0.08s ease;
+  }
+  .ed-root button:hover:not(:disabled):not(.is-on) {
+    translate: 0 -1px;
+    filter: brightness(1.06);
+  }
+  .ed-root button:hover:active:not(:disabled) {
+    translate: none;
+    filter: none;
+  }
+  /* white pills: a faint blue tint instead of (invisible) brightening */
+  .ed-root .ed-round-btn:hover:not(:disabled):not(.is-on),
+  .ed-root .ed-ai-btn:hover:not(:disabled):not(.is-on),
+  .ed-root .ed-save:hover:not(:disabled),
+  .ed-root .ed-combo-btn:hover:not(:disabled),
+  .ed-root .ed-legend-chip:hover:not(:disabled) {
+    background-color: #f1f9ff;
+  }
+  /* flat buttons: tint only */
+  .ed-root .ed-zoom-btn:hover:not(:disabled):not(.is-on),
+  .ed-root .ed-zoom-whole:hover:not(:disabled):not(.is-on),
+  .ed-root .ed-menu-item:hover:not(:disabled):not(.is-on),
+  .ed-root .ed-tab:hover:not(:disabled):not(.is-on),
+  .ed-root .ed-icon-btn:hover:not(:disabled):not(.is-on),
+  .ed-root .ed-search-clear:hover:not(:disabled):not(.is-on),
+  .ed-root .ed-banner-x:hover:not(:disabled):not(.is-on),
+  .ed-root .ed-sheet-grip:hover:not(:disabled):not(.is-on) {
+    translate: none;
+    filter: none;
+    background-color: var(--field);
+  }
+  .ed-root .ed-banner-x:hover:not(:disabled) {
+    background-color: rgba(255, 255, 255, 0.18);
+  }
+  .ed-root .ed-sheet-grip:hover:not(:disabled) {
+    background-color: transparent;
+  }
+  .ed-root .ed-sheet-grip:hover span {
+    background: #9db4cc;
+  }
+  .ed-root .ed-link:hover:not(:disabled) {
+    translate: none;
+    filter: none;
+    color: var(--navy-dark);
+  }
+  /* the dark toolbar over the scene: the buttons light up */
+  .ed-root .ed-tb-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.22);
+    filter: none;
+  }
+  .ed-root .ed-tb-btn--fx:hover:not(:disabled) {
+    background: #ffd35a;
+  }
+  .ed-root .ed-pill-btn:hover:not(:disabled) {
+    filter: brightness(1.04);
+  }
+  .ed-root .ed-menu-item:hover:not(:disabled) .ed-combo-check:not(.is-on) {
+    border-color: #5aa8d6;
+  }
 }

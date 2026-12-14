@@ -6,7 +6,7 @@ import { Stage } from '../stage';
 import { api, setDragPreview, useItems, useSceneStore, useSvgResolver } from '../sync';
 import { clientToStagePoint, selectVisibleLayers, setSceneHost, useEditor } from './editorStore';
 import { useOrbit3d } from './useOrbit3d';
-import { normRot, sizeFor, updateItem } from './actions';
+import { normRot, pickItem, sizeFor, updateItem } from './actions';
 import { SelectionOverlay } from './SelectionOverlay';
 import { STICKER_DRAG_MIME, addStickerAt } from './placeSticker';
 
@@ -177,7 +177,7 @@ export function SceneView({ baseId }: { baseId: string | null }) {
       return;
     }
     const item = hit && !ed.readOnly ? hit : null;
-    if (item) ed.select(item.id);
+    if (item) pickItem(item.id);
     g.current = { kind: 'pending', id: e.pointerId, start: p, item };
   };
 

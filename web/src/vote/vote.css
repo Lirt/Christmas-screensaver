@@ -94,3 +94,26 @@
 }
 @media (min-width: 560px) { .pv-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 900px) { .pv-screen > * { max-width: 760px; } .pv-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* hover (mouse only): cards and round buttons lift a little, the text link darkens */
+@media (hover: hover) and (pointer: fine) {
+  .pv-card,
+  .pv-back,
+  .pv-link {
+    cursor: pointer;
+    transition: translate 0.12s ease, filter 0.12s ease, color 0.12s ease;
+  }
+  .pv-card:hover:not(:disabled),
+  .pv-back:hover:not(:disabled) {
+    translate: 0 -2px;
+    filter: brightness(1.04);
+  }
+  .pv-card:hover:active:not(:disabled),
+  .pv-back:hover:active:not(:disabled) {
+    translate: none;
+    filter: none;
+  }
+  .pv-link:hover:not(:disabled) {
+    color: var(--navy);
+  }
+}

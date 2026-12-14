@@ -96,6 +96,9 @@ export const BRUSHES: BrushDef[] = [
   { id: 'pen', label: 'Magic pen', swatches: [], pad: () => 30 },
 ];
 
+/** The brushes of the Brushes tab: everything but the magic pen (it has its own tab). */
+export const PAINT_BRUSHES = BRUSHES.filter((b) => b.id !== 'pen');
+
 export const brushDef = (id: BrushId): BrushDef => BRUSHES.find((b) => b.id === id) ?? BRUSHES[0];
 
 interface PrefsState {
@@ -121,6 +124,9 @@ export const useBrushPrefs = create<PrefsState>()((set) => ({
   setSize: (b, size) => set((s) => ({ size: { ...s.size, [b]: size } })),
   setHintFor: (hintFor) => set({ hintFor }),
 }));
+
+/** The brush the Brushes tab draws with: a stored 'pen' (old preference) falls back to the first brush. */
+export const paintBrush = (id: BrushId): BrushId => (id === 'pen' ? PAINT_BRUSHES[0].id : id);
 
 /** Current settings of a brush resolved to values. */
 export function resolvePrefs(id: BrushId) {

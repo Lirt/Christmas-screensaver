@@ -47,6 +47,7 @@ export function TixySection() {
   const selTixy = sel?.kind === 'tixy' ? sel : null;
   const [status, setStatus] = useState<string | null>(null);
 
+  // Opening this section with a tixy item selected loads it ("Edit tixy" in the Edit tab opens it this way).
   useEffect(() => {
     if (selTixy && useAi.getState().tixy.loadedId !== selTixy.id) {
       const d = selTixy.data;
@@ -58,6 +59,8 @@ export function TixySection() {
   const expr = useDebounced(draft.expr, 300);
   const name = (draft.name.trim() || 'My tixy').slice(0, 60);
   const loaded = useSceneStore((s) => (draft.loadedId ? s.items[draft.loadedId] : undefined));
+  // The item being edited: the one loaded or just added (adding does not select it). Update targets it.
+  const target = loaded?.kind === 'tixy' ? loaded : null;
   const box = loaded?.kind === 'tixy' ? { w: loaded.w, h: loaded.h } : tixyBox(draft.cols, draft.rows);
   // The preview uses the box of the grid being edited so cells stay square.
   const previewBox = tixyBox(draft.cols, draft.rows);
@@ -73,18 +76,16 @@ export function TixySection() {
     const id = addItemAtViewCenter({ kind: 'tixy', ...tixyBox(draft.cols, draft.rows), data });
     if (id) {
       set({ loadedId: id });
-      useAi.getState().set({ lastAddedId: id });
       useEditor.getState().showToast('Added to your scene');
     }
   };
 
   const update = () => {
-    if (!selTixy || tooLong || empty) return;
-    const gridChanged = selTixy.data.cols !== draft.cols || selTixy.data.rows !== draft.rows;
+    if (!target || tooLong || empty) return;
+    const gridChanged = target.data.cols !== draft.cols || target.data.rows !== draft.rows;
     // Keep the width, follow the new grid's proportions.
     const fields = gridChanged ? { data, h: Math.max(16, Math.round((box.w * draft.rows) / draft.cols)) } : { data };
-    updateItem(selTixy.id, fields);
-    set({ loadedId: selTixy.id });
+    updateItem(target.id, fields);
     useEditor.getState().showToast('Updated');
   };
 
@@ -101,7 +102,7 @@ export function TixySection() {
           onStatus={setStatus}
         />
       </div>
-      {selTixy ? <ItemProblem status={selTixy.status} what={`"${selTixy.data.name}" in the scene`} /> : null}
+      {target ? <ItemProblem status={target.status} what={`"${target.data.name}" in the scene`} /> : null}
 
       <div className="ed-chips" role="group" aria-label="Examples">
         {TIXY_EXAMPLES.map((e) => (
@@ -167,9 +168,9 @@ export function TixySection() {
         <button className="ai-go" onClick={add} disabled={readOnly || tooLong || empty || broken} data-testid="tixy-add">
           <Icon name="plus" size={16} /> Add to scene
         </button>
-        {selTixy ? (
+        {target ? (
           <button className="ai-soft" onClick={update} disabled={readOnly || tooLong || empty || broken} data-testid="tixy-update">
-            <Icon name="edit" size={16} /> Update selected
+            <Icon name="edit" size={16} /> Update in scene
           </button>
         ) : null}
       </div>

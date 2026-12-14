@@ -1,42 +1,44 @@
-// Brushes tab (TECH-PLAN §10, step 17): Snow, Grass, Light string, Neon, Garland and the Magic pen. While the tab is
-// mounted the drawing tool owns one-finger input on the scene (two fingers still pan/zoom); leaving the tab hands it
-// back. The drawing itself lives in ../brushes (tool, live overlay, settings).
+// Brushes tab (TECH-PLAN §10, step 17): Snow, Grass, Light string, Neon, Garland; and the Magic pen tab (own tab,
+// same drawing tool forced to the pen). While one of these tabs is mounted the drawing tool owns one-finger input on
+// the scene (two fingers still pan/zoom); leaving the tab hands it back. The drawing itself lives in ../brushes.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { patchItem, useSceneStore } from '../../sync';
 import { undo } from '../actions';
 import { useEditor } from '../editorStore';
-import { BRUSHES, brushDef, resolvePrefs, useBrushPrefs } from '../brushes/brushStore';
+import { PAINT_BRUSHES, brushDef, paintBrush, resolvePrefs, useBrushPrefs, type BrushId } from '../brushes/brushStore';
 import { createBrushTool } from '../brushes/tool';
 import '../brushes/brushes.css';
 
-export function BrushesTab() {
-  const tool = useMemo(createBrushTool, []);
-  const brush = useBrushPrefs((s) => s.brush);
-  const readOnly = useEditor((s) => s.readOnly);
-  const undoCount = useEditor((s) => s.undoCount);
-  const swatchIdx = useBrushPrefs((s) => s.swatch[brush] ?? 0);
-  const sizeNow = useBrushPrefs((s) => s.size[brush]);
-  const def = brushDef(brush);
-  const size = resolvePrefs(brush).size || sizeNow || 0;
-
+/** While the tab is mounted the drawing tool owns one-finger input on the scene. `forced` = a fixed brush (pen). */
+function useDrawingTool(forced?: BrushId) {
+  const tool = useMemo(() => createBrushTool(forced), [forced]);
   useEffect(() => {
     const ed = useEditor.getState();
     ed.select(null);
     ed.setSceneTool(tool);
     return () => useEditor.getState().setSceneTool(null);
   }, [tool]);
+}
+
+export function BrushesTab() {
+  useDrawingTool();
+  const brush = useBrushPrefs((s) => paintBrush(s.brush));
+  const readOnly = useEditor((s) => s.readOnly);
+  const swatchIdx = useBrushPrefs((s) => s.swatch[brush] ?? 0);
+  const sizeNow = useBrushPrefs((s) => s.size[brush]);
+  const def = brushDef(brush);
+  const size = resolvePrefs(brush).size || sizeNow || 0;
 
   return (
     <div className="br-tab" aria-disabled={readOnly || undefined}>
       <div className="ed-chips" role="group" aria-label="Brush">
-        {BRUSHES.map((b) => (
+        {PAINT_BRUSHES.map((b) => (
           <button
             key={b.id}
             className={`br-chip${b.id === brush ? ' is-on' : ''}`}
             aria-pressed={b.id === brush}
             onClick={() => useBrushPrefs.getState().setBrush(b.id)}
           >
-            {b.id === 'pen' ? <PenIcon /> : null}
             {b.label}
           </button>
         ))}
@@ -71,10 +73,34 @@ export function BrushesTab() {
         </div>
       ) : null}
 
-      {brush === 'pen' ? <PenHelp /> : <div className="br-help">Draw with one finger. Two fingers move the scene.</div>}
+      <div className="br-help">Draw with one finger. Two fingers move the scene.</div>
+      <PausedAndUndo />
+    </div>
+  );
+}
 
+/** Magic pen tab: the drawing tool forced to the pen, with the pen help, the sketch hint and Undo last. */
+export function PenTab() {
+  useDrawingTool('pen');
+  const readOnly = useEditor((s) => s.readOnly);
+  return (
+    <div className="br-tab" aria-disabled={readOnly || undefined}>
+      <div className="br-help">Scribble a rough picture with one finger. Strokes close together join one sketch.</div>
+      <SketchHint />
+      <div className="br-help br-help--ai">
+        Then ask your AI agent: <b>make my sketch nice</b>
+      </div>
+      <PausedAndUndo />
+    </div>
+  );
+}
+
+function PausedAndUndo() {
+  const readOnly = useEditor((s) => s.readOnly);
+  const undoCount = useEditor((s) => s.undoCount);
+  return (
+    <>
       {readOnly ? <div className="br-help br-help--warn">Editing is paused for voting.</div> : null}
-
       {undoCount > 0 ? (
         <button className="ed-soft-btn br-undo" onClick={() => void undo()} disabled={readOnly}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -83,26 +109,6 @@ export function BrushesTab() {
           Undo last
         </button>
       ) : null}
-    </div>
-  );
-}
-
-function PenIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3" />
-    </svg>
-  );
-}
-
-function PenHelp() {
-  return (
-    <>
-      <div className="br-help">Scribble a rough picture with one finger. Strokes close together join one sketch.</div>
-      <SketchHint />
-      <div className="br-help br-help--ai">
-        Then ask your AI agent: <b>make my sketch nice</b>
-      </div>
     </>
   );
 }
