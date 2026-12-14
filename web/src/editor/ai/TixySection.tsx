@@ -104,7 +104,8 @@ export function TixySection() {
   }, [selTixy?.id]);
 
   const expr = useDebounced(draft.expr, 300);
-  const name = (draft.name.trim() || 'My tixy').slice(0, 60);
+  // Tixy things have no name of their own: it follows the chosen example ("Custom tixy" once the formula is edited).
+  const name = (draft.name.trim() || 'Tixy').slice(0, 60);
   const loaded = useSceneStore((s) => (draft.loadedId ? s.items[draft.loadedId] : undefined));
   // The item being edited: the one loaded or just added (adding does not select it). Update targets it.
   const target = loaded?.kind === 'tixy' ? loaded : null;
@@ -136,27 +137,22 @@ export function TixySection() {
     useEditor.getState().showToast('Updated');
   };
 
-  const fresh = () => {
-    const e = TIXY_EXAMPLES[0];
-    set({ name: 'My tixy', expr: e.expr, cols: e.cols, rows: e.rows, shape: e.shape, colors: e.colors, loadedId: null, example: e.id });
-  };
-
   return (
     <div className="ai-sec">
       <div className="ai-top">
         <div className="ai-top-left">
+          <button className="ai-go" onClick={add} disabled={readOnly || tooLong || empty || broken} data-testid="tixy-add">
+            <Icon name="plus" size={16} /> Add
+          </button>
+          {target ? (
+            <button className="ai-soft" onClick={update} disabled={readOnly || tooLong || empty || broken} data-testid="tixy-update">
+              <Icon name="edit" size={16} /> Update
+            </button>
+          ) : null}
           <SandboxPreview
             spec={{ kind: 'tixy', expr, name, ...previewBox, cols: draft.cols, rows: draft.rows, shape: draft.shape, colors: draft.colors }}
             onStatus={setStatus}
           />
-          {target ? (
-            <button className="ai-go" onClick={update} disabled={readOnly || tooLong || empty || broken} data-testid="tixy-update">
-              <Icon name="edit" size={16} /> Update
-            </button>
-          ) : null}
-          <button className={target ? 'ai-soft' : 'ai-go'} onClick={add} disabled={readOnly || tooLong || empty || broken} data-testid="tixy-add">
-            <Icon name="plus" size={16} /> Add
-          </button>
         </div>
         <div className="ai-top-right">
           <select
@@ -166,7 +162,7 @@ export function TixySection() {
             value={draft.example ?? ''}
             onChange={(ev) => {
               const e = TIXY_EXAMPLES.find((x) => x.id === ev.target.value);
-              if (e) set({ expr: e.expr, cols: e.cols, rows: e.rows, shape: e.shape, colors: e.colors, example: e.id });
+              if (e) set({ name: e.name, expr: e.expr, cols: e.cols, rows: e.rows, shape: e.shape, colors: e.colors, example: e.id });
               else set({ example: null });
             }}
             data-testid="tixy-effect"
@@ -193,7 +189,7 @@ export function TixySection() {
       <textarea
         className="ai-text ai-text--code"
         value={draft.expr}
-        onChange={(e) => set({ expr: e.target.value, example: null })}
+        onChange={(e) => set({ expr: e.target.value, example: null, name: draft.example ? 'Custom tixy' : draft.name })}
         rows={3}
         spellCheck={false}
         autoCapitalize="off"
@@ -218,15 +214,6 @@ export function TixySection() {
         <span className="ai-slider-label">Rows {draft.rows}</span>
         <input type="range" min={8} max={32} step={1} value={draft.rows} onChange={(e) => set({ rows: Number(e.target.value) })} />
       </label>
-      </div>
-
-      <div className="ai-row">
-        <input className="ai-input" value={draft.name} maxLength={60} onChange={(e) => set({ name: e.target.value })} placeholder="Name" aria-label="Name" />
-        {draft.loadedId ? (
-          <button className="ai-soft" onClick={fresh} title="Start a new tixy">
-            <Icon name="plus" size={16} /> New
-          </button>
-        ) : null}
       </div>
     </div>
   );

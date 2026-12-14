@@ -6,8 +6,7 @@ import { bringForward, duplicateItem, removeItem, sendBackward } from './actions
 const BTN = 36;
 const GAP = 4;
 const PAD = 4;
-const COUNT = 5;
-export const TOOLBAR_W = COUNT * BTN + (COUNT - 1) * GAP + PAD * 2;
+const toolbarWidth = (count: number) => count * BTN + (count - 1) * GAP + PAD * 2;
 const TOOLBAR_H = BTN + PAD * 2;
 
 export function FloatingToolbar({ minTop = 62 }: { minTop?: number }) {
@@ -29,6 +28,9 @@ export function FloatingToolbar({ minTop = 62 }: { minTop?: number }) {
   const right = view.tx + (item.x + hw) * view.scale;
   if (right < vp.x0 || left > vp.x1 || bottom < vp.y0 || top > vp.y1) return null;
 
+  // Tixy things and magic boxes have no effects to pick, so no sparkle button.
+  const hasFx = item.kind !== 'tixy' && item.kind !== 'sketch';
+  const TOOLBAR_W = toolbarWidth(hasFx ? 5 : 4);
   const minY = vp.y0 + minTop; // below the corner pill (and the rotate tip)
   const rotateRoom = 52; // the rotate handle sits above the box
   let y = top - rotateRoom - TOOLBAR_H;
@@ -39,11 +41,13 @@ export function FloatingToolbar({ minTop = 62 }: { minTop?: number }) {
   const ed = useEditor.getState;
   return (
     <div className="ed-toolbar" style={{ left: Math.round(x), top: Math.round(y) }} role="toolbar" aria-label="Selected item">
+      {hasFx ? (
       <button className="ed-tb-btn ed-tb-btn--fx" aria-label="Effects" title="Effects" onClick={() => ed().setTab('edit')}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#17325C" strokeWidth="2.4" strokeLinejoin="round" aria-hidden="true">
           <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />
         </svg>
       </button>
+      ) : null}
       <button className="ed-tb-btn" aria-label="Bring forward" title="Bring forward ( ] )" onClick={() => bringForward(item.id)}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M12 19V5M6 11l6-6 6 6" />
