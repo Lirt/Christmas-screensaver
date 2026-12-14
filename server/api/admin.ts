@@ -14,7 +14,7 @@ import type { AdminLoginResponse, AdminMeResponse } from '@shared';
 import { ADMIN_PIN } from '../config';
 import { db, getSetting, nextSeq, putSetting, transaction } from '../db';
 import { getScene } from '../ops';
-import { safeEqual } from '../state';
+import { forgetSceneState, safeEqual } from '../state';
 
 const COOKIE = 'xmas_admin';
 const SESSION_MS = 3 * 24 * 3600 * 1000;
@@ -88,6 +88,34 @@ function recordFailure(ip: string, now: number): void {
 
 const setHidden = db.prepare(`UPDATE scenes SET hidden = ?, rev = ? WHERE id = ?`);
 
+// Removing a scene for good: everything that belongs to it goes (the scene row also frees its nickname and its key).
+const delSvgs = db.prepare(`DELETE FROM svgs WHERE item_id IN (SELECT id FROM items WHERE scene_id = ?)`);
+const delItems = db.prepare(`DELETE FROM items WHERE scene_id = ?`);
+const delOwnBallot = db.prepare(`DELETE FROM ballots WHERE scene_id = ?`);
+const ballotsPicking = db.prepare(`SELECT * FROM ballots WHERE first = ? OR second = ? OR third = ?`);
+const delBallot = db.prepare(`DELETE FROM ballots WHERE scene_id = ?`);
+const setBallot = db.prepare(`UPDATE ballots SET first = ?, second = ?, third = ? WHERE scene_id = ?`);
+const delScene = db.prepare(`DELETE FROM scenes WHERE id = ?`);
+
+interface BallotRow { scene_id: string; first: string; second: string | null; third: string | null }
+
+/** Deletes the scene, its items and svgs, its own ballot, and its picks on other ballots (the picks below move up). */
+function removeScene(id: string): void {
+  transaction(() => {
+    delSvgs.run(id);
+    delItems.run(id);
+    delOwnBallot.run(id);
+    for (const b of ballotsPicking.all(id, id, id) as unknown as BallotRow[]) {
+      const picks = [b.first, b.second, b.third].filter((x): x is string => !!x && x !== id);
+      if (picks.length === 0) delBallot.run(b.scene_id);
+      else setBallot.run(picks[0], picks[1] ?? null, picks[2] ?? null, b.scene_id);
+    }
+    delScene.run(id);
+    nextSeq(); // the wall poll always lists the live scene ids, so the bump is just for pollers that watch seq
+  });
+  forgetSceneState(id);
+}
+
 export function register(app: Express): void {
   app.post('/api/admin/login', (req, res) => {
     const now = Date.now();
@@ -156,5 +184,16 @@ export function register(app: Express): void {
     }
     transaction(() => setHidden.run(parsed.data.hidden ? 1 : 0, nextSeq(), id)); // new rev: the wall poll sees it
     res.json({ scene: getScene(id) });
+  });
+
+  // Permanent removal. The phone of the owner gets 404 on its next poll and goes back to the join screen.
+  app.delete('/api/admin/scenes/:id', requireAdmin, (req, res) => {
+    const id = String(req.params.id);
+    if (!getScene(id)) {
+      res.status(404).json({ error: 'not_found' });
+      return;
+    }
+    removeScene(id);
+    res.json({ ok: true });
   });
 }

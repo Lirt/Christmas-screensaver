@@ -173,6 +173,8 @@ function Hill() {
 
 function NicknameStep() {
   const setSession = useSession((s) => s.setSession);
+  const removed = useSession((s) => s.removed);
+  const dismissRemoved = useSession((s) => s.dismissRemoved);
   const [name, setName] = useState('');
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -253,6 +255,7 @@ function NicknameStep() {
                   setName(e.target.value);
                   setTouched(true);
                   setError(null);
+                  dismissRemoved();
                 }}
               />
               <ToyButton
@@ -273,6 +276,8 @@ function NicknameStep() {
                 <span className="join-msg__bad">{problem}</span>
               ) : error ? (
                 <span className="join-msg__bad">{error}</span>
+              ) : removed ? (
+                <span className="join-msg__bad">Your scene was removed by the organisers. Pick a nickname to start a fresh one!</span>
               ) : (
                 <span className="join-msg__hint">
                   <TeamIcon />
@@ -414,6 +419,11 @@ function BasePicker() {
       setConfirming(false);
       updateSession({ baseId: current.id, switchFrom: undefined }); // App switches to the editor
     } catch (err) {
+      if (err instanceof ApiError && err.status === 404 && err.code === 'not_found') {
+        forgetSceneLocal(session.sceneId);
+        useSession.getState().sceneRemoved(); // back to the nickname step with the "removed" note
+        return;
+      }
       setError(errorText(err));
       setBusy(false);
     }

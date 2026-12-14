@@ -7,6 +7,7 @@ import { getVoteState } from '../state';
 import { publicUrl } from '../util';
 
 const changedScenes = db.prepare(`SELECT * FROM scenes WHERE rev > ? ORDER BY rev`);
+const allSceneIds = db.prepare(`SELECT id FROM scenes`);
 const ballotCount = db.prepare(`SELECT COUNT(*) AS n FROM ballots`);
 
 export function register(app: Express): void {
@@ -17,6 +18,7 @@ export function register(app: Express): void {
     const voteState = getVoteState();
     const body: WallPollResponse = {
       seq,
+      sceneIds: (allSceneIds.all() as unknown as { id: string }[]).map((r) => r.id),
       scenes: rows.map((r) => ({ scene: rowToScene(r), items: getSceneItems(r.id) })),
       voteState,
       publicUrl: publicUrl(req),

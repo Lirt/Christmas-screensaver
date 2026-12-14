@@ -715,7 +715,7 @@ export function register(app: Express): void {
   app.post('/mcp/:key', async (req, res) => {
     const scene = getSceneByKey(String(req.params.key));
     if (!scene) {
-      res.status(404).json(rpcError(-32001, 'Unknown scene key. Copy the MCP URL again from the AI tab of the editor.'));
+      res.status(404).json(rpcError(-32001, 'Unknown scene key (or the scene was removed by the organisers). Copy the MCP URL again from the AI tab of the editor.'));
       return;
     }
     // Be lenient with clients that do not list both media types (the SDK would answer 406).
