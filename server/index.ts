@@ -62,7 +62,8 @@ if (PROD) {
     if (req.method !== 'GET' && req.method !== 'HEAD') return next();
     res.set('Content-Security-Policy', APP_CSP);
     res.set('Cache-Control', 'no-cache');
-    res.sendFile(indexHtml);
+    // root-relative, so a dot-folder in the repo path (e.g. .claude/worktrees/...) does not trip the dotfiles check
+    res.sendFile('index.html', { root: WEB_DIST });
   });
 }
 
