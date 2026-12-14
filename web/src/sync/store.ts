@@ -538,6 +538,18 @@ export function closeScene(): void {
   useSceneStore.setState({ ...initial });
 }
 
+/**
+ * Forgets everything this device keeps for a scene (outbox and offline cache). Used after the scene was erased on the
+ * server (background change) so stale ops are not replayed and the old items do not flash up. Call with the scene closed.
+ */
+export function forgetSceneLocal(sceneId: string): void {
+  if (session && session.sceneId === sceneId) return; // open: never pull the rug from under the sync loop
+  try {
+    localStorage.removeItem(outboxKey(sceneId));
+    localStorage.removeItem(cacheKey(sceneId));
+  } catch { /* ignore */ }
+}
+
 /** Applies an op locally right away, queues it in the outbox and schedules a flush. Returns the opId. */
 export function applyLocal(op: LocalOp): string {
   const s = session;

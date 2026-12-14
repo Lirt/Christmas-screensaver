@@ -37,6 +37,9 @@ const badRequest = (res: Response, err?: z.ZodError) =>
 const setBase = db.prepare(`UPDATE scenes SET base_id = ?, rev = ? WHERE id = ?`);
 const changedItems = db.prepare(`SELECT * FROM items WHERE scene_id = ? AND rev > ? AND deleted = 0 ORDER BY z, rev`);
 const deletedItems = db.prepare(`SELECT id FROM items WHERE scene_id = ? AND rev > ? AND deleted = 1`);
+const sceneBase = db.prepare(`SELECT base_id FROM scenes WHERE id = ?`);
+const liveItemIds = db.prepare(`SELECT id FROM items WHERE scene_id = ? AND deleted = 0`);
+const tombstoneItem = db.prepare(`UPDATE items SET deleted = 1, rev = ?, deleted_at = ? WHERE id = ?`);
 const itemScene = db.prepare(`SELECT scene_id FROM items WHERE id = ? AND deleted = 0`);
 
 export function register(app: Express): void {
@@ -52,7 +55,18 @@ export function register(app: Express): void {
       return;
     }
     const id = String(req.params.id);
-    transaction(() => setBase.run(parsed.data.baseId, nextSeq(), id));
+    // One background per nickname: a real switch (not the first pick, not the same base) erases the scene's items.
+    // Tombstoned like an op delete (own rev per item) so polling phones and the wall see the deletions.
+    const prev = (sceneBase.get(id) as { base_id: string | null } | undefined)?.base_id ?? null;
+    const erase = prev !== null && prev !== parsed.data.baseId;
+    transaction(() => {
+      if (erase) {
+        const now = Date.now();
+        for (const row of liveItemIds.all(id) as { id: string }[]) tombstoneItem.run(nextSeq(), now, row.id);
+      }
+      setBase.run(parsed.data.baseId, nextSeq(), id);
+    });
+    if (erase) setPickedLayer(id, null);
     const body: SetBaseResponse = { scene: getScene(id)! };
     res.json(body);
   });

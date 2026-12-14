@@ -3,6 +3,7 @@ export {
   useSceneStore,
   openScene,
   closeScene,
+  forgetSceneLocal,
   applyLocal,
   putItem,
   patchItem,

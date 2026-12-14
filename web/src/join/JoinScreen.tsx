@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { BASES_INDEX_URL, NICKNAME_MAX, NICKNAME_MIN, NICKNAME_RE, cleanNickname, type Item, type JoinResponse } from '@shared';
 import { useSession } from '../session';
 import { api, ApiError } from '../sync/api';
+import { forgetSceneLocal } from '../sync/store';
 import { Stage } from '../stage';
 import { Icon, Sheet, ToyButton } from '../ui';
 import { randomNickname } from './nicknames';
-import { NotYouLink } from './NotYouLink';
 import './join.css';
 
 /**
@@ -93,7 +93,7 @@ function errorText(e: unknown): string {
     if (e.isNetwork) return "Can't reach the server. Check your Wi-Fi and tap the button to try again.";
     if (e.status === 400) return e.message && !/^HTTP \d+$/.test(e.message) ? e.message : 'That nickname does not work. Try another one.';
     if (e.status === 401 || e.status === 403 || e.status === 404)
-      return 'Your scene was not found on the server. Tap "Not you?" and join again.';
+      return 'Your scene was not found on the server. Tap "Log out" and join again.';
     if (e.status === 429) return 'Too many tries at once. Wait a moment and tap the button again.';
     if (e.status === 503) return 'The wall is full! Ask the host for help.';
     return 'Something went wrong on the server. Tap the button to try again.';
@@ -303,24 +303,56 @@ function TeamIcon({ white }: { white?: boolean }) {
 function BasePicker() {
   const session = useSession((s) => s.session)!;
   const updateSession = useSession((s) => s.updateSession);
+  const signOut = useSession((s) => s.signOut);
   const bases = useBases();
   const switchFrom = session.switchFrom;
   const [picked, setPicked] = useState(switchFrom ?? 'village');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  // Switch mode: how many items the scene has now (null = unknown yet; undefined fetch failure counts as "has items").
+  const [itemCount, setItemCount] = useState<number | null>(null);
+  const [countFailed, setCountFailed] = useState(false);
   const current = useMemo(() => bases.find((b) => b.id === picked) ?? bases[0], [bases, picked]);
+  const oldBase = useMemo(() => (switchFrom ? bases.find((b) => b.id === switchFrom) : undefined), [bases, switchFrom]);
 
-  const start = async () => {
+  useEffect(() => {
+    if (!switchFrom) return;
+    const ctrl = new AbortController();
+    api
+      .pollScene(session.sceneId, session.key, 0, ctrl.signal)
+      .then((p) => setItemCount(p.items.length))
+      .catch(() => {
+        if (!ctrl.signal.aborted) setCountFailed(true);
+      });
+    return () => ctrl.abort();
+  }, [switchFrom, session.sceneId, session.key]);
+
+  const goBack = () => updateSession({ baseId: switchFrom, switchFrom: undefined });
+
+  const apply = async () => {
     if (busy || !current) return;
     setBusy(true);
     setError(null);
     try {
       await api.setBase(session.sceneId, session.key, current.id);
+      // A real switch erased the scene on the server: drop this device's copy and queued ops too.
+      if (switchFrom && switchFrom !== current.id) forgetSceneLocal(session.sceneId);
+      setConfirming(false);
       updateSession({ baseId: current.id, switchFrom: undefined }); // App switches to the editor
     } catch (err) {
       setError(errorText(err));
       setBusy(false);
     }
+  };
+
+  const start = () => {
+    if (busy || !current) return;
+    if (!switchFrom) return void apply();
+    if (current.id === switchFrom) return goBack(); // same background: nothing changes
+    if (itemCount === 0) return void apply(); // nothing to lose
+    setError(null);
+    setConfirming(true); // has items, or we could not find out: warn
   };
 
   return (
@@ -329,11 +361,13 @@ function BasePicker() {
         <div className="join-col">
           <div className="join-topbar">
             {switchFrom ? (
-              <button type="button" className="join-backbtn" onClick={() => updateSession({ baseId: switchFrom, switchFrom: undefined })}>
+              <button type="button" className="join-backbtn" onClick={goBack}>
                 Cancel
               </button>
             ) : (
-              <NotYouLink label="Back" className="join-backbtn" aria-label="Back to nickname" />
+              <button type="button" className="join-backbtn" aria-label="Back to nickname" onClick={signOut}>
+                Back
+              </button>
             )}
             <div className="toy-pill join-namepill">
               <span className="join-avatar">{session.nickname.charAt(0).toUpperCase()}</span>
@@ -343,7 +377,7 @@ function BasePicker() {
           <h1 className="join-h1">{switchFrom ? 'Change background' : 'Pick your scene'}</h1>
           <p className="join-sub">
             {switchFrom
-              ? 'Your stickers, lights and code stay where they are.'
+              ? 'Pick a new background. Your current scene will be erased.'
               : 'This is your background. Add stickers, lights and code on top. You can switch it later.'}
           </p>
           <ScenePreview baseId={current?.id ?? null} label={current?.name} className="join-bigpreview" />
@@ -358,6 +392,7 @@ function BasePicker() {
                   <ScenePreview baseId={b.id} className="join-basecard__thumb" />
                   <span className="join-basecard__name">{b.name}</span>
                   {(b.blurb ?? BASE_BLURB[b.id]) && <span className="join-basecard__desc">{b.blurb ?? BASE_BLURB[b.id]}</span>}
+                  {switchFrom === b.id && <span className="join-basecard__current">Current</span>}
                   {on && (
                     <span className="join-basecard__tick">
                       <Icon name="check" size={16} strokeWidth={3.4} />
@@ -369,18 +404,107 @@ function BasePicker() {
           </div>
           </div>
           <div className="join-msg join-msg--center" role="status" aria-live="polite">
-            {error && <span className="join-msg__bad">{error}</span>}
+            {error && !confirming && <span className="join-msg__bad">{error}</span>}
           </div>
           <ToyButton variant={busy ? 'disabled' : 'red'} size="lg" block className="join-go" onClick={start} disabled={busy}>
             {busy ? 'One moment...' : switchFrom ? 'Use this background' : 'Start decorating'}
             {!busy && <Icon name="chevron-right" size={24} strokeWidth={3} />}
           </ToyButton>
-          <p className="join-foot">
-            Not {session.nickname}? <NotYouLink label="Use another nickname" />
-          </p>
+          <div className="join-foot">
+            <button type="button" className="join-logout" onClick={signOut}>
+              Log out
+            </button>
+          </div>
         </div>
       </div>
       <Hill />
+
+      {confirming && (
+        <EraseDialog
+          sceneName={oldBase?.name ?? 'current'}
+          busy={busy}
+          error={error}
+          onCancel={() => {
+            if (!busy) setConfirming(false);
+          }}
+          onConfirm={() => void apply()}
+        />
+      )}
     </main>
+  );
+}
+
+/** Red "this erases your scene" dialog: the user must type DELETE. */
+function EraseDialog({
+  sceneName,
+  busy,
+  error,
+  onCancel,
+  onConfirm,
+}: {
+  sceneName: string;
+  busy: boolean;
+  error: string | null;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const [text, setText] = useState('');
+  const ok = text.trim().toUpperCase() === 'DELETE';
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onCancel();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onCancel]);
+  return (
+    <div className="join-erase-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onCancel()}>
+      <form
+        className="join-erase"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="erase-title"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (ok && !busy) onConfirm();
+        }}
+      >
+        <div className="join-erase__head">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 3 2.5 20h19L12 3z" />
+            <path d="M12 10v4.5M12 17.4v.1" />
+          </svg>
+          <h2 id="erase-title">Erase your scene?</h2>
+        </div>
+        <div className="join-erase__body">
+          <p>
+            Everything on your <strong>{sceneName}</strong> scene (stickers, lights, drawings, code) will be deleted.{' '}
+            <strong>You can't bring it back.</strong>
+          </p>
+          <label htmlFor="erase-confirm" className="join-label">
+            Type DELETE to confirm
+          </label>
+          <input
+            id="erase-confirm"
+            className="join-input join-erase__input"
+            value={text}
+            autoComplete="off"
+            autoCapitalize="characters"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder="DELETE"
+            autoFocus
+            onChange={(e) => setText(e.target.value)}
+          />
+          <div className="join-msg join-msg--center" role="status" aria-live="polite">
+            {error && <span className="join-msg__bad">{error}</span>}
+          </div>
+          <button type="submit" className="join-erase__go" disabled={!ok || busy}>
+            {busy ? 'Erasing...' : 'Erase and change'}
+          </button>
+          <button type="button" className="join-outline join-erase__keep" onClick={onCancel} disabled={busy}>
+            Keep my scene
+          </button>
+        </div>
+      </form>
+    </div>
   );
 }
