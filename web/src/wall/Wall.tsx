@@ -27,6 +27,7 @@ export function Wall({ onOpenVoting }: { onOpenVoting?: () => void }) {
   const touring = useWallStore((s) => s.touring);
   const stopTour = useWallStore((s) => s.stopTour);
   const setHidden = useWallStore((s) => s.setHidden);
+  const surprise = useWallStore((s) => s.surprise);
   const u = useWallUnit();
 
   // "now" only moves while a glow is running (one timeout to the next expiry).
@@ -104,7 +105,7 @@ export function Wall({ onOpenVoting }: { onOpenVoting?: () => void }) {
         <SideMenu />
         <div className="wall__main">
           <WallTitleBar onOpenVoting={openVoting} />
-          <div className="wall__area" ref={areaRef}>
+          <div className={`wall__area${surprise ? ' wall__area--surprise' : ''}`} ref={areaRef}>
             {focusId ? (
               <FocusView />
             ) : (

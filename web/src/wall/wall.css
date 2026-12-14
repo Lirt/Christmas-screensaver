@@ -34,6 +34,14 @@
   flex: 1;
   min-height: 0;
 }
+/* Christmas surprise: room at the top for Čert's control bar, so it does not cover the top row of tiles. */
+.wall__area--surprise {
+  padding-top: calc(92 * var(--u, 1px));
+}
+.wall__area--surprise > .wall-grid,
+.wall__area--surprise > .wall-focus {
+  top: calc(92 * var(--u, 1px));
+}
 
 /* ---------- title bar ---------- */
 .wall-title {
