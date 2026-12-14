@@ -19,7 +19,7 @@
  *     homeZoom, viewMode      zoom of the default view (phones: fill the height) and 'home' | 'whole' | 'free'
  *     gesture                 non-null while a pointer gesture runs on the scene (toolbar hides)
  *     sceneTool               the active one-finger tool (see below) or null
- *     undoCount               entries on the undo stack
+ *     undoCount, redoCount    entries on the undo stack / on the redo stack (undone changes)
  *
  *   Store actions (call `useEditor.getState().x(...)`):
  *     setTab(tab)  toggleTab(tab)  toggleAi()  setPanelOpen(open)  select(id | null)  setActiveLayer(layer)
@@ -30,7 +30,7 @@
  *
  *   Item actions (./actions.ts): addItem(draft, opts?), addItemAtViewCenter(draft, opts?), updateItem(id, fields,
  *     opts?), removeItem(id), duplicateItem(id, opts?), bringForward(id), sendBackward(id), moveToLayer(id, layer),
- *     toggleEffect(id, effect), nudge(id, dx, dy), undo(), topZ(layer), fetchSvgMarkup(item).
+ *     toggleEffect(id, effect), nudge(id, dx, dy), undo(), redo(), topZ(layer), fetchSvgMarkup(item).
  *
  * Drawing hook point (Brushes tab): while a `SceneTool` is set, a one-finger press on the scene (also over items)
  * goes to the tool instead of selecting/moving; two fingers still pan and pinch-zoom the view (the tool gets
@@ -125,6 +125,7 @@ export interface EditorState {
   sceneTool: SceneTool | null;
   toast: { id: number; text: string } | null;
   undoCount: number;
+  redoCount: number;
 
   setTab: (tab: EditorTab) => void;
   /** Tab bar tap: open that tab, or collapse the panel if it is already the open tab (phones). */
@@ -226,6 +227,7 @@ const initial = {
   sceneTool: null as SceneTool | null,
   toast: null as { id: number; text: string } | null,
   undoCount: 0,
+  redoCount: 0,
 };
 
 /** What leaving the 3D view resets. */

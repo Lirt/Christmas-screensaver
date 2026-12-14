@@ -30,21 +30,18 @@ export function ZoomPill({ style }: { style?: CSSProperties }) {
 }
 
 /**
- * Phones (top row): zoom to the whole scene; pressed while the whole scene is shown, and then it goes back to the
- * home view (the scene filling the height). There is no zoom pill on phones: pinch and double-tap zoom.
+ * Phones (top row): zoom to the whole scene. Disabled while the whole scene is already shown (zoom 1; the 3D view
+ * counts too, it always shows the whole scene). From the home view (scene filling the height) or zoomed in it is
+ * enabled. There is no zoom pill on phones: pinch and double-tap zoom.
  */
 export function WholeButton() {
-  const zoom = useEditor((s) => s.zoom);
-  const homeZoom = useEditor((s) => s.homeZoom);
-  const view3d = useEditor((s) => s.view3d);
-  const whole = zoom <= 1.001 && !view3d;
-  const canGoHome = homeZoom > 1.01;
-  const label = whole && canGoHome ? 'Fill the screen with the scene' : 'Zoom to the whole scene';
+  const whole = useEditor((s) => s.zoom <= 1.001);
+  const label = 'Zoom to the whole scene';
   return (
     <button
-      className={`ed-round-btn ed-round-btn--lg${whole ? ' is-on' : ''}`}
-      onClick={() => (whole && canGoHome ? useEditor.getState().goHome() : useEditor.getState().resetView())}
-      aria-pressed={whole}
+      className="ed-round-btn ed-round-btn--lg"
+      onClick={() => useEditor.getState().resetView()}
+      disabled={whole}
       aria-label={label}
       title={label}
     >

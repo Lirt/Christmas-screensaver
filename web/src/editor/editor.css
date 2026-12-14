@@ -24,7 +24,7 @@ body.ed-lock {
   -webkit-tap-highlight-color: transparent;
 }
 .ed-root button:disabled {
-  cursor: not-allowed;
+  cursor: default;
 }
 .ed-sr {
   position: absolute;
@@ -143,14 +143,11 @@ body.ed-lock {
   display: flex;
   align-items: center;
   gap: 6px;
-  max-width: calc(100% - 162px); /* keeps clear of Undo + Save (the pill shrinks with an ellipsis) */
+  max-width: calc(100% - 210px); /* keeps clear of Undo, Redo + Save (the pill shrinks with an ellipsis) */
 }
-/* Phones: also clear of the Whole button, and of Undo when it shows. */
+/* Phones: also clear of the Whole, Undo, Redo and Save buttons (4 x 38 px + gaps + margins). */
 .ed-root:not([data-layout='laptop']) .ed-topleft {
-  max-width: calc(100% - 140px);
-}
-.ed-root.has-undo:not([data-layout='laptop']) .ed-topleft {
-  max-width: calc(100% - 184px);
+  max-width: calc(100% - 186px);
 }
 .ed-pill-btn {
   text-align: left;
@@ -296,7 +293,6 @@ body.ed-lock {
   font-weight: 700;
   opacity: 0.65;
 }
-button.ed-menu-item:hover,
 button.ed-menu-item:focus-visible {
   background: var(--field);
 }
@@ -309,21 +305,7 @@ button.ed-menu-item:focus-visible {
   gap: 8px;
   transition: right 0.3s var(--ease-pop);
 }
-.ed-save {
-  height: 44px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 999px;
-  background: #fff;
-  color: var(--navy);
-  font-size: 14px;
-  font-weight: 800;
-  box-shadow: 0 3px 0 #8cc8ea;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-/* Phones: Whole, Undo and Save share the top-right corner, so they are a little smaller. */
+/* Phones: Whole, Undo, Redo and Save share the top-right corner, so they are a little smaller. */
 .ed-root:not([data-layout='laptop']) .ed-topright {
   gap: 6px;
 }
@@ -331,15 +313,18 @@ button.ed-menu-item:focus-visible {
   width: 38px;
   height: 38px;
 }
-.ed-root:not([data-layout='laptop']) .ed-save {
-  height: 38px;
-  padding: 0 12px;
-  gap: 4px;
+.ed-mirror {
+  display: flex;
+  transform: scaleX(-1);
 }
-.ed-save:active,
-.ed-round-btn:active {
+.ed-round-btn:active:not(:disabled) {
   transform: translateY(3px);
   box-shadow: 0 0 0 #8cc8ea;
+}
+/* Disabled round buttons (Undo with nothing to undo, Whole when the whole scene shows): dimmed, flat, no hover. */
+.ed-round-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 /* AI & code button (top row): icon + label, gold while its panel content is shown. */
@@ -1279,7 +1264,6 @@ button.ed-menu-item:focus-visible {
   /* white pills: a faint blue tint instead of (invisible) brightening */
   .ed-root .ed-round-btn:hover:not(:disabled):not(.is-on),
   .ed-root .ed-ai-btn:hover:not(:disabled):not(.is-on),
-  .ed-root .ed-save:hover:not(:disabled),
   .ed-root .ed-combo-btn:hover:not(:disabled),
   .ed-root .ed-solo-toggle:hover:not(:disabled):not(.is-on),
   .ed-root .ed-legend-chip:hover:not(:disabled) {
