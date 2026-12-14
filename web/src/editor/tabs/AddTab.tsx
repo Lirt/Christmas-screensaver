@@ -4,6 +4,7 @@ import { STICKER_CATEGORIES, stickerUrl, svgUrl, type Item, type Sticker } from 
 import { useItems, useSceneStore } from '../../sync';
 import { useEditor } from '../editorStore';
 import { duplicateItem } from '../actions';
+import type { FxRect } from '../addFxStore';
 import { STICKER_DRAG_MIME, addStickerAt } from '../placeSticker';
 import { itemName, noteStickerRatio, useStickers } from '../stickers';
 
@@ -12,6 +13,12 @@ const CATS = [...STICKER_CATEGORIES, MY] as const;
 type Cat = (typeof CATS)[number];
 
 const CREATION_KINDS = new Set<Item['kind']>(['svg', 'code', 'tixy', 'image']);
+
+/** Screen box of a tile's picture (where the fly-in starts). */
+function tileRect(tile: HTMLElement): FxRect {
+  const r = (tile.querySelector('img, .ed-tile-code') ?? tile).getBoundingClientRect();
+  return { left: r.left, top: r.top, width: r.width, height: r.height };
+}
 
 function matches(s: Sticker, q: string): boolean {
   return s.name.toLowerCase().includes(q) || s.id.includes(q) || s.tags.some((t) => t.toLowerCase().includes(q));
@@ -81,7 +88,7 @@ export function AddTab() {
           <button
             key={s.id}
             className="ed-tile"
-            onClick={() => void addStickerAt(s.id)}
+            onClick={(e) => void addStickerAt(s.id, undefined, tileRect(e.currentTarget))}
             draggable={draggable}
             onDragStart={draggable ? onDragStart(s.id) : undefined}
             title={draggable ? `${s.name}: tap to add, or drag onto the scene` : s.name}
@@ -120,8 +127,8 @@ function CreationTile({ item, disabled }: { item: Item; disabled: boolean }) {
     pic = <span className="ed-tile-code">{item.kind === 'tixy' ? 'tixy' : '{ }'}</span>;
   }
   return (
-    <button className="ed-tile" onClick={() =>
-        void duplicateItem(item.id, { atViewCenter: true }).then((id) => {
+    <button className="ed-tile" onClick={(e) =>
+        void duplicateItem(item.id, { atViewCenter: true, fromRect: tileRect(e.currentTarget) }).then((id) => {
           if (id) useEditor.getState().showToast('Added a copy');
         })
       } disabled={disabled} title={`Add a copy of ${itemName(item)}`}>

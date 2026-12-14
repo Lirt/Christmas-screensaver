@@ -380,6 +380,12 @@ export function clientToStagePoint(clientX: number, clientY: number): StagePoint
   return { x: (clientX - r.left - v.tx) / s, y: (clientY - r.top - v.ty) / s };
 }
 
+/** Client (viewport) position of the scene host's top-left: add it to host px to get client px. */
+export function sceneHostOrigin(): { left: number; top: number } {
+  const r = hostEl?.getBoundingClientRect();
+  return { left: r?.left ?? 0, top: r?.top ?? 0 };
+}
+
 /** Stage point -> host px. */
 export function stageToHost(x: number, y: number): { x: number; y: number } {
   const v = useEditor.getState().view;
@@ -400,13 +406,13 @@ export function viewCenterStage(): StagePoint {
 }
 
 /**
- * Layer for a new item: the layer picked in the Layers tab if the user picked one; otherwise the item's natural
- * layer (`hint`, e.g. sky for a moon) or the default active layer (middle).
+ * Layer for a new item: always Front (on top of the base art, so it is never hidden behind a mountain), unless the
+ * user picked a layer in the Layers tab (an explicit choice) or Front is filtered out of view (then the active layer).
  */
-export function defaultLayerForNew(hint?: Layer | null): Layer {
+export function defaultLayerForNew(): Layer {
   const s = useEditor.getState();
   if (s.layerPicked) return s.activeLayer;
-  return hint ?? s.activeLayer;
+  return s.visibleLayers.includes('front') ? 'front' : s.activeLayer;
 }
 
 /**

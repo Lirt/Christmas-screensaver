@@ -19,6 +19,7 @@ import {
 import { deleteItem, patchItem, putItem, useSceneStore } from '../sync';
 import { defaultLayerForNew, stageToHost, useEditor, viewCenterStage } from './editorStore';
 import { computeGeometry } from './geometry';
+import { announceAdded, type FxRect } from './addFxStore';
 
 /** A new item without the fields the editor fills in (id, position, layer, z, rot, flip, effects are optional). */
 export type ItemDraft = Item extends infer I
@@ -31,12 +32,12 @@ export type ItemDraft = Item extends infer I
 export interface AddOptions {
   /** Raw SVG markup for svg items (sent once, previewed locally). */
   svg?: string;
-  /** Natural layer used when the user has not picked one in the Layers tab. */
-  layerHint?: Layer;
   /** Select the new item (default false: adding something does not select it; the user stays in the current tab). */
   select?: boolean;
   /** Nudge the position if another item already sits at the exact same spot (default true). */
   avoidStacking?: boolean;
+  /** Where the add came from on screen (the tapped tile): the "fly in" starts there (addItemAtViewCenter only). */
+  fromRect?: FxRect;
 }
 
 export const MIN_ITEM_SIZE = 16;
@@ -191,7 +192,7 @@ export function addItem(draft: ItemDraft, opts: AddOptions = {}): string | null 
     editor().showToast(`This scene is full (${MAX_ITEMS_PER_SCENE} things). Delete something first.`);
     return null;
   }
-  const layer = draft.layer ?? defaultLayerForNew(opts.layerHint);
+  const layer = draft.layer ?? defaultLayerForNew();
   const id = draft.id ?? nanoid();
   let pos = draft.x != null && draft.y != null ? { x: draft.x, y: draft.y } : viewCenterStage();
   if (opts.avoidStacking !== false) {
@@ -220,10 +221,15 @@ export function addItem(draft: ItemDraft, opts: AddOptions = {}): string | null 
   return id;
 }
 
-/** Adds an item in the middle of what the user currently sees. */
+/**
+ * Adds an item in the middle of what the user currently sees: the explicit "add" from a panel. The item flies in
+ * from where the user tapped and is highlighted for 3 s (AddFx), so it is easy to find.
+ */
 export function addItemAtViewCenter(draft: ItemDraft, opts?: AddOptions): string | null {
   const c = viewCenterStage();
-  return addItem({ ...draft, x: c.x, y: c.y } as ItemDraft, opts);
+  const id = addItem({ ...draft, x: c.x, y: c.y } as ItemDraft, opts);
+  if (id && opts?.select !== true) announceAdded(id, opts?.fromRect);
+  return id;
 }
 
 export interface UpdateOptions {
@@ -281,7 +287,7 @@ export function removeItem(id: string): void {
  * Copies an item (+36 px, or into the view centre), on top of its layer. Duplicate is an edit action: the copy is
  * selected so it can be moved straight away. A copy added from the Add tab (`atViewCenter`) is an "add": not selected.
  */
-export async function duplicateItem(id: string, opts: { atViewCenter?: boolean } = {}): Promise<string | null> {
+export async function duplicateItem(id: string, opts: { atViewCenter?: boolean; fromRect?: FxRect } = {}): Promise<string | null> {
   if (!canEdit()) return null;
   const cur = items()[id];
   if (!cur) return null;
@@ -298,11 +304,15 @@ export async function duplicateItem(id: string, opts: { atViewCenter?: boolean }
   void _rev;
   void _status;
   const pos = opts.atViewCenter ? viewCenterStage() : { x: cur.x + 36, y: cur.y + 36 };
-  return addItem({ ...rest, x: pos.x, y: pos.y, z: topZ(cur.layer) } as ItemDraft, {
+  // A copy added from the Add tab goes to the Front like any new thing; a Duplicate button copy stays in its layer.
+  const layer = opts.atViewCenter ? defaultLayerForNew() : cur.layer;
+  const newId = addItem({ ...rest, x: pos.x, y: pos.y, layer, z: topZ(layer) } as ItemDraft, {
     svg,
     avoidStacking: !!opts.atViewCenter,
     select: !opts.atViewCenter,
   });
+  if (newId && opts.atViewCenter) announceAdded(newId, opts.fromRect);
+  return newId;
 }
 
 // ---------- stacking order ----------
