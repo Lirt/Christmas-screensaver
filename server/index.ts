@@ -21,11 +21,7 @@ if (ADMIN_PIN_SET && !/^\d{6}$/.test(process.env.ADMIN_PIN ?? '')) {
   process.exit(1);
 }
 if (!ADMIN_PIN_SET) {
-  if (PROD) {
-    console.error('[ERROR] ADMIN_PIN is not set in production: admin login is DISABLED (503). Set ADMIN_PIN and restart.');
-  } else {
-    console.warn(`[warn] ADMIN_PIN is not set. Using the dev PIN 122512. Production refuses to start admin login without it.`);
-  }
+  console.warn('[warn] ADMIN_PIN not set: admin login is disabled. Set a 6-digit ADMIN_PIN, e.g. ADMIN_PIN=123456.');
 }
 
 const app = express();

@@ -116,6 +116,7 @@ unless the agent names a layer. Code errors show up in the scene state so the ag
   twice in a row. Click or Esc stops it.
 - **Admin PIN:** the wall opens for everyone. A modal with a 6-digit keypad appears when you start voting, use the
   surprise, hide, or remove. After a correct PIN the action runs, and the browser stays logged in for 3 days.
+  There is no default PIN: without `ADMIN_PIN` on the server, admin login is off and the modal says so.
 - **Hide** takes a scene off the grid, the tour and the ballot. **Remove** deletes it for good (confirmation dialog):
   its items, its nickname and its key. Its picks on other ballots drop out and the ones below move up. The owner's phone goes back to join.
 - Code and tixy items run at 10 fps in the grid and at full speed in focus view and the tour.

@@ -24,7 +24,7 @@ Dev-only pages (also reachable in production, harmless): `/dev/stage` (renderer 
 |---|---|---|
 | `PORT` | `3000` | Port to listen on |
 | `DATA_DIR` | `./data` | Folder of the SQLite file `christmas.db` (gitignored) |
-| `ADMIN_PIN` | dev: `122512` | Admin PIN, **exactly 6 digits**. If it is set but not 6 digits, the server refuses to start. In production without it, admin login is disabled (answers 503) and an error is logged. Production never falls back to the dev PIN |
+| `ADMIN_PIN` | none | Admin PIN, **exactly 6 digits** (example: `123456`). There is no default PIN. If it is set but not 6 digits, the server refuses to start. Without it, admin login is disabled (answers 503, in dev and in production) and a warning is logged at startup |
 | `PUBLIC_URL` | request host | Public address without a trailing slash, for the QR code. Set it when the server sits behind a proxy or tunnel |
 | `NODE_ENV` | `production` for `npm start` | Production serves `web/dist`; otherwise Vite serves the web app |
 
@@ -43,7 +43,7 @@ First time (see the README for the exact commands):
 ```sh
 fly apps create <app>
 fly volumes create data -a <app> --region fra --size 3
-fly secrets set -a <app> --stage ADMIN_PIN=<6 digits> PUBLIC_URL=https://<app>.fly.dev
+fly secrets set -a <app> --stage ADMIN_PIN=123456 PUBLIC_URL=https://<app>.fly.dev
 fly deploy -a <app> --primary-region fra --vm-size performance-1x --ha=false
 ```
 
@@ -56,7 +56,7 @@ The Docker image is `node:24-slim`. It installs dependencies (dev ones too, beca
 If the venue network or Fly misbehaves:
 
 ```sh
-npm run build && ADMIN_PIN=<6 digits> PUBLIC_URL=<tunnel url> npm start
+npm run build && ADMIN_PIN=123456 PUBLIC_URL=<tunnel url> npm start
 cloudflared tunnel --url http://localhost:3000
 ```
 
@@ -84,7 +84,7 @@ Stop adding features first. Then, with the server running:
 ## Scripts
 
 All run with `npx tsx scripts/<name>.ts` against a running server, with `BASE_URL` set (default `http://localhost:3000`).
-The smoke tests expect a scratch database (fixed ids), not the real one. Set `ADMIN_PIN` if the server does not use the dev PIN.
+The smoke tests expect a scratch database (fixed ids), not the real one. Start the server with `ADMIN_PIN=123456` and run the scripts with the same `ADMIN_PIN` in the environment (there is no default PIN).
 
 | Script | What it does |
 |---|---|

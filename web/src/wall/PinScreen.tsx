@@ -54,6 +54,8 @@ export function PinScreen({ onDone }: { onDone: () => void }) {
             setMsg('Wrong PIN, try again.');
           }
           setShake((s) => s + 1);
+        } else if (e instanceof ApiError && e.status === 503) {
+          setMsg('Admin login is off: the host has not set an ADMIN_PIN.');
         } else {
           setMsg('Cannot reach the server. Try again.');
         }

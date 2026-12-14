@@ -1,11 +1,11 @@
 // Smoke test for the server core. Run a server first (e.g. PORT=3055 DATA_DIR=/tmp/x npm start), then:
 //   BASE_URL=http://localhost:3055 npx tsx scripts/smoke.ts
-// Add ADMIN_PIN=... to the environment if the server does not use the default 122512.
+// Start the server with ADMIN_PIN=123456 and run this with the same ADMIN_PIN in the environment (there is no default PIN).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:3000';
-const PIN = process.env.ADMIN_PIN ?? '122512';
+const PIN = process.env.ADMIN_PIN ?? '123456';
 const nick = `smoke${Date.now().toString(36).slice(-6)}`;
 
 async function call(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
