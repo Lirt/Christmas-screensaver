@@ -232,8 +232,9 @@ export class CertController {
     if (!this.mine(e)) return;
     e.preventDefault();
     e.stopPropagation();
+    // fire tool on the focused scene: hold to keep firing, the first shot goes off right away
+    if (this.startHold(e)) return;
     this.handlePoint(e.clientX, e.clientY);
-    this.startHold(e);
   };
 
   private onClick = (e: MouseEvent) => {
@@ -277,12 +278,17 @@ export class CertController {
 
   // ---- holding fire ----
 
-  /** Pointer down with the fire tool on the focused scene: keep firing from the pointer until it is released. */
-  private startHold(e: PointerEvent) {
+  /**
+   * Pointer down with the fire tool on the focused scene: keep firing from the pointer until it is released (instead
+   * of the single slow shot). Returns false when this press is not a hold-fire (then it is handled as a normal click).
+   */
+  private startHold(e: PointerEvent): boolean {
     this.stopHold();
-    if (this.reduced) return;
-    if (!this.canAttack || !this.inView() || this.tool !== 'fire') return;
-    if (this.phase === 'waving' || this.phase === 'leaving') return;
+    if (!this.canAttack || !this.inView() || this.tool !== 'fire') return false;
+    if (this.phase === 'waving' || this.phase === 'leaving') return false;
+    const r = this.focusRoot()?.getBoundingClientRect();
+    if (!r || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return false;
+    this.pending = null;
     this.hold = {
       id: e.pointerId,
       cx: e.clientX,
@@ -296,6 +302,8 @@ export class CertController {
     window.addEventListener('pointercancel', this.onHoldEnd, true);
     window.addEventListener('blur', this.stopHold);
     document.documentElement.addEventListener('pointerleave', this.onHoldEnd);
+    this.holdTick(); // the first shot right away
+    return true;
   }
 
   private stopHold = () => {
@@ -313,6 +321,11 @@ export class CertController {
   private onHoldMove = (e: PointerEvent) => {
     const h = this.hold;
     if (!h || e.pointerId !== h.id) return;
+    // a mouse button released outside the window can go unseen: no left button down means stop
+    if (e.pointerType === 'mouse' && !(e.buttons & 1)) {
+      this.stopHold();
+      return;
+    }
     h.cx = e.clientX;
     h.cy = e.clientY;
   };
@@ -332,19 +345,27 @@ export class CertController {
       this.stopHold();
       return;
     }
-    if (this.phase !== 'idle') return;
+    // he keeps shooting while he steps to a better spot; only entering and a finishing strike make the tick wait
+    if (this.phase !== 'idle' && this.phase !== 'walking') return;
     const root = this.focusRoot();
     const r = root?.getBoundingClientRect();
     if (!root || !r || h.cx < r.left || h.cx > r.right || h.cy < r.top || h.cy > r.bottom) return;
     this.measure(false);
     const tx = h.cx - this.left;
     const ty = h.cy - this.top;
-    const stand = this.fireStand(tx, ty);
-    if (stand && Math.hypot(stand.x - this.x, stand.y - this.y) >= 6) {
-      this.startWalk(stand.x, stand.y, () => this.setPhase('idle'));
+    if (this.phase === 'idle') {
+      const stand = this.fireStand(tx, ty);
+      if (stand && Math.hypot(stand.x - this.x, stand.y - this.y) >= 6) {
+        this.startWalk(stand.x, stand.y, () => this.setPhase('idle'));
+      } else if (Math.abs(tx - this.x) > 4) {
+        this.face(tx > this.x);
+      }
+    }
+    const full = h.shots++ % 3 === 0; // scorch marks and embers only every third shot
+    if (this.reduced) {
+      this.damage.burn(root, h.cx, h.cy, true, full);
       return;
     }
-    if (Math.abs(tx - this.x) > 4) this.face(tx > this.x);
     const now = performance.now();
     if (now - h.poseAt > BREATH_MS - 60) {
       h.poseAt = now;
@@ -352,7 +373,6 @@ export class CertController {
     }
     const k = this.fxScale();
     const scene = root.getAttribute('data-scene-id');
-    const full = h.shots++ % 3 === 0; // scorch marks and embers only every third shot
     void flameStream(this.o.overlay, this.bodyPoint(MOUTH), { x: tx, y: ty }, k, 7).then(() => {
       const rr = this.focusRoot();
       if (this.destroyed || !this.hold || !rr || rr.getAttribute('data-scene-id') !== scene) return;
