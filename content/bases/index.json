@@ -1,18 +1,42 @@
 [
   {
     "id": "village",
-    "name": "Snowy village"
+    "name": "Snowy village",
+    "blurb": "Roofs and chimneys"
   },
   {
     "id": "forest",
-    "name": "Winter forest"
+    "name": "Winter forest",
+    "blurb": "Night pines, frozen lake"
   },
   {
     "id": "snowfield",
-    "name": "Snowfield"
+    "name": "Snowfield",
+    "blurb": "Draw everything yourself"
   },
   {
     "id": "workshop",
-    "name": "Elf workshop"
+    "name": "Elf workshop",
+    "blurb": "The North Pole factory"
+  },
+  {
+    "id": "arctic",
+    "name": "Arctic igloo",
+    "blurb": "Aurora, igloo and husky"
+  },
+  {
+    "id": "moon",
+    "name": "On the Moon",
+    "blurb": "Lilac craters, toy rocket"
+  },
+  {
+    "id": "underwater",
+    "name": "Under the sea",
+    "blurb": "Coral tree, treasure chest"
+  },
+  {
+    "id": "beach",
+    "name": "Palm beach Christmas",
+    "blurb": "Sunset palms, Santa chair"
   }
 ]
