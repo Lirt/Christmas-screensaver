@@ -1,0 +1,141 @@
+{
+  "id": "underwater",
+  "name": "Under the sea",
+  "description": "A sunny turquoise-to-deep-blue sea seen from below, with soft light rays and bubbles. The rippling water surface is the bright band at the very top (y 0-100). The sandy sea floor starts at y ~820. On the left (x 230-430) a brown treasure chest with gold bands stands with its round lid at y=740, spilled coins beside it. In the middle-left (x 560-910) a pile of purple-blue rocks reaches up to y=782 at x=725, and behind them a little purple shipwreck with a leaning mast and red pennant (x 620-940, y 555-800). On the right a big green coral shaped like a Christmas tree (x 1250-1630, y 430-900) has pink, orange and yellow polyps as baubles and a bare round tip at (1440, 432) for a star. Pink and orange branching coral sits at x 1070-1320, an orange fan coral at x 1730 and yellow tube corals at x 1600. Seaweed frames both sides. The open water (y 130-700, x 100-1050) is wide open for fish, a submarine, Santa diving, bubbles and lights; stand things on the sand at y=960.",
+  "palette": [
+    "#7DEBEA",
+    "#31BDE0",
+    "#1E7FCB",
+    "#0E4090",
+    "#F8E3A0",
+    "#E2B866",
+    "#1FB890",
+    "#FF6FA0",
+    "#FF8A5A",
+    "#FFC531",
+    "#8A5A2B",
+    "#6A5A9A"
+  ],
+  "anchors": [
+    {
+      "name": "sky",
+      "kind": "area",
+      "x": 960,
+      "y": 330,
+      "w": 1800,
+      "h": 420,
+      "layer": "sky",
+      "note": "open sunlit water; good for fish, a sub, bubbles or Santa swimming"
+    },
+    {
+      "name": "surface",
+      "kind": "area",
+      "x": 960,
+      "y": 60,
+      "w": 1800,
+      "h": 120,
+      "layer": "sky",
+      "note": "the bright rippling water surface at the top; boats or a sleigh could skim here"
+    },
+    {
+      "name": "open_water",
+      "kind": "area",
+      "x": 620,
+      "y": 470,
+      "w": 900,
+      "h": 360,
+      "layer": "sky",
+      "note": "the clearest open water in the middle-left, between the chest and the coral tree"
+    },
+    {
+      "name": "coral_tree_top",
+      "kind": "surface",
+      "x": 1440,
+      "y": 432,
+      "w": 30,
+      "h": 220,
+      "layer": "middle",
+      "note": "bare round tip of the Christmas-tree coral; a star or a topper fits here"
+    },
+    {
+      "name": "coral_tree",
+      "kind": "area",
+      "x": 1440,
+      "y": 680,
+      "w": 400,
+      "h": 480,
+      "layer": "middle",
+      "note": "the Christmas-tree shaped coral; hang baubles and lights on it"
+    },
+    {
+      "name": "chest",
+      "kind": "surface",
+      "x": 330,
+      "y": 740,
+      "w": 190,
+      "h": 160,
+      "layer": "middle",
+      "note": "round lid of the treasure chest"
+    },
+    {
+      "name": "rocks",
+      "kind": "surface",
+      "x": 725,
+      "y": 782,
+      "w": 120,
+      "h": 160,
+      "layer": "middle",
+      "note": "top of the highest rock in the pile in front of the shipwreck"
+    },
+    {
+      "name": "shipwreck",
+      "kind": "area",
+      "x": 790,
+      "y": 700,
+      "w": 320,
+      "h": 240,
+      "layer": "back",
+      "note": "small sunken ship in the back, with a leaning mast"
+    },
+    {
+      "name": "coral_pink",
+      "kind": "area",
+      "x": 1190,
+      "y": 820,
+      "w": 280,
+      "h": 260,
+      "layer": "middle",
+      "note": "pink and orange branching coral"
+    },
+    {
+      "name": "seabed",
+      "kind": "surface",
+      "x": 960,
+      "y": 960,
+      "w": 1700,
+      "h": 260,
+      "layer": "middle",
+      "note": "sandy sea floor; stand things here"
+    },
+    {
+      "name": "seabed_left",
+      "kind": "surface",
+      "x": 330,
+      "y": 985,
+      "w": 540,
+      "h": 220,
+      "layer": "middle",
+      "note": "sand in front of the treasure chest"
+    },
+    {
+      "name": "seabed_right",
+      "kind": "surface",
+      "x": 1560,
+      "y": 985,
+      "w": 600,
+      "h": 220,
+      "layer": "middle",
+      "note": "sand in front of the coral tree and fan coral"
+    }
+  ]
+}
