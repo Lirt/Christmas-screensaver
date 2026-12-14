@@ -2,11 +2,12 @@
 // line of the Magic pen tab (sketch drawn last, not an undo step) and the Edit tab of a selected, still unfinished
 // sketch (multi-line, one undo step per saved text).
 import { useEffect, useRef, useState } from 'react';
+import { MAX_SKETCH_HINT_CHARS } from '@shared';
 import { patchItem, useSceneStore } from '../../sync';
 import { updateItem } from '../actions';
 import { useEditor } from '../editorStore';
 
-const MAX_HINT = 300;
+const MAX_HINT = MAX_SKETCH_HINT_CHARS;
 
 export function SketchHint({ id, multiline = false }: { id: string | null; multiline?: boolean }) {
   const item = useSceneStore((s) => (id ? s.items[id] : undefined));
@@ -56,35 +57,16 @@ export function SketchHint({ id, multiline = false }: { id: string | null; multi
   return (
     <label className="br-hint">
       <span>{multiline ? 'Describe it for your AI agent' : 'What is it? (optional)'}</span>
-      {multiline ? (
-        <textarea
-          value={text}
-          maxLength={MAX_HINT}
-          rows={3}
-          placeholder="A reindeer pulling Santa's sleigh, with a red nose and tiny bells..."
-          disabled={readOnly}
-          data-testid="sketch-hint"
-          onChange={(e) => change(e.target.value)}
-          onBlur={flush}
-        />
-      ) : (
-        <input
-          type="text"
-          value={text}
-          maxLength={80}
-          placeholder="a reindeer, a tree, Santa..."
-          disabled={readOnly}
-          enterKeyHint="done"
-          onChange={(e) => change(e.target.value)}
-          onBlur={flush}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              flush();
-              e.currentTarget.blur();
-            }
-          }}
-        />
-      )}
+      <textarea
+        value={text}
+        maxLength={MAX_HINT}
+        rows={3}
+        placeholder={multiline ? "A reindeer pulling Santa's sleigh, with a red nose and tiny bells..." : 'a reindeer, a tree, Santa...'}
+        disabled={readOnly}
+        data-testid="sketch-hint"
+        onChange={(e) => change(e.target.value)}
+        onBlur={flush}
+      />
     </label>
   );
 }

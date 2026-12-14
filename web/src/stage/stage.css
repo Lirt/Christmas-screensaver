@@ -277,12 +277,6 @@
   white-space: normal;
   width: max-content;
 }
-.stage-sketch-hint {
-  font-weight: 700;
-  font-size: 0.8em;
-  color: #2c4a70;
-  white-space: normal;
-}
 
 /* ---------- Code / tixy placeholder (replaced in step 14) ---------- */
 .stage-code {

@@ -76,9 +76,10 @@
 .br-hint textarea {
   height: auto;
   min-height: 72px;
-  max-height: 120px;
+  max-height: 160px;
   padding: 10px 12px;
-  resize: none;
+  resize: vertical;
+  overflow-y: auto;
   line-height: 1.3;
 }
 
