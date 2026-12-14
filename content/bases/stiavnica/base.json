@@ -1,7 +1,7 @@
 {
   "id": "stiavnica",
   "name": "Banská Štiavnica calvary",
-  "description": "A snowy forest clearing on a starry Christmas evening, looking at the Calvary of Banska Stiavnica. Back: a steep snowy cone-shaped hill in the centre (x 360-1760, summit x 1060, y 312). The white Upper Church with two dark onion-roofed towers sits on the summit (x 990-1130, y 160-322); the white Lower Church with two onion towers stands at the foot (x 800-1000, y 540-730); small white chapels with dark roofs and a domed chapel climb the zig-zag path between them (x 920-1160, y 330-690). Far snowy ridges and small spruces sit behind. Middle: the clearing (y 800-1000) with a wooden bench on the left (seat x 560-740, y 838) and a wooden deer feeding rack full of hay with a snowy roof on the right (x 1190-1460, roof top y 642). Big snowy spruces and bare grey beech trees frame both sides (x 0-520 and x 1480-1920). A moon is at the top left (x 300, y 170) and a snowy spruce branch hangs into the top right corner. Free: the sky left and right of the hill (y 0-450) and the snowy clearing in the middle (x 560-1460, y 900-1000).",
+  "description": "A snowy forest clearing on a starry Christmas evening, looking at the Calvary of Banska Stiavnica. Back: a steep snowy cone-shaped hill in the centre (x 360-1760, summit x 1060, y 312). The old-red (faded Pompeian red, #A8473B) Upper Church with cream trim and two dark slate onion-roofed towers sits on the summit (x 990-1130, y 160-322); the old-red Lower Church with cream trim and two onion towers stands at the foot (x 800-1000, y 540-730); small old-red chapels with cream trim, dark roofs and a domed chapel climb the zig-zag path between them (x 920-1160, y 330-690). Far snowy ridges and small spruces sit behind. Middle: the clearing (y 800-1000) with a wooden bench on the left (seat x 560-740, y 838) and a wooden deer feeding rack full of hay with a snowy roof on the right (x 1190-1460, roof top y 642). Big snowy spruces and bare grey beech trees frame both sides (x 0-520 and x 1480-1920). A moon is at the top left (x 300, y 170) and a snowy spruce branch hangs into the top right corner. Free: the sky left and right of the hill (y 0-450) and the snowy clearing in the middle (x 560-1460, y 900-1000).",
   "palette": [
     "#1B2F6E",
     "#3466C6",
@@ -14,7 +14,11 @@
     "#22A45D",
     "#8A5A2B",
     "#9A97A8",
-    "#D7322A"
+    "#D7322A",
+    "#A8473B",
+    "#8A3731",
+    "#F4EBDD",
+    "#38464F"
   ],
   "anchors": [
     {
@@ -45,7 +49,7 @@
       "w": 180,
       "h": 170,
       "layer": "back",
-      "note": "the white Upper Church with two onion-roofed towers on the hill summit"
+      "note": "the old-red Upper Church with cream trim and two onion-roofed towers on the hill summit"
     },
     {
       "name": "lower_church",
@@ -55,7 +59,7 @@
       "w": 220,
       "h": 190,
       "layer": "back",
-      "note": "the white Lower Church with two onion towers at the foot of the hill"
+      "note": "the old-red Lower Church with cream trim and two onion towers at the foot of the hill"
     },
     {
       "name": "chapels",
@@ -65,7 +69,7 @@
       "w": 260,
       "h": 340,
       "layer": "back",
-      "note": "small white chapels with dark roofs along the zig-zag pilgrim path up the hill"
+      "note": "small old-red chapels with dark roofs along the zig-zag pilgrim path up the hill"
     },
     {
       "name": "clearing",
