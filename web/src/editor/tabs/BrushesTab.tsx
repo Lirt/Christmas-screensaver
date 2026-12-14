@@ -2,6 +2,7 @@
 // same drawing tool forced to the pen). While one of these tabs is mounted the drawing tool owns one-finger input on
 // the scene (two fingers still pan/zoom); leaving the tab hands it back. The drawing itself lives in ../brushes.
 import { useEffect, useMemo } from 'react';
+import { useSceneStore } from '../../sync';
 import { useEditor } from '../editorStore';
 import { PAINT_BRUSHES, brushDef, paintBrush, resolvePrefs, useBrushPrefs, type BrushId } from '../brushes/brushStore';
 import { createBrushTool } from '../brushes/tool';
@@ -13,6 +14,9 @@ function useDrawingTool(forced?: BrushId) {
   const tool = useMemo(() => createBrushTool(forced), [forced]);
   useEffect(() => {
     const ed = useEditor.getState();
+    // Leaving a selected sketch for the pen: its description stays on offer in the Magic pen tab.
+    const sel = ed.selectedId ? useSceneStore.getState().items[ed.selectedId] : undefined;
+    if (forced === 'pen' && sel?.kind === 'sketch') useBrushPrefs.getState().setHintFor(sel.id);
     ed.select(null);
     ed.setSceneTool(tool);
     return () => useEditor.getState().setSceneTool(null);
@@ -30,32 +34,35 @@ export function BrushesTab() {
 
   return (
     <div className="br-tab" aria-disabled={readOnly || undefined}>
-      <div className="ed-chips" role="group" aria-label="Brush">
-        {PAINT_BRUSHES.map((b) => (
-          <button
-            key={b.id}
-            className={`br-chip${b.id === brush ? ' is-on' : ''}`}
-            aria-pressed={b.id === brush}
-            onClick={() => useBrushPrefs.getState().setBrush(b.id)}
-          >
-            {b.label}
-          </button>
-        ))}
+      <div className="br-top">
+        <select
+          className="ed-select"
+          aria-label="Brush"
+          value={brush}
+          disabled={readOnly}
+          onChange={(e) => useBrushPrefs.getState().setBrush(e.target.value as BrushId)}
+          data-testid="brush-select"
+        >
+          {PAINT_BRUSHES.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.label}
+            </option>
+          ))}
+        </select>
+        {def.size ? (
+          <label className="ed-slider">
+            Size
+            <input
+              type="range"
+              min={def.size.min}
+              max={def.size.max}
+              step={1}
+              value={size}
+              onChange={(e) => useBrushPrefs.getState().setSize(brush, Number(e.target.value))}
+            />
+          </label>
+        ) : null}
       </div>
-
-      {def.size ? (
-        <label className="ed-slider">
-          Size
-          <input
-            type="range"
-            min={def.size.min}
-            max={def.size.max}
-            step={1}
-            value={size}
-            onChange={(e) => useBrushPrefs.getState().setSize(brush, Number(e.target.value))}
-          />
-        </label>
-      ) : null}
 
       {def.swatches.length ? (
         <div className="br-swatches" role="group" aria-label="Colour">
@@ -81,12 +88,20 @@ export function BrushesTab() {
 /** Magic pen tab: the drawing tool forced to the pen, with the pen help and the sketch hint. */
 export function PenTab() {
   useDrawingTool('pen');
-  const hintFor = useBrushPrefs((s) => s.hintFor);
+  // The sketch drawn last, else (after a reload, or when that one is finished or gone) the newest sketch in the scene.
+  const hintId = useSceneStore((s) => {
+    const last = useBrushPrefs.getState().hintFor;
+    if (last && s.items[last]?.kind === 'sketch') return last;
+    let found: string | null = null;
+    for (const it of Object.values(s.items)) if (it.kind === 'sketch') found = it.id;
+    return found;
+  });
+  useBrushPrefs((s) => s.hintFor); // re-render when a new sketch is drawn (the selector below reads it)
   const readOnly = useEditor((s) => s.readOnly);
   return (
     <div className="br-tab" aria-disabled={readOnly || undefined}>
       <div className="br-help">Scribble a rough picture with one finger. Strokes close together join one sketch.</div>
-      <SketchHint id={hintFor} />
+      <SketchHint id={hintId} />
       <div className="br-help br-help--ai">
         Then ask your AI agent: <b>make my sketch nice</b>
       </div>

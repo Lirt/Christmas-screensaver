@@ -7,34 +7,19 @@
 .br-tab[aria-disabled] {
   opacity: 0.6;
 }
-/* The chip row scrolls sideways, which also clips downwards: leave room for the chips' 3px "toy" shadow. */
-.br-tab .ed-chips {
-  padding: 1px 1px 5px;
-  margin: -1px -1px -2px;
-}
-.br-chip {
-  flex: none;
-  height: 40px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 12px;
-  font-size: 13px;
-  font-weight: 800;
-  background: var(--field, #eef7fd);
-  color: var(--navy, #17325c);
-  box-shadow: 0 3px 0 #cbe3f3;
-  display: inline-flex;
+/* Brush picker (a styled select, see .ed-select) and the size slider share one row; they wrap on a narrow panel. */
+.br-top {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  white-space: nowrap;
+  gap: 8px;
 }
-.br-chip.is-on {
-  background: #ffc531;
-  box-shadow: 0 3px 0 #c98f00;
+.br-top .ed-select {
+  flex: 1 1 136px;
 }
-.br-chip:active {
-  transform: translateY(2px);
-  box-shadow: none;
+.br-top .ed-slider {
+  flex: 1 1 150px;
+  min-width: 0;
 }
 .br-swatches {
   display: flex;
