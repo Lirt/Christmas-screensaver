@@ -6,6 +6,7 @@ import { forgetSceneLocal } from '../sync/store';
 import { Stage } from '../stage';
 import { Icon, Sheet, ToyButton } from '../ui';
 import { randomNickname } from './nicknames';
+import { Logo } from './Logo';
 import './join.css';
 
 /**
@@ -112,12 +113,9 @@ function validateNickname(raw: string): string | null {
 
 function Header() {
   return (
-    <div className="join-title">
-      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
-        <path d="M17 3l3.2 8 8.6.7-6.6 5.6 2.1 8.4L17 21l-7.3 4.7 2.1-8.4-6.6-5.6 8.6-.7L17 3z" fill="#FFC531" stroke="#C98F00" strokeWidth="1.5" strokeLinejoin="round" />
-      </svg>
-      <h1>Christmas Screensaver</h1>
-    </div>
+    <h1 className="join-title">
+      <Logo />
+    </h1>
   );
 }
 
@@ -237,7 +235,7 @@ function NicknameStep() {
               ) : (
                 <span className="join-msg__hint">
                   <TeamIcon />
-                  Same nickname = same scene. Building as a team? Everyone types the same name.
+                  Same nickname = Same team/scene
                 </span>
               )}
               {showProblem && error ? <span className="join-msg__bad"> {error}</span> : null}
@@ -247,11 +245,6 @@ function NicknameStep() {
             {busy ? 'One moment...' : "Let's go"}
             {!busy && <Icon name="chevron-right" size={24} strokeWidth={3} />}
           </ToyButton>
-          <p className="join-foot">
-            No account, no password.
-            <br />
-            Only your nickname is shown on the big screen.
-          </p>
         </form>
       </div>
       <Hill />
@@ -361,18 +354,29 @@ function BasePicker() {
         <div className="join-col">
           <div className="join-topbar">
             {switchFrom ? (
-              <button type="button" className="join-backbtn" onClick={goBack}>
-                Cancel
-              </button>
+              <>
+                <div className="toy-pill join-namepill join-namepill--grow" title={session.nickname}>
+                  <span className="join-avatar">{session.nickname.charAt(0).toUpperCase()}</span>
+                  <span>{session.nickname}</span>
+                </div>
+                <button type="button" className="join-backbtn" onClick={signOut}>
+                  Log out
+                </button>
+                <button type="button" className="join-backbtn" onClick={goBack}>
+                  Cancel
+                </button>
+              </>
             ) : (
-              <button type="button" className="join-backbtn" aria-label="Back to nickname" onClick={signOut}>
-                Back
-              </button>
+              <>
+                <button type="button" className="join-backbtn" aria-label="Back to nickname" onClick={signOut}>
+                  Back
+                </button>
+                <div className="toy-pill join-namepill">
+                  <span className="join-avatar">{session.nickname.charAt(0).toUpperCase()}</span>
+                  <span>Hi, {session.nickname}!</span>
+                </div>
+              </>
             )}
-            <div className="toy-pill join-namepill">
-              <span className="join-avatar">{session.nickname.charAt(0).toUpperCase()}</span>
-              <span>Hi, {session.nickname}!</span>
-            </div>
           </div>
           <h1 className="join-h1">{switchFrom ? 'Change background' : 'Pick your scene'}</h1>
           <p className="join-sub">
@@ -410,11 +414,13 @@ function BasePicker() {
             {busy ? 'One moment...' : switchFrom ? 'Use this background' : 'Start decorating'}
             {!busy && <Icon name="chevron-right" size={24} strokeWidth={3} />}
           </ToyButton>
-          <div className="join-foot">
-            <button type="button" className="join-logout" onClick={signOut}>
-              Log out
-            </button>
-          </div>
+          {!switchFrom && (
+            <div className="join-foot">
+              <button type="button" className="join-logout" onClick={signOut}>
+                Log out
+              </button>
+            </div>
+          )}
         </div>
       </div>
       <Hill />

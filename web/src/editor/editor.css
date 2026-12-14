@@ -305,7 +305,36 @@ button.ed-menu-item:focus-visible {
 }
 .ed-combo-menu {
   top: 42px;
-  min-width: 190px;
+  min-width: 240px;
+}
+.ed-combo-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ed-combo-line .ed-combo-row {
+  flex: 1;
+  min-width: 0;
+}
+.ed-combo-only {
+  flex: none;
+  height: 32px;
+  padding: 0 10px 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ed-combo-only.is-on {
+  background: #ffc531;
+}
+.ed-combo-only:active:not(:disabled) {
+  transform: translateY(2px);
 }
 .ed-combo-row {
   gap: 10px;
@@ -1059,6 +1088,39 @@ button.ed-menu-item:focus-visible {
   font-size: 13px;
   font-weight: 800;
 }
+.ed-layers-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+}
+.ed-layers-head-text {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink-2);
+}
+.ed-solo-toggle {
+  flex: none;
+  width: 44px;
+  height: 40px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--field);
+  color: var(--navy);
+  box-shadow: 0 3px 0 #8cc8ea;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ed-solo-toggle.is-on {
+  background: #ffc531;
+  box-shadow: 0 3px 0 #c98f00;
+}
+.ed-solo-toggle:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: none;
+}
 .ed-layer-count {
   font-size: 11px;
   font-weight: 700;
@@ -1121,6 +1183,7 @@ button.ed-menu-item:focus-visible {
   .ed-root .ed-ai-btn:hover:not(:disabled):not(.is-on),
   .ed-root .ed-save:hover:not(:disabled),
   .ed-root .ed-combo-btn:hover:not(:disabled),
+  .ed-root .ed-solo-toggle:hover:not(:disabled):not(.is-on),
   .ed-root .ed-legend-chip:hover:not(:disabled) {
     background-color: #f1f9ff;
   }
@@ -1161,6 +1224,14 @@ button.ed-menu-item:focus-visible {
   }
   .ed-root .ed-pill-btn:hover:not(:disabled) {
     filter: brightness(1.04);
+  }
+  .ed-root .ed-combo-only:hover:not(:disabled):not(.is-on) {
+    translate: none;
+    filter: none;
+    background-color: #d8ecfb;
+  }
+  .ed-root .ed-combo-only:hover:not(:disabled).is-on {
+    filter: brightness(1.06);
   }
   .ed-root .ed-menu-item:hover:not(:disabled) .ed-combo-check:not(.is-on) {
     border-color: #5aa8d6;
