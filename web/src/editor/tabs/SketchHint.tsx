@@ -48,6 +48,8 @@ export function SketchHint({ id, multiline = false }: { id: string | null; multi
   useEffect(() => flush, []);
 
   if (!sketchId) return null;
+  const remaining = MAX_HINT - text.length;
+  const left = remaining <= 20 ? 'br-hint-left br-hint-left--low' : 'br-hint-left';
   const change = (v: string) => {
     setText(v);
     textRef.current = v;
@@ -67,6 +69,11 @@ export function SketchHint({ id, multiline = false }: { id: string | null; multi
         onChange={(e) => change(e.target.value)}
         onBlur={flush}
       />
+      {remaining <= 200 && (
+        <span className={left} aria-live="polite">
+          {`${remaining} ${remaining === 1 ? 'letter' : 'letters'} left`}
+        </span>
+      )}
     </label>
   );
 }
