@@ -1,7 +1,7 @@
 // Laptop keyboard shortcuts (TECH-PLAN §10 Editor, step 18).
 //   Cmd/Ctrl+Z undo · Cmd/Ctrl+Shift+Z or Ctrl+Y redo · Cmd/Ctrl+S save now · Delete/Backspace delete · Cmd/Ctrl+D duplicate
 //   arrows nudge 4 px (Shift = 40 px) · [ ] send backward / bring forward · H / V flip sideways / upside down
-//   Escape deselect / leave 3D
+//   Escape deselect / leave 3D · 0 zoom to the whole scene
 import { useEffect } from 'react';
 import { saveNow } from '../sync';
 import { useEditor } from './editorStore';
@@ -35,6 +35,11 @@ export function useShortcuts() {
       if (e.key === 'Escape') {
         if (ed.view3d) ed.setView3d(false);
         else ed.select(null);
+        return;
+      }
+      if (!mod && !e.altKey && !e.shiftKey && e.key === '0' && !ed.view3d) {
+        e.preventDefault();
+        ed.resetView();
         return;
       }
       const id = ed.selectedId;
