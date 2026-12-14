@@ -5,7 +5,10 @@
  * prepends `self.__SANDBOX_CFG = {...}` with the SANDBOX constants of shared/limits.ts, so the budgets live in one place.
  *
  * Host -> worker messages:
- *   add    {id, kind, canvas (OffscreenCanvas) | frames: true, w, h, pixelW, pixelH, data, fps}
+ *   add    {id, kind, canvas (OffscreenCanvas) | pixels: true, w, h, pixelW, pixelH, data, fps}
+ *                          pixels mode: own OffscreenCanvas with a CPU 2D context (willReadFrequently), every finished frame
+ *                          is read with getImageData, copied into a recycled ArrayBuffer and posted (`pixels`, buffer
+ *                          transferred); at most MAX_INFLIGHT unacked per item, the host returns the buffer with the ack
  *                          frames mode: no canvas is passed, the worker creates its own OffscreenCanvas and posts every
  *                          finished frame as a transferred ImageBitmap (`frame`), at most MAX_INFLIGHT unacked per item
  *   update {id, data, w, h, pixelW?, pixelH?, fps}     recompile, clears error/paused state
@@ -13,7 +16,7 @@
  *   fps    {id, fps}
  *   resize {id, pixelW, pixelH}                          backing store size only, state is kept
  *   active {id, active}                                  false = offscreen / covered: no frames, canvas keeps its last picture
- *   ack    {id}                                          frames mode: the host is done with one frame
+ *   ack    {id, buffer?}                                 frames / pixels mode: the host is done with one frame (pixels: buffer comes back for reuse)
  *   pause / resume                                       all items (tab hidden)
  * Worker -> host messages:
  *   ready {}                                             script is up
@@ -22,6 +25,7 @@
  * One worker serves many items (from several stages): the host passes a unique id per attachment. All items share one
  * frame loop with a time budget per tick (CFG.tickBudgetMs): the items that waited longest are drawn first.
  *   frame {id, bitmap}       frames mode only: a finished frame (ImageBitmap, transferred)
+ *   pixels {id, buffer, width, height}   pixels mode only: RGBA bytes (not premultiplied, row 0 = top), buffer transferred
  *   busy {id}                posted right before user code runs, so the host knows the culprit of an endless loop
  *
  * This is not a boundary against a hostile user: it keeps accidents and AI mistakes (no network, no messaging to the
@@ -391,13 +395,16 @@
     var old = items.get(msg.id);
     if (old) items.delete(msg.id);
     var frames = !msg.canvas;
+    var asPixels = frames && !!msg.pixels;
     var canvas = frames ? new NewOffscreen(Math.max(1, Math.min(CFG.maxCanvasW, Math.round(msg.pixelW) || 1)), Math.max(1, Math.min(CFG.maxCanvasH, Math.round(msg.pixelH) || 1))) : msg.canvas;
-    var ctx = canvas.getContext('2d');
+    var ctx = asPixels ? canvas.getContext('2d', { willReadFrequently: true }) : canvas.getContext('2d');
     var it = {
       id: msg.id,
       kind: msg.kind,
       canvas: canvas,
-      asFrames: frames,
+      asFrames: frames && !asPixels,
+      asPixels: asPixels,
+      free: [], // pixels mode: returned ArrayBuffers ready for reuse
       inflight: 0,
       ctx: ctx,
       w: msg.w,
@@ -672,6 +679,32 @@
       it.throttled = true;
     }
     if (it.asFrames && !it.dead) postFrame(it);
+    else if (it.asPixels && !it.dead) postPixels(it);
+  }
+
+  /** Pixels mode: reads the canvas back and posts the bytes in a recycled buffer (no allocation in steady state on the host side). */
+  function postPixels(it) {
+    var w = it.canvas.width;
+    var h = it.canvas.height;
+    var size = w * h * 4;
+    var buf = null;
+    try {
+      while (it.free.length) {
+        var b = it.free.pop();
+        if (b.byteLength === size) {
+          buf = b;
+          break;
+        }
+      }
+      if (!buf) buf = new ArrayBuffer(size);
+      new Uint8Array(buf).set(it.ctx.getImageData(0, 0, w, h).data);
+    } catch (e) {
+      it.dead = true;
+      setStatus(it, 'error: could not read the frame');
+      return;
+    }
+    it.inflight++;
+    post({ type: 'pixels', id: it.id, buffer: buf, width: w, height: h }, [buf]);
   }
 
   /** Frames mode: hands the finished canvas to the host as a transferred ImageBitmap (the canvas is blank afterwards). */
@@ -754,6 +787,7 @@
       case 'ack':
         it = items.get(msg.id);
         if (it && it.inflight > 0) {
+          if (it.asPixels && msg.buffer instanceof ArrayBuffer && it.free.length < MAX_INFLIGHT) it.free.push(msg.buffer);
           it.inflight--;
           if (it.inflight === MAX_INFLIGHT - 1) schedule();
         }

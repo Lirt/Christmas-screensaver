@@ -1,5 +1,6 @@
 // The Whole button (top row, all layouts) and the minimap shown while zoomed in.
 import { useEffect, useMemo, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { stillSrc } from '../stage/svgInfo';
 import { LAYERS, STAGE_H, STAGE_W, baseLayerUrl, clamp } from '@shared';
 import { useEditor } from './editorStore';
 
@@ -53,7 +54,7 @@ export function Minimap({ baseId, style }: { baseId: string | null; style?: CSSP
     [],
   );
   const baseImgs = useMemo(
-    () => (baseId ? LAYERS.map((l) => <img key={l} src={baseLayerUrl(baseId, l)} alt="" draggable={false} decoding="async" />) : null),
+    () => (baseId ? LAYERS.map((l) => <img key={l} src={stillSrc(baseLayerUrl(baseId, l))} alt="" draggable={false} loading="lazy" decoding="async" />) : null),
     [baseId],
   );
   if (zoom <= 1.01 || view3d || !view.scale || phoneHome) return null; // phones: the home view fills the height, keep the scene clean

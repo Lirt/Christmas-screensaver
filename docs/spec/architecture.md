@@ -61,6 +61,7 @@ frame, even a composited one, times every tile on the wall; (3) filters over ani
   | Lights, neon | 4 twinkle groups, fine sprites | same | 2 groups, coarse sprites, halos do not twinkle |
   | Code, tixy | see the sandbox section | | |
 
+- Menus (base picker, sticker library, …) show static images only. The picker cards are 4 stacked `?static=1` layer `<img>`s over the sky gradient (`StaticBase` in `JoinScreen.tsx`), mounted only near the visible part of the row; no `<Stage>`, no looping decorative animation.
 - **Offscreen stages** (one shared IntersectionObserver in `Stage.tsx`) get `stage-off`, which pauses their CSS
   animations. The editor pauses decorations during a gesture (`stage-busy`) and makes the stage one layer while the
   view moves (`stage-moving`).
@@ -192,6 +193,16 @@ inside the stage. Layer order of choice: explicit `layer`, the user's picked lay
   `setActive(false)` or `detach` are closed, not delivered. Watchdog, `update`, `setFps`, `setPixelRatioCap`, quality tier and
   statuses behave as in canvas mode; on `onReattachNeeded` call `attachFrames` again (the hook does). Static content keeps
   posting at its fps. Feature test: `SandboxHost.framesSupported`. Dev check: `/dev/sandbox` (frames section).
+- **Pixels mode** (`SandboxHost.attachPixels`, hook option `onPixels` of `useSandboxFrames`): for weak Android phones, where
+  one GPU shared image per `transferToImageBitmap` keeps the GPU process busy. The worker draws into its own
+  `OffscreenCanvas` with a CPU context (`willReadFrequently`), reads it with `getImageData`, copies the bytes into a
+  recycled `ArrayBuffer` and posts it (transferred). `onPixels(pixels, width, height)` gets RGBA, not premultiplied,
+  row 0 = top, valid only during the call; right after it returns the buffer goes back to the worker with the `ack`.
+  Two buffers per attachment: the worker draws only when it has a free buffer, so there is no queue and no allocation per
+  frame on the main thread. Everything else (statuses, watchdog, budgets, active / pause, fps and quality tier) is as in
+  frames mode. Decision: pixels-mode canvases are capped at 640x360 on all tiers (desktop Chrome: `getImageData` 0.27 ms at
+  640x360, 0.47 ms at 960x540, plus 0.02 / 0.06 ms copy; on a weak phone the readback and the 2 MB texture upload per frame
+  matter more). Feature test: `SandboxHost.pixelsSupported`. Dev check: `/dev/sandbox` (pixels section).
 - Tixy draws default dots/squares of one colour as one path per colour (one fill instead of one per cell).
 - The worker deletes or shadows `fetch`, `XMLHttpRequest`, `WebSocket`, `importScripts`, timers, `eval`, `Function`, workers and similar.
   This guards against accidents. It is not a boundary against hostile code.

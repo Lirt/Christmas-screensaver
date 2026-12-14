@@ -31,6 +31,8 @@ export interface PoolClient {
   poolDead(att: Attachment, culprit: boolean): void;
   /** Frames mode: a finished frame. The client owns the bitmap (must close it) and must `ack` the attachment. */
   poolFrame(att: Attachment, bitmap: ImageBitmap): void;
+  /** Pixels mode: a finished frame. The client must `ack` the attachment and hand `buffer` back with it. */
+  poolPixels(att: Attachment, buffer: ArrayBuffer, width: number, height: number): void;
 }
 
 export interface Attachment {
@@ -106,8 +108,8 @@ export class SandboxPool {
     return att;
   }
 
-  send(att: Attachment, msg: HostToWorker): void {
-    att.slot?.worker.postMessage(msg);
+  send(att: Attachment, msg: HostToWorker, transfer: Transferable[] = []): void {
+    att.slot?.worker.postMessage(msg, transfer);
   }
 
   detach(att: Attachment): void {
@@ -165,6 +167,11 @@ export class SandboxPool {
           const att = this.atts.get(msg.id);
           if (att && att.slot === slot) att.client.poolFrame(att, msg.bitmap);
           else msg.bitmap.close();
+          break;
+        }
+        case 'pixels': {
+          const att = this.atts.get(msg.id);
+          if (att && att.slot === slot) att.client.poolPixels(att, msg.buffer, msg.width, msg.height);
           break;
         }
         case 'status': {
