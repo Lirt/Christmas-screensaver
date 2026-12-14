@@ -16,11 +16,15 @@ import { register as registerMcp } from './mcp';
 import { register as registerSvg } from './svg-sanitize';
 import { register as registerSandbox } from './sandbox-route';
 
+if (ADMIN_PIN_SET && !/^\d{6}$/.test(process.env.ADMIN_PIN ?? '')) {
+  console.error('[ERROR] ADMIN_PIN must be exactly 6 digits (0-9); refusing to start. The PIN pad only accepts 6 digits.');
+  process.exit(1);
+}
 if (!ADMIN_PIN_SET) {
   if (PROD) {
     console.error('[ERROR] ADMIN_PIN is not set in production: admin login is DISABLED (503). Set ADMIN_PIN and restart.');
   } else {
-    console.warn(`[warn] ADMIN_PIN is not set. Using the dev PIN 1225. Production refuses to start admin login without it.`);
+    console.warn(`[warn] ADMIN_PIN is not set. Using the dev PIN 122512. Production refuses to start admin login without it.`);
   }
 }
 

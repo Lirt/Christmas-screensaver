@@ -3,10 +3,10 @@ import type { AdminLoginResponse } from '@shared';
 import { ApiError, api } from '../sync';
 import { Icon } from '../ui';
 
-const PIN_LEN = 4;
+const PIN_LEN = 6;
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
-/** Wall login: 4 digit slots + big keypad, mouse or keyboard. */
+/** Wall login: 6 digit slots + big keypad, mouse or keyboard. */
 export function PinScreen({ onDone }: { onDone: () => void }) {
   const [pin, setPin] = useState('');
   const [msg, setMsg] = useState('');

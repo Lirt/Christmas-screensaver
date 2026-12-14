@@ -178,7 +178,7 @@ export const BallotSchema = z.object({
   third: id.optional(),
 });
 export const VoteStateSchema = z.enum(['closed', 'open', 'revealed']);
-export const AdminLoginRequestSchema = z.object({ pin: z.string().min(1).max(16) });
+export const AdminLoginRequestSchema = z.object({ pin: z.string().regex(/^\d{6}$/) });
 export const AdminHideRequestSchema = z.object({ hidden: z.boolean() });
 export const AdminVoteRequestSchema = z.object({ state: VoteStateSchema });
 

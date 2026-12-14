@@ -582,7 +582,7 @@
 }
 .pin__slots {
   display: flex;
-  gap: calc(14 * var(--u));
+  gap: calc(10 * var(--u));
 }
 .pin__slots.is-shaking {
   animation: pin-shake 0.45s ease-in-out;
@@ -602,8 +602,8 @@
   }
 }
 .pin__slot {
-  width: calc(64 * var(--u));
-  height: calc(76 * var(--u));
+  width: calc(52 * var(--u));
+  height: calc(68 * var(--u));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -615,10 +615,24 @@
   border-color: var(--yellow);
 }
 .pin__dot {
-  width: calc(24 * var(--u));
-  height: calc(24 * var(--u));
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
   border-radius: 999px;
   background: var(--navy);
+}
+/* Narrow phones (--u is at its 0.75px floor there): six slots must still fit a 360px wide screen. */
+@media (max-width: 480px) {
+  .pin__slots {
+    gap: calc(7 * var(--u));
+  }
+  .pin__slot {
+    width: calc(42 * var(--u));
+    height: calc(56 * var(--u));
+  }
+  .pin__dot {
+    width: calc(18 * var(--u));
+    height: calc(18 * var(--u));
+  }
 }
 .pin__msg {
   min-height: calc(22 * var(--u));

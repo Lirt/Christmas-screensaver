@@ -12,7 +12,7 @@ export const PUBLIC_URL: string | null = process.env.PUBLIC_URL ? process.env.PU
 
 export const ADMIN_PIN_SET = Boolean(process.env.ADMIN_PIN);
 /** null = admin login is disabled (production without ADMIN_PIN: never fall back to the well-known dev PIN). */
-export const ADMIN_PIN: string | null = process.env.ADMIN_PIN || (PROD ? null : '1225');
+export const ADMIN_PIN: string | null = process.env.ADMIN_PIN || (PROD ? null : '122512');
 
 /** Content-Security-Policy for the app's HTML responses (TECH-PLAN §9). */
 export const APP_CSP =

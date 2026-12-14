@@ -1,10 +1,10 @@
 // Smoke test for voting. Start a server on a scratch DB first, e.g.
 //   PORT=3391 DATA_DIR=$(mktemp -d) npx tsx server/index.ts
-// then: BASE_URL=http://localhost:3391 npx tsx scripts/vote-smoke.ts   (ADMIN_PIN=... if not the default 1225)
+// then: BASE_URL=http://localhost:3391 npx tsx scripts/vote-smoke.ts   (ADMIN_PIN=... if not the default 122512)
 import assert from 'node:assert/strict';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:3000';
-const PIN = process.env.ADMIN_PIN ?? '1225';
+const PIN = process.env.ADMIN_PIN ?? '122512';
 const tag = Date.now().toString(36).slice(-5);
 let cookie = '';
 
