@@ -1,4 +1,4 @@
-/* Christmas surprise (Čert): overlay, walk cycle and tile effects. Transforms and opacity only. */
+/* Christmas surprise (Čert): overlay, control bar, walk cycle, poses and attack effects. Mostly transforms and opacity. */
 
 .cert-overlay {
   position: fixed;
@@ -14,9 +14,9 @@
   user-select: none;
   -webkit-user-select: none;
 }
-.cert-overlay[data-capturing='true'] {
-  pointer-events: auto;
-  cursor: pointer;
+/* he stays behind in the view he was called to */
+.cert-actor.is-away {
+  visibility: hidden;
 }
 
 /* the actor: positioned every frame with translate3d; --cert-h is set by the controller */
@@ -275,135 +275,381 @@
   }
 }
 
-/* ---- hint + puffs ---- */
-.cert-hint {
-  position: absolute;
-  left: 50%;
-  bottom: 18px;
-  transform: translateX(-50%);
-  padding: 8px 18px;
-  border-radius: 999px;
-  background: #fff;
-  color: var(--navy, #17325c);
-  font: 800 16px/1.2 Nunito, system-ui, sans-serif;
-  box-shadow: 0 4px 0 var(--card-shadow-color, #8cc8ea);
-  white-space: nowrap;
-  pointer-events: none;
+
+/* ---- weapons on the body ---- */
+.cert-svg .cert-hand {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    fill 0.25s,
+    transform 0.25s;
+}
+.cert-hand-shine {
   opacity: 0;
-  animation: cert-hint 8s 1.6s forwards;
+  transition: opacity 0.25s;
 }
-.cert-overlay.has-clicked .cert-hint {
-  display: none;
+.cert-actor.is-coal .cert-hand {
+  fill: #22222a;
+  transform: scale(1.45);
 }
-@keyframes cert-hint {
-  0%,
-  100% {
-    opacity: 0;
-    transform: translate(-50%, 8px);
-  }
-  8%,
-  88% {
-    opacity: 1;
-    transform: translate(-50%, 0);
-  }
+.cert-actor.is-coal .cert-hand-shine {
+  opacity: 0.85;
 }
-.cert-puff {
-  position: absolute;
-  width: 18px;
-  height: 18px;
-  margin: -9px 0 0 -9px;
-  border-radius: 50%;
-  pointer-events: none;
-  will-change: transform, opacity;
+.cert-actor.is-coal .cert-hand-dot {
+  opacity: 0;
+}
+.cert-actor.is-throwing .cert-arm-front .cert-hand {
+  fill: #ffc531;
+}
+.cert-mouth-open {
+  opacity: 0;
 }
 
-/* ---- tile effects (applied to the wall's tile elements) ---- */
-/* While smashed, items fly out of the tile: lift the tile above its neighbours and un-clip the stage. */
-.cert-smashed {
-  z-index: 6;
-  overflow: visible !important;
+/* ---- attack poses (timings match controller.ts) ---- */
+.cert-actor.is-punching .cert-arm-front {
+  animation: cert-punch 0.56s cubic-bezier(0.3, 0.1, 0.3, 1) both;
 }
-.cert-smashed .stage-host,
-.cert-smashed .stage-layer {
-  overflow: visible !important;
-  contain: none !important;
+.cert-actor.is-punching .cert-bob {
+  animation: cert-lean 0.56s ease-in-out both;
 }
-/* the sky gradient is the layer's own background and would spill out; paint it on the (tile-sized) host instead */
-.cert-smashed .stage-layer--sky {
-  background: none !important;
+.cert-actor.is-throwing .cert-arm-front {
+  animation: cert-throw 0.62s cubic-bezier(0.3, 0.1, 0.3, 1) both;
 }
-.cert-smashed .stage-host {
-  background: linear-gradient(180deg, #3a86e8 0%, #3a86e8 40%, #6cb8f5 100%);
+.cert-actor.is-throwing .cert-bob {
+  animation: cert-lean 0.62s ease-in-out both;
 }
+.cert-actor.is-breathing .cert-head {
+  animation: cert-breath-head 0.98s ease-in-out both;
+}
+.cert-actor.is-breathing .cert-mouth-open {
+  animation: cert-mouth 0.98s linear both;
+}
+.cert-actor.is-breathing .cert-bob {
+  animation: cert-lean-soft 0.98s ease-in-out both;
+}
+@keyframes cert-punch {
+  0% {
+    transform: rotate(0deg);
+  }
+  40% {
+    transform: rotate(42deg);
+  }
+  54% {
+    transform: rotate(-62deg);
+  }
+  78% {
+    transform: rotate(-54deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+@keyframes cert-throw {
+  0% {
+    transform: rotate(0deg);
+  }
+  35% {
+    transform: rotate(55deg);
+  }
+  47% {
+    transform: rotate(-92deg);
+  }
+  75% {
+    transform: rotate(-80deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+@keyframes cert-lean {
+  0%,
+  100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  38% {
+    transform: rotate(-5deg) translateY(0);
+  }
+  52% {
+    transform: rotate(8deg) translateY(4px);
+  }
+  78% {
+    transform: rotate(5deg) translateY(2px);
+  }
+}
+@keyframes cert-lean-soft {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-4deg);
+  }
+  36%,
+  85% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes cert-breath-head {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-12deg);
+  }
+  34%,
+  85% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes cert-mouth {
+  0%,
+  26% {
+    opacity: 0;
+  }
+  31%,
+  86% {
+    opacity: 1;
+  }
+  92%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ---- control bar (top centre of the wall area) ---- */
+.cert-bar {
+  position: absolute;
+  left: 50%;
+  top: calc(8 * var(--u, 1px));
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(6 * var(--u, 1px));
+  pointer-events: none;
+  font-family: var(--font-body, Nunito, system-ui, sans-serif);
+}
+.cert-bar__tools {
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--u, 1px));
+  padding: calc(6 * var(--u, 1px));
+  border-radius: calc(18 * var(--u, 1px));
+  background: #fff;
+  box-shadow: 0 calc(5 * var(--u, 1px)) 0 var(--wall-shadow, #123e85);
+  pointer-events: auto;
+}
+.cert-bar__tool,
+.cert-bar__call {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6 * var(--u, 1px));
+  height: calc(38 * var(--u, 1px));
+  padding: 0 calc(12 * var(--u, 1px));
+  border: 0;
+  border-radius: calc(12 * var(--u, 1px));
+  background: #eef7fd;
+  color: var(--navy, #17325c);
+  font: 800 calc(14 * var(--u, 1px)) / 1 var(--font-body, Nunito, system-ui, sans-serif);
+  white-space: nowrap;
+  box-shadow: 0 calc(3 * var(--u, 1px)) 0 #a9d3ee;
+  cursor: pointer;
+  transition:
+    transform 0.08s ease,
+    box-shadow 0.08s ease,
+    background-color 0.15s;
+}
+.cert-bar__tool:hover:not(:disabled) {
+  background: #dff0fb;
+}
+.cert-bar__tool:active:not(:disabled),
+.cert-bar__call:active {
+  transform: translateY(calc(3 * var(--u, 1px)));
+  box-shadow: 0 0 0 transparent;
+}
+.cert-bar__tool.is-on {
+  background: var(--yellow, #ffc531);
+  box-shadow: 0 calc(3 * var(--u, 1px)) 0 var(--yellow-shadow, #c98f00);
+}
+.cert-bar__tool:disabled {
+  background: var(--disabled, #c9d3de);
+  box-shadow: 0 calc(3 * var(--u, 1px)) 0 var(--disabled-shadow, #a9b6c4);
+  color: #5e7190;
+  cursor: not-allowed;
+}
+.cert-bar__tool:disabled svg {
+  opacity: 0.55;
+}
+.cert-bar kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(18 * var(--u, 1px));
+  height: calc(18 * var(--u, 1px));
+  padding: 0 calc(3 * var(--u, 1px));
+  border-radius: calc(6 * var(--u, 1px));
+  background: rgba(23, 50, 92, 0.12);
+  font: 800 calc(11 * var(--u, 1px)) / 1 var(--font-body, Nunito, system-ui, sans-serif);
+}
+.cert-bar__call {
+  background: var(--red, #d7322a);
+  color: #fff;
+  box-shadow: 0 calc(3 * var(--u, 1px)) 0 var(--red-shadow, #9e1f19);
+  animation: cert-call 1.4s ease-in-out infinite;
+}
+.cert-bar__call kbd {
+  background: rgba(255, 255, 255, 0.25);
+}
+@keyframes cert-call {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.06;
+  }
+}
+.cert-bar__hint {
+  padding: calc(3 * var(--u, 1px)) calc(12 * var(--u, 1px));
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--navy, #17325c);
+  font-size: calc(13 * var(--u, 1px));
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 calc(3 * var(--u, 1px)) 0 rgba(18, 62, 133, 0.45);
+}
+
+/* cursor over the wall area while the surprise has it (attribute set by the controller) */
+[data-cert-tool],
+[data-cert-tool] * {
+  cursor: pointer !important;
+}
+[data-cert-tool='coal'],
+[data-cert-tool='coal'] *,
+[data-cert-tool='fire'],
+[data-cert-tool='fire'] * {
+  cursor: crosshair !important;
+}
+
+/* ---- overlay particles (fx.ts); invisible until their animation runs ---- */
+.cert-p {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.cert-fireball {
+  background: radial-gradient(circle at 42% 40%, #fff6c2 0 16%, #ffc531 30%, #ff7a1a 52%, #d7322a 70%, rgba(215, 50, 42, 0) 72%);
+  box-shadow: 0 0 calc(var(--u, 1px) * 26) calc(var(--u, 1px) * 8) rgba(255, 140, 30, 0.55);
+}
+.cert-flame--0 {
+  background: radial-gradient(circle, #fff2a8 0 24%, #ffc531 44%, rgba(255, 122, 26, 0) 70%);
+}
+.cert-flame--1 {
+  background: radial-gradient(circle, #ffc531 0 20%, #ff7a1a 46%, rgba(215, 50, 42, 0) 70%);
+}
+.cert-flame--2 {
+  background: radial-gradient(circle, #ff7a1a 0 20%, #d7322a 48%, rgba(158, 31, 25, 0) 72%);
+}
+.cert-burst {
+  background: radial-gradient(circle, rgba(255, 246, 194, 0.95) 0 18%, rgba(255, 197, 49, 0.8) 38%, rgba(255, 122, 26, 0.45) 56%, rgba(255, 122, 26, 0) 70%);
+}
+.cert-slam {
+  border: calc(6 * var(--u, 1px)) solid rgba(34, 34, 42, 0.7);
+  background: rgba(34, 34, 42, 0.18);
+}
+.cert-ember {
+  background: #ffc531;
+  box-shadow: 0 0 6px 2px rgba(255, 122, 26, 0.8);
+}
+.cert-ember--hot {
+  background: #fff2a8;
+}
+
+/* ---- marks inside a scene's .stage-box (stage px, scale with the stage; damage.ts) ---- */
+.cert-marks {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+.cert-coal {
+  position: absolute;
+  filter: drop-shadow(0 8px 0 rgba(11, 29, 58, 0.28));
+}
+.cert-coal svg {
+  display: block;
+  overflow: visible;
+}
+.cert-soot {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(25, 25, 32, 0.55), rgba(25, 25, 32, 0.28) 55%, rgba(25, 25, 32, 0));
+}
+.cert-scorch {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(
+    closest-side,
+    rgba(28, 14, 8, 0.62) 0 30%,
+    rgba(90, 34, 10, 0.42) 56%,
+    rgba(255, 122, 26, 0.4) 76%,
+    rgba(255, 122, 26, 0)
+  );
+}
+
+/* ---- scene shake on a coal slam (individual transform properties: the element's own transform is untouched) ---- */
 .cert-shake {
   animation: cert-tile-shake 0.6s ease-out;
 }
-.cert-settle {
-  animation: cert-tile-settle 0.55s ease-out;
-}
-/* individual transform properties so the tile's own `transform` is never overridden */
 @keyframes cert-tile-shake {
   0% {
     translate: 0 0;
     rotate: 0deg;
-    scale: 1;
   }
   12% {
     translate: -9px 3px;
-    rotate: -2deg;
-    scale: 1.03;
+    rotate: -0.8deg;
   }
   26% {
     translate: 8px -3px;
-    rotate: 1.8deg;
+    rotate: 0.7deg;
   }
   40% {
     translate: -6px 2px;
-    rotate: -1.2deg;
+    rotate: -0.5deg;
   }
   56% {
     translate: 5px -1px;
-    rotate: 0.9deg;
+    rotate: 0.3deg;
   }
   74% {
     translate: -2px 1px;
-    rotate: -0.4deg;
+    rotate: -0.1deg;
   }
   100% {
     translate: 0 0;
     rotate: 0deg;
-    scale: 1;
-  }
-}
-@keyframes cert-tile-settle {
-  0% {
-    scale: 1;
-  }
-  35% {
-    scale: 1.035;
-  }
-  65% {
-    scale: 0.99;
-  }
-  100% {
-    scale: 1;
   }
 }
 
-/* ---- reduced motion: no walk cycle, he just fades; items only fade ---- */
+/* ---- reduced motion: no walk cycle or poses, he just fades; damage only fades ---- */
 @media (prefers-reduced-motion: reduce) {
   .cert-overlay *,
   .cert-overlay {
     animation: none !important;
   }
-  .cert-hint {
-    opacity: 1;
-  }
   .cert-actor {
     transition: opacity 0.4s;
   }
-  .cert-shake,
-  .cert-settle {
+  .cert-shake {
     animation: none !important;
   }
 }

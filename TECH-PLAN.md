@@ -375,17 +375,33 @@ All in style A. "Prototyped" means a file in `design/prototypes/` shows it.
   - **Voting overlay**: "Vote on your phone" + QR + ballot count.
   - **Results**: podium reveal 3rd → 2nd → 1st, with the scenes playing live.
 - **Christmas surprise (Čert):**
-  - A client-only overlay on the wall. The character is an SVG in parts (body, horns, tail, chain, sack, legs) with a CSS walk cycle.
-  - He walks to the clicked point. Tiles he touches shake, and their items fly off with random CSS transforms.
-  - Turning him off makes him walk out, and every item flies back.
+  - A client-only overlay on the wall. The character is an SVG in parts (body, horns, tail, chain, sack, legs, hands,
+    open mouth) with a CSS walk cycle and attack poses (punch, throw, fire breath).
+  - A small control bar (top centre of the wall area): **Walk** (1, default), **Coal hands** (2), **Fire** (3), and
+    **Call Čert here** (C) when he is not in the current view. A hint pill under it says what a click does.
+  - Walking never breaks anything. Weapons only work in the focus view (one scene); in the grid they are disabled
+    ("Open a scene to attack").
+  - **Coal hands:** click a point in the scene: he walks so his sooty black fist reaches it and slams; items within
+    ~190 stage px fly off, the scene shakes, and a pile of coal lumps (with a soot blot) lands there and stays.
+  - **Fire:** click a point: he throws fire, alternating hands (a fireball on an arc) and mouth (a flame stream). Items
+    within ~210 stage px burn (orange flicker, then charred); burning a charred item crumbles it to ash. A scorch mark
+    fades after ~5 s.
+  - Views: Čert is bound to the view he was called to (the grid, or one focused scene). Switching views (side menu,
+    Esc, "Back to all tiles", double-click a tile) leaves him behind; "Call Čert here" or a click in the area brings
+    him in from a side. While the surprise is on, single clicks in the wall area steer him (a double-click on a tile
+    opens it); the side menu, title bar, "Back to all tiles" and tile eyes work as usual. Auto-tour: he and the bar hide.
+  - Damage is remembered per scene while the surprise is on, so it also shows on the grid tile and when the scene is
+    opened again. Turning the surprise off: he waves and walks out, items fly back, char fades, coal pops away.
   - Nothing is sent to the server.
-  - Built in `web/src/surprise/` (`<ChristmasSurprise active containerRef tileSelector onExited/>`, mounted by `WallSurpriseSlot`;
-    dev page `/dev/surprise`). Decisions: the overlay is `position: fixed`, tracked to the container rect every frame; Čert
-    walks at ~330 px/s with eased ends; hit test = his body box vs each tile rect (once per tile per visit); items fly with
-    the Web Animations API (transform + opacity, so React-owned inline styles are never touched and "restore" = cancel); at most
-    60 flying items per tile and 720 per wall; while smashed a tile is un-clipped (`.cert-smashed`) so items fly over
-    the neighbours, with the base art clipped to the tile; re-mounted tiles are re-smashed by a 500 ms sweep;
-    `prefers-reduced-motion`: he fades instead of walking and items fade.
+  - Built in `web/src/surprise/` (`<ChristmasSurprise active containerRef view canAttack onOpenScene/>`, mounted by
+    `WallSurpriseSlot`; dev page `/dev/surprise`). `controller.ts` = views, input, walking, attack choreography;
+    `damage.ts` = per-scene damage; `fx.ts` = overlay particles. Decisions: the overlay is `position: fixed`, tracked to
+    the area rect every frame, and has `pointer-events: none` (input is captured on `window` for targets inside the
+    area, so it never blocks the side menu); items are animated with WAAPI only (transform with `composite: 'add'`,
+    opacity, filter), so React-owned inline styles are never touched, moved items keep their damage, and restore =
+    cancel; coal/soot/scorch live in a `.cert-marks` element inside each `.stage-box` (stage px); a 500 ms sweep
+    re-applies damage to re-mounted stages; at most 24 items per hit, 140 coal lumps per scene, 140 live particles;
+    `prefers-reduced-motion`: no walking, poses or particles, he fades and damage only fades.
 
 ---
 
@@ -496,7 +512,8 @@ parallel once steps 4–6 are done.
 - Depends on: step 10.
 
 ### Step 16: Christmas surprise / Čert (Should)
-- Builds: the 2D character, walk-to-click, tile smashing, fly-back on exit (§10). Wall only.
+- Builds: the 2D character, walk-to-click, view binding + "Call Čert here", coal hands and fire weapons (focus view
+  only), restore on exit (§10). Wall only.
 - Depends on: step 10.
 
 ### Step 17: Brushes and magic pen (Should)
