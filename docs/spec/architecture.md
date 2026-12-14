@@ -61,6 +61,7 @@ frame, even a composited one, times every tile on the wall; (3) filters over ani
   | Lights, neon | 4 twinkle groups, fine sprites | same | 2 groups, coarse sprites, halos do not twinkle |
   | Code, tixy | see the sandbox section | | |
 
+- Menus (base picker, sticker library, …) show static images only. The picker cards are 4 stacked `?static=1` layer `<img>`s over the sky gradient (`StaticBase` in `JoinScreen.tsx`), mounted only near the visible part of the row; no `<Stage>`, no looping decorative animation.
 - **Offscreen stages** (one shared IntersectionObserver in `Stage.tsx`) get `stage-off`, which pauses their CSS
   animations. The editor pauses decorations during a gesture (`stage-busy`) and makes the stage one layer while the
   view moves (`stage-moving`).

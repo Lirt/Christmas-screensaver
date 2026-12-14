@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { BASES_INDEX_URL, NICKNAME_MAX, NICKNAME_MIN, NICKNAME_RE, cleanNickname, type Item, type JoinResponse } from '@shared';
+import { BASES_INDEX_URL, LAYERS, NICKNAME_MAX, NICKNAME_MIN, NICKNAME_RE, baseLayerUrl, cleanNickname, type Item, type JoinResponse } from '@shared';
 import { useSession } from '../session';
 import { api, ApiError } from '../sync/api';
 import { forgetSceneLocal } from '../sync/store';
 import { Stage } from '../stage';
+import { stillSrc } from '../stage/svgInfo';
 import { Icon, Sheet, ToyButton, InstallOffer } from '../ui';
 import { randomNickname } from './nicknames';
 import { Logo } from './Logo';
@@ -69,6 +70,42 @@ function useBases(): BaseInfo[] {
   return bases;
 }
 
+/**
+ * A base scene as plain static pictures: the four layer SVGs (still variant, no animation) stacked over the sky gradient.
+ * Menus show images only: no <Stage>, no animation, no per-card render loop (docs/spec/architecture.md, Performance).
+ */
+function StaticBase({ baseId }: { baseId: string }) {
+  // Cards in the picker's scroller: only the ones near the visible part hold their pictures (each base is ~300-800
+  // SVG elements; 15 bases x 4 layers was ~5000 DOM nodes). Elsewhere (the big preview) always.
+  const ref = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(true);
+  useEffect(() => {
+    const el = ref.current;
+    const root = el?.closest('.join-cards');
+    if (!el || !root || typeof IntersectionObserver === 'undefined') return;
+    setNear(false);
+    const io = new IntersectionObserver((es) => setNear(es[es.length - 1]!.isIntersecting), { root, rootMargin: '60% 100% 60% 100%' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div ref={ref} className="join-preview__imgs">
+      {near && LAYERS.map((l) => (
+        <img
+          key={`${baseId}/${l}`}
+          className="join-preview__img"
+          src={stillSrc(baseLayerUrl(baseId, l))}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          onError={(e) => (e.currentTarget.style.display = 'none')}
+        />
+      ))}
+    </div>
+  );
+}
+
 /** A 16:9 box showing a base scene (and optionally a scene's items) with real layer art. */
 function ScenePreview({
   baseId,
@@ -82,8 +119,8 @@ function ScenePreview({
   className?: string;
 }) {
   return (
-    <div className={['join-preview', className].filter(Boolean).join(' ')}>
-      <Stage baseId={baseId} items={items} mode="grid" fit="cover" />
+    <div className={['join-preview', items.length || !baseId ? '' : 'join-preview--still', className].filter(Boolean).join(' ')}>
+      {items.length || !baseId ? <Stage baseId={baseId} items={items} mode="grid" fit="cover" /> : <StaticBase baseId={baseId} />}
       {label && <div className="join-preview__label">{label}</div>}
     </div>
   );
@@ -100,7 +137,7 @@ function SwapPreview({ baseId, label, className }: { baseId: string | null; labe
   }, [baseId]);
   const top = layers[layers.length - 1];
   return (
-    <div className={['join-preview', className].filter(Boolean).join(' ')}>
+    <div className={['join-preview join-preview--still', className].filter(Boolean).join(' ')}>
       {layers.map((l) => (
         <div
           key={l.n}
@@ -109,7 +146,7 @@ function SwapPreview({ baseId, label, className }: { baseId: string | null; labe
             if (e.animationName === 'join-layer-in') setLayers((cur) => (cur.length > 1 ? cur.slice(-1) : cur));
           }}
         >
-          <Stage baseId={l.id} items={[]} mode="grid" fit="cover" />
+          {l.id ? <StaticBase baseId={l.id} /> : null}
         </div>
       ))}
       {label && (

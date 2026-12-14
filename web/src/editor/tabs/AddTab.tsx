@@ -1,5 +1,6 @@
 // Add tab: search + category select in one row, sticker grid; "My creations" = this scene's svg/code/tixy items (tap duplicates).
 import { useMemo, useState, type DragEvent, type ReactNode } from 'react';
+import { stillSrc } from '../../stage/svgInfo';
 import { STICKER_CATEGORIES, stickerUrl, svgUrl, type Item, type Sticker } from '@shared';
 import { useItems, useSceneStore } from '../../sync';
 import { useEditor } from '../editorStore';
@@ -96,7 +97,7 @@ export function AddTab() {
             title={draggable ? `${s.name}: tap to add, or drag onto the scene` : s.name}
             disabled={readOnly}
           >
-            <img src={stickerUrl(s.id)} alt="" draggable={false} decoding="async" onLoad={(e) => noteStickerRatio(s.id, e.currentTarget)} />
+            <img src={stillSrc(stickerUrl(s.id))} alt="" draggable={false} loading="lazy" decoding="async" onLoad={(e) => noteStickerRatio(s.id, e.currentTarget)} />
             <span>{s.name}</span>
           </button>
         ))}
@@ -122,9 +123,9 @@ function CreationTile({ item, disabled }: { item: Item; disabled: boolean }) {
   let pic: ReactNode;
   if (item.kind === 'svg') {
     const src = local ?? (item.data.svgRev > 0 ? svgUrl(item.id, item.data.svgRev) : null);
-    pic = src ? <img src={src} alt="" draggable={false} decoding="async" /> : <span className="ed-tile-code">SVG</span>;
+    pic = src ? <img src={stillSrc(src)} alt="" draggable={false} loading="lazy" decoding="async" /> : <span className="ed-tile-code">SVG</span>;
   } else if (item.kind === 'image') {
-    pic = <img src={item.data.src} alt="" draggable={false} decoding="async" />;
+    pic = <img src={item.data.src} alt="" draggable={false} loading="lazy" decoding="async" />;
   } else {
     pic = <span className="ed-tile-code">{item.kind === 'tixy' ? 'tixy' : '{ }'}</span>;
   }
