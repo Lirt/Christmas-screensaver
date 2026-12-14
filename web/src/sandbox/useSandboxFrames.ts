@@ -11,8 +11,16 @@ export interface SandboxFramesOptions {
   pixelRatioCap?: number;
   /** False = no frames (offscreen / covered). Default true. A surrounding `<SandboxPause paused>` also stops them. */
   active?: boolean;
-  /** Receives every finished frame and owns it: close the bitmap when done. Inline functions are fine (kept in a ref). */
-  onFrame: (bitmap: ImageBitmap) => void;
+  /** Receives every finished frame and owns it: close the bitmap when done. Inline functions are fine (kept in a ref). Unused in pixels mode. */
+  onFrame?: (bitmap: ImageBitmap) => void;
+  /**
+   * Pixels mode (no GPU shared images, for weak phones): when given and `SandboxHost.pixelsSupported`, the item runs
+   * with a CPU 2D context (canvas at most 640x360) and each frame arrives here as RGBA bytes (not premultiplied, row 0
+   * = top, length width * height * 4). The array is valid ONLY during the call (the buffer is recycled): copy or upload
+   * it right away. Width and height can change between frames. Presence is read at attach time: changing it between
+   * renders has no effect until the item re-attaches.
+   */
+  onPixels?: (pixels: Uint8Array, width: number, height: number) => void;
   onStatus?: (status: string) => void;
 }
 
@@ -26,7 +34,8 @@ export function useSandboxFrames(item: SandboxItem | null, opts: SandboxFramesOp
   const provided = useSandboxHost();
   const own = useSandbox();
   const host = provided ?? own;
-  const supported = SandboxHost.framesSupported;
+  const pixelsMode = !!opts.onPixels && SandboxHost.pixelsSupported;
+  const supported = pixelsMode || SandboxHost.framesSupported;
   const [generation, setGeneration] = useState(0);
 
   const paused = useSandboxPaused();
@@ -43,17 +52,17 @@ export function useSandboxFrames(item: SandboxItem | null, opts: SandboxFramesOp
       onReattachNeeded: () => setGeneration((g) => g + 1),
     });
     const cur = latest.current;
-    host.attachFrames(cur.item!, {
-      fps: cur.opts.fps,
-      pixelRatioCap: cur.opts.pixelRatioCap,
-      active: cur.active,
-      onFrame: (bitmap) => latest.current.opts.onFrame(bitmap),
-    });
+    const base = { fps: cur.opts.fps, pixelRatioCap: cur.opts.pixelRatioCap, active: cur.active };
+    if (pixelsMode) {
+      host.attachPixels(cur.item!, { ...base, onPixels: (px, w, h) => latest.current.opts.onPixels?.(px, w, h) });
+    } else {
+      host.attachFrames(cur.item!, { ...base, onFrame: (bitmap) => (latest.current.opts.onFrame ? latest.current.opts.onFrame(bitmap) : bitmap.close()) });
+    }
     return () => {
       stop();
       host.detach(id);
     };
-  }, [host, id, supported, generation]);
+  }, [host, id, supported, pixelsMode, generation]);
 
   useEffect(() => {
     if (supported && item) host.update(item);

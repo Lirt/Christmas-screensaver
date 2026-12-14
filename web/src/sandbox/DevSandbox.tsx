@@ -112,13 +112,13 @@ function Demo({ initial, host, fps }: { initial: SandboxItem; host: ReturnType<t
 }
 
 /** Frames mode: the worker posts ImageBitmaps, drawn here into a plain 2D canvas (what the WebGL renderer does with textures). */
-function FramesDemo({ initial, fps }: { initial: SandboxItem; fps: number }) {
+function FramesDemo({ initial, fps, pixels = false }: { initial: SandboxItem; fps: number; pixels?: boolean }) {
   const [mounted, setMounted] = useState(true);
   const [active, setActive] = useState(true);
   return (
     <div style={{ width: 420, background: '#fff', borderRadius: 20, boxShadow: '0 5px 0 #F2B84B', padding: 10, boxSizing: 'border-box' }}>
-      <div style={{ fontWeight: 800, color: '#17325C', marginBottom: 6 }}>Frames: {initial.data.name}</div>
-      {mounted ? <FramesView item={initial} fps={fps} active={active} /> : <div style={{ height: 200 }}>detached</div>}
+      <div style={{ fontWeight: 800, color: '#17325C', marginBottom: 6 }}>{pixels ? 'Pixels' : 'Frames'}: {initial.data.name}</div>
+      {mounted ? <FramesView item={initial} fps={fps} active={active} pixels={pixels} /> : <div style={{ height: 200 }}>detached</div>}
       <label style={{ marginRight: 10 }}>
         <input type="checkbox" data-testid={`factive-${initial.id}`} checked={active} onChange={(e) => setActive(e.target.checked)} /> active
       </label>
@@ -129,7 +129,7 @@ function FramesDemo({ initial, fps }: { initial: SandboxItem; fps: number }) {
   );
 }
 
-function FramesView({ item, fps, active }: { item: SandboxItem; fps: number; active: boolean }) {
+function FramesView({ item, fps, active, pixels }: { item: SandboxItem; fps: number; active: boolean; pixels: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [status, setStatus] = useState('...');
   const [count, setCount] = useState(0);
@@ -150,11 +150,25 @@ function FramesView({ item, fps, active }: { item: SandboxItem; fps: number; act
     const w = window as unknown as { __devFrames?: Record<string, number> };
     (w.__devFrames ??= {})[itemId] = counter.current;
   }, [itemId]);
+  // Pixels mode: the bytes are only valid during the call, so draw them right away (what the GL side does with texSubImage2D).
+  const onPixels = useCallback((px: Uint8Array, w: number, h: number) => {
+    const c = canvas.current;
+    if (c) {
+      if (c.width !== w || c.height !== h) {
+        c.width = w;
+        c.height = h;
+      }
+      c.getContext('2d')?.putImageData(new ImageData(new Uint8ClampedArray(px.buffer as ArrayBuffer, px.byteOffset, px.length), w, h), 0, 0);
+    }
+    counter.current++;
+    const dw = window as unknown as { __devFrames?: Record<string, number> };
+    (dw.__devFrames ??= {})[itemId] = counter.current;
+  }, [itemId]);
   useEffect(() => {
     const t = setInterval(() => setCount(counter.current), 250);
     return () => clearInterval(t);
   }, []);
-  useSandboxFrames(item, { fps, active, onFrame, onStatus: setStatus });
+  useSandboxFrames(item, pixels ? { fps, active, onPixels, onStatus: setStatus } : { fps, active, onFrame, onStatus: setStatus });
   return (
     <>
       <canvas ref={canvas} data-testid={`fcanvas-${item.id}`} style={{ display: 'block', width: 400, height: 400, background: '#1F5FC4', borderRadius: 12 }} />
@@ -182,6 +196,7 @@ export function DevSandbox() {
       </label>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 12 }}>
         {SandboxHost.framesSupported ? FRAME_SAMPLES.map((s) => <FramesDemo key={s.id} initial={{ ...s, id: `f-${s.id}` }} fps={fps} />) : null}
+        {SandboxHost.pixelsSupported ? FRAME_SAMPLES.map((s) => <FramesDemo key={`p-${s.id}`} initial={{ ...s, id: `p-${s.id}` }} fps={fps} pixels />) : null}
         {SAMPLES.map((s) => (
           <Demo key={s.id} initial={s} host={host} fps={fps} />
         ))}

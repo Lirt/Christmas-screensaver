@@ -48,6 +48,8 @@ interface Rec {
   status: string | null;
   /** Frames mode: receives every finished frame (and owns the bitmap). Undefined in canvas mode. */
   onFrame?: (bitmap: ImageBitmap) => void;
+  /** Pixels mode: receives every finished frame as RGBA bytes (valid during the call only). */
+  onPixels?: (pixels: Uint8Array, width: number, height: number) => void;
   /** null: no worker has this canvas (hung code, or the worker died and a fresh canvas is on its way). */
   att: Attachment | null;
 }
@@ -67,6 +69,8 @@ function tierRatio(q: Quality): number {
 function tierMax(q: Quality): { w: number; h: number } {
   return q === 'low' ? { w: 640, h: 360 } : { w: SANDBOX.maxCanvasW, h: SANDBOX.maxCanvasH };
 }
+/** Pixels mode: biggest canvas (see PIXELS_MAX in architecture.md: readback + upload cost grows with the area). */
+const PIXELS_MAX = { w: 640, h: 360 };
 
 /** Canvas size in px for an item box of w x h stage px. */
 export function canvasPixels(
@@ -83,8 +87,8 @@ export function canvasPixels(
   };
 }
 
-function pixelsFor(item: SandboxItem, cap: number, q: Quality): { pixelW: number; pixelH: number } {
-  const m = tierMax(q);
+function pixelsFor(item: SandboxItem, cap: number, q: Quality, pixels = false): { pixelW: number; pixelH: number } {
+  const m = pixels ? PIXELS_MAX : tierMax(q);
   return canvasPixels(item.w, item.h, Math.min(cap, tierRatio(q)), m.w, m.h);
 }
 
@@ -136,6 +140,16 @@ export class SandboxHost implements PoolClient {
     return typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && 'transferToImageBitmap' in OffscreenCanvas.prototype;
   }
 
+  /** Pixels mode (attachPixels): needs a Worker and an OffscreenCanvas with a 2D context. */
+  static get pixelsSupported(): boolean {
+    if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return false;
+    try {
+      return !!new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
+    } catch {
+      return false;
+    }
+  }
+
   private recs = new Map<string, Rec>();
   private listeners = new Map<string, Set<SandboxListener>>();
 
@@ -172,11 +186,29 @@ export class SandboxHost implements PoolClient {
     this.attachRec(item, null, opts, opts.onFrame);
   }
 
-  private attachRec(item: SandboxItem, canvas: HTMLCanvasElement | null, opts: AttachOptions, onFrame?: (bitmap: ImageBitmap) => void): void {
+  /**
+   * Pixels mode: like frames mode, but no GPU shared images: the worker draws with a CPU 2D context (canvas at most
+   * 640x360) and posts raw RGBA bytes in recycled ArrayBuffers (2 per attachment). `onPixels` gets a Uint8Array view
+   * (RGBA, not premultiplied, row 0 = top, width * height * 4 bytes) that is valid ONLY during the call: the buffer
+   * goes back to the worker right after it returns. Width and height can change between frames. The worker draws a
+   * new frame only when it has a free buffer, so a slow main thread builds no queue.
+   */
+  attachPixels(item: SandboxItem, opts: AttachOptions & { onPixels: (pixels: Uint8Array, width: number, height: number) => void }): void {
+    if (!SandboxHost.pixelsSupported) return;
+    this.attachRec(item, null, opts, undefined, opts.onPixels);
+  }
+
+  private attachRec(
+    item: SandboxItem,
+    canvas: HTMLCanvasElement | null,
+    opts: AttachOptions,
+    onFrame?: (bitmap: ImageBitmap) => void,
+    onPixels?: (pixels: Uint8Array, width: number, height: number) => void,
+  ): void {
     if (this.recs.has(item.id)) this.detach(item.id);
     const q = getQuality();
     const cap = opts.pixelRatioCap ?? 1;
-    const { pixelW, pixelH } = pixelsFor(item, cap, q);
+    const { pixelW, pixelH } = pixelsFor(item, cap, q, !!onPixels);
     const rec: Rec = {
       item,
       sig: signature(item),
@@ -188,6 +220,7 @@ export class SandboxHost implements PoolClient {
       active: opts.active ?? true,
       status: null,
       onFrame,
+      onPixels,
       att: null,
     };
     this.recs.set(item.id, rec);
@@ -209,6 +242,7 @@ export class SandboxHost implements PoolClient {
       type: 'add',
       kind: item.kind,
       canvas: offscreen,
+      pixels: onPixels ? true : undefined,
       w: item.w,
       h: item.h,
       pixelW,
@@ -240,7 +274,7 @@ export class SandboxHost implements PoolClient {
     }
     rec.att.sig = sig;
     pool.clearHung(item.id);
-    const { pixelW, pixelH } = pixelsFor(item, rec.reqCap, getQuality());
+    const { pixelW, pixelH } = pixelsFor(item, rec.reqCap, getQuality(), !!rec.onPixels);
     rec.pixelW = pixelW;
     rec.pixelH = pixelH;
     pool.send(rec.att, { type: 'update', id: rec.att.id, data: item.data, w: item.w, h: item.h, pixelW, pixelH, fps: rec.fps });
@@ -326,6 +360,19 @@ export class SandboxHost implements PoolClient {
     getSandboxPool().send(att, { type: 'ack', id: att.id });
   }
 
+  poolPixels(att: Attachment, buffer: ArrayBuffer, width: number, height: number): void {
+    const rec = this.recs.get(att.itemId);
+    // Like frames: inactive / detached means silence. The buffer always goes back to the worker.
+    if (rec && rec.att === att && rec.active && rec.onPixels && buffer.byteLength >= width * height * 4) {
+      try {
+        rec.onPixels(new Uint8Array(buffer, 0, width * height * 4), width, height);
+      } catch (e) {
+        console.error('sandbox onPixels failed', e);
+      }
+    }
+    getSandboxPool().send(att, { type: 'ack', id: att.id, buffer }, [buffer]);
+  }
+
   // ---- internals ----
 
   private refps(rec: Rec, q: Quality): void {
@@ -336,7 +383,7 @@ export class SandboxHost implements PoolClient {
   }
 
   private resize(rec: Rec, q: Quality): void {
-    const { pixelW, pixelH } = pixelsFor(rec.item, rec.reqCap, q);
+    const { pixelW, pixelH } = pixelsFor(rec.item, rec.reqCap, q, !!rec.onPixels);
     if (pixelW === rec.pixelW && pixelH === rec.pixelH) return;
     rec.pixelW = pixelW;
     rec.pixelH = pixelH;
