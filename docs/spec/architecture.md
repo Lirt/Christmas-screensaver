@@ -121,13 +121,28 @@ inside the stage. Layer order of choice: explicit `layer`, the user's picked lay
 - **Code** defines `function draw(ctx, t, w, h)` (`t` in seconds). Top-level code runs once, so `let` state persists.
   Helpers: `lerp, ease, spring, loop, noise, rand, TAU, PALETTE`. The canvas is cleared each frame.
 - **Tixy** is `(t, i, x, y)` with all `Math` functions in scope. The result is a number (size, sign gives colour), a colour string, an emoji or `{size, color, shape}`.
-- **One worker per Stage**, loaded from `/sandbox.js` (a hand-written JS file the server serves with the limits
-  from `shared/limits.ts` prepended, with its own CSP: it may compile code but has no network).
+- **A page-wide worker pool** (`web/src/sandbox/SandboxPool.ts`), not one worker per Stage. Every `<Stage>` has a light
+  `SandboxHost` client; all hosts share a few workers loaded from `/sandbox.js` (a hand-written JS file the server serves
+  with the limits from `shared/limits.ts` prepended, with its own CSP: it may compile code but has no network). Workers
+  start lazily: a new one only when every worker already has 3 canvases, up to min(3, cores - 2) (2 on touch devices);
+  least-loaded worker wins. Spare workers end after 20 s idle, so tour/focus/picker stages start without a spawn.
+  Each canvas is an "attachment" with its own id (the same item can be on screen in two stages at once).
+- **One frame loop per worker** with a time budget (`SANDBOX.tickBudgetMs`, 12 ms): the items that waited longest are
+  drawn first, the rest wait for the next tick, so one heavy item cannot starve the others.
+- **Pause what is not seen:** `<SandboxCanvas>` watches its box with one shared IntersectionObserver and tells the worker
+  to skip the item while it is off screen (the canvas keeps its last picture). `<SandboxPause paused>` does the same for
+  a whole subtree; the wall uses it (plus `.is-covered`: `visibility:hidden`, CSS animations paused) for the grid/focus
+  view while the auto-tour or the "voting open" screen covers it. The tab being hidden pauses all workers.
+- **Quality tier** (`stage/quality.ts`): frame caps live (editor/focus/tour, asked for 60) high 60, medium 30, low 20;
+  grid (asked for 10) high 10, medium 8, low 6. Canvas pixels per stage px: high as asked, medium at most 1.25, low at
+  most 1; low also limits a canvas to 640x360. `CodeCanvas` caps the device pixel ratio per tier (2 / 1.5 / 1), which
+  matters on phones (dpr 2.5-3). A tier change updates running items without recompiling.
+- Tixy draws default dots/squares of one colour as one path per colour (one fill instead of one per cell).
 - The worker deletes or shadows `fetch`, `XMLHttpRequest`, `WebSocket`, `importScripts`, timers, `eval`, `Function`, workers and similar.
   This guards against accidents. It is not a boundary against hostile code.
-- Canvases are transferred as `OffscreenCanvas`, at most 960x540.
+- Canvases are transferred as `OffscreenCanvas`, at most 960x540 (640x360 on the low tier).
 - **Budget:** average over 8 ms per frame throttles an item to 15 fps. Over 25 ms pauses it ("paused: too slow").
-- **Watchdog:** no heartbeat for 1 second (an endless loop) terminates the worker. Only the item that was running is paused ("paused: endless loop?"), the rest restart. Editing an item clears its paused state.
+- **Watchdog:** no heartbeat from a worker for 1 second (an endless loop) terminates that worker. Only the item that was running is paused ("paused: endless loop?"), in every stage that shows it, until it is edited. Everything else on that worker, from any stage, gets a fresh canvas on another worker. Each Stage still reports statuses of its own items (`onCodeStatus`).
 - Errors show on the item and go to the server through the status endpoint, so agents can see them.
 
 ## Security and limits

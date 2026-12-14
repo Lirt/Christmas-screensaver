@@ -249,5 +249,10 @@ let pool: SandboxPool | null = null;
 
 /** The page-wide pool (created on first use). */
 export function getSandboxPool(): SandboxPool {
-  return (pool ??= new SandboxPool());
+  if (!pool) {
+    pool = new SandboxPool();
+    // Handy in the console / measurements: `__sandboxPool.workerCount`.
+    if (typeof window !== 'undefined') (window as unknown as { __sandboxPool?: SandboxPool }).__sandboxPool = pool;
+  }
+  return pool;
 }
