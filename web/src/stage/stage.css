@@ -383,3 +383,28 @@
   white-space: nowrap;
   pointer-events: none;
 }
+
+/* ---------- WebGL renderer (gl/): the picture is a canvas under the stage box ---------- */
+.stage-gl {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.stage-gl-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+/* the stage box only holds hit boxes and the overlay: no layer backgrounds over the canvas */
+.stage--gl .stage-layer {
+  background: none;
+}
+.stage-gl-badges {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}

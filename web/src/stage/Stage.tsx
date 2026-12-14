@@ -19,6 +19,9 @@ import { SandboxProvider } from '../sandbox';
 import { computeFit, type StageFit, type ViewTransform } from './geometry';
 import { useQuality } from './quality';
 import { stillSrc, useSvgInfo } from './svgInfo';
+import { useRenderer } from './gl/renderer';
+import { GlView } from './gl/GlView';
+import './gl/context';
 import './stage.css';
 
 /**
@@ -225,8 +228,29 @@ export function Stage({
   const quality = useQuality();
   const still = mode === 'grid' || quality !== 'high';
   const lite = mode === 'grid' || quality === 'low';
-  const onStageEl = useCallback((el: HTMLDivElement | null) => setRef(stageRef, el), [stageRef]);
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  const onStageEl = useCallback(
+    (el: HTMLDivElement | null) => {
+      boxRef.current = el;
+      setRef(stageRef, el);
+    },
+    [stageRef],
+  );
   const fps = mode === 'grid' ? SANDBOX.gridFps : 60;
+  // WebGL renderer (gl/): the picture is a canvas under the stage box; the 3D view always uses the DOM renderer.
+  const renderer = useRenderer();
+  const gl = renderer === 'gl' && !view3d && phase3d === 'flat';
+  const [codeStatus, setCodeStatus] = useState<Record<string, string>>({});
+  const onGlStatus = useCallback((id: string, status: string) => {
+    setCodeStatus((cur) => {
+      const bad = status && status !== 'ok' ? status : undefined;
+      if (cur[id] === bad) return cur;
+      const next = { ...cur };
+      if (bad) next[id] = bad;
+      else delete next[id];
+      return next;
+    });
+  }, []);
 
   const prevGroups = useRef<Record<Layer, Item[]> | null>(null);
   const byLayer = useMemo(() => {
@@ -241,7 +265,7 @@ export function Stage({
     return groups;
   }, [items]);
 
-  const cls = ['stage-host', `stage--${mode}`, view3d && 'stage--3d', className].filter(Boolean).join(' ');
+  const cls = ['stage-host', `stage--${mode}`, view3d && 'stage--3d', gl && 'stage--gl', className].filter(Boolean).join(' ');
   return (
     <SandboxProvider onStatus={onCodeStatus}>
     <div
@@ -249,6 +273,24 @@ export function Stage({
       style={style}
       ref={onHost}
     >
+      {gl ? (
+        <GlView
+          baseId={baseId}
+          layers={byLayer}
+          visibleLayers={visibleLayers}
+          mode={mode}
+          lite={lite}
+          quality={quality}
+          view={t}
+          width={fitT.width}
+          height={fitT.height}
+          viewTransition={viewTransition}
+          stageBox={boxRef}
+          resolveSvgSrc={resolveSvgSrc}
+          onStatus={onGlStatus}
+          fps={fps}
+        />
+      ) : null}
       <div
         className="stage-box"
         ref={onStageEl}
@@ -282,6 +324,7 @@ export function Stage({
                   lite={lite}
                   still={still}
                   scale={t.scale}
+                  gl={gl}
                   onItemPointerDown={onItemPointerDown}
                   resolveSvgSrc={resolveSvgSrc}
                 />
@@ -294,6 +337,7 @@ export function Stage({
             );
           })}
         </div>
+        {gl ? <GlBadges items={items} status={codeStatus} /> : null}
         {children != null ? <div className="stage-overlay">{children}</div> : null}
       </div>
     </div>
@@ -314,6 +358,8 @@ interface LayerViewProps {
   lite: boolean;
   still: boolean;
   scale: number;
+  /** GL renderer: no pictures here, only invisible hit boxes (when items take pointer events). */
+  gl: boolean;
   onItemPointerDown?: StageProps['onItemPointerDown'];
   resolveSvgSrc?: StageProps['resolveSvgSrc'];
 }
@@ -330,10 +376,21 @@ const LayerView = memo(function LayerView({
   lite,
   still,
   scale,
+  gl,
   onItemPointerDown,
   resolveSvgSrc,
 }: LayerViewProps) {
   if (hidden) return null;
+  if (gl) {
+    if (!onItemPointerDown) return null;
+    return (
+      <div className={`stage-layer stage-layer--${layer}`} data-layer={layer}>
+        {items.map((it) => (
+          <HitBox key={it.id} item={it} onPointerDown={onItemPointerDown} />
+        ))}
+      </div>
+    );
+  }
   return (
     <div
       className={`stage-layer stage-layer--${layer}${active ? ' is-active' : ''}${dimmed ? ' is-dimmed' : ''}`}
@@ -376,5 +433,47 @@ function BaseImg({ src: src0, still }: { src: string; still: boolean }) {
       decoding="async"
       onError={() => setFailed(true)}
     />
+  );
+}
+
+/** GL renderer: an item's invisible hit box (same box and transform as ItemView, no content, no effects). */
+const HitBox = memo(function HitBox({ item, onPointerDown }: { item: Item; onPointerDown: NonNullable<StageProps['onItemPointerDown']> }) {
+  return (
+    <div
+      className={`stage-item stage-item--${item.kind}`}
+      data-item-id={item.id}
+      style={{
+        width: item.w,
+        height: item.h,
+        pointerEvents: 'auto',
+        transform: `translate(${item.x - item.w / 2}px, ${item.y - item.h / 2}px) rotate(${item.rot || 0}deg)${item.flip ? ' scaleX(-1)' : ''}`,
+      }}
+      onPointerDown={(e) => onPointerDown(item, e)}
+    />
+  );
+});
+
+/** GL renderer: error / paused badges of code and tixy items (the DOM renderer shows them in CodeCanvas). */
+function GlBadges({ items, status }: { items: Item[]; status: Record<string, string> }) {
+  const ids = Object.keys(status);
+  if (!ids.length) return null;
+  return (
+    <div className="stage-gl-badges">
+      {items
+        .filter((it) => status[it.id])
+        .map((it) => (
+          <div
+            key={it.id}
+            className="stage-item"
+            style={{
+              width: it.w,
+              height: it.h,
+              transform: `translate(${it.x - it.w / 2}px, ${it.y - it.h / 2}px) rotate(${it.rot || 0}deg)`,
+            }}
+          >
+            <div className="stage-code-badge">{status[it.id]}</div>
+          </div>
+        ))}
+    </div>
   );
 }

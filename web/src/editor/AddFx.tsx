@@ -10,6 +10,7 @@ import { stickerUrl, svgUrl, type Item } from '@shared';
 import { useSceneStore } from '../sync';
 import { sceneHostOrigin, useEditor } from './editorStore';
 import { useAddFx, type FxRect } from './addFxStore';
+import { bounceStageItem, hideStageItem } from '../stage/gl/itemFx';
 
 const FLIGHT_MS = 650;
 export const HIGHLIGHT_MS = 3000;
@@ -79,6 +80,15 @@ function Run({ id, from, token }: { id: string; from: FxRect | null; token: numb
     const t = setTimeout(() => clear(token), HIGHLIGHT_MS);
     return () => clearTimeout(t);
   }, [phase, clear, token]);
+
+  // The GL renderer draws items itself: the same hide / bounce through its item fx registry (the <style> rules below
+  // only reach the DOM renderer's item elements).
+  const showing = !!item && !!box && !gone;
+  useEffect(() => {
+    if (!showing) return;
+    if (phase === 'flight') return hideStageItem(id);
+    return reduced ? undefined : bounceStageItem(id);
+  }, [showing, phase, id, reduced]);
 
   if (!item || !box || gone) return null;
   const sel = `.stage-item[data-item-id="${CSS.escape(id)}"]`;
