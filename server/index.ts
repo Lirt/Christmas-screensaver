@@ -11,6 +11,7 @@ import { register as registerScenes } from './api/scenes';
 import { register as registerWall } from './api/wall';
 import { register as registerVote } from './api/vote';
 import { register as registerAdmin } from './api/admin';
+import { register as registerExport } from './api/export';
 import { register as registerMcp } from './mcp';
 import { register as registerSvg } from './svg-sanitize';
 import { register as registerSandbox } from './sandbox-route';
@@ -42,6 +43,7 @@ registerScenes(app);
 registerWall(app);
 registerVote(app);
 registerAdmin(app);
+registerExport(app); // GET /api/admin/export
 registerSvg(app); // GET /svg/:itemId/:rev.svg
 registerMcp(app); // POST /mcp/:key
 registerSandbox(app); // GET /sandbox.js
