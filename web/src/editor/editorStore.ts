@@ -342,8 +342,25 @@ let hostEl: HTMLElement | null = null;
 
 /** Shell only: the element the Stage fills (its top-left is the origin of `view`). */
 export function setSceneHost(el: HTMLElement | null) {
+  if (hostEl && hostEl !== el) hostEl.classList.remove('stage-busy', 'stage-moving');
   hostEl = el;
+  markGesture();
 }
+
+/**
+ * Performance: while a gesture runs, the scene host gets `stage-busy` (stage.css pauses the decorations' animations)
+ * and, while the view itself moves (pan, pinch, minimap drag), `stage-moving` (the stage is one composited layer, so a
+ * pan frame moves pixels instead of repainting every item). Set imperatively: no React render per gesture change.
+ */
+function markGesture() {
+  if (!hostEl) return;
+  const g = useEditor.getState().gesture;
+  hostEl.classList.toggle('stage-busy', g != null);
+  hostEl.classList.toggle('stage-moving', g === 'pan' || g === 'pinch');
+}
+useEditor.subscribe((s, prev) => {
+  if (s.gesture !== prev.gesture) markGesture();
+});
 
 /** Client (viewport) point -> stage point, using the current view. */
 export function clientToStagePoint(clientX: number, clientY: number): StagePoint {

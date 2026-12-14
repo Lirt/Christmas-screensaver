@@ -748,6 +748,8 @@ button.ed-menu-item:focus-visible {
 }
 .ed-minimap-view {
   position: absolute;
+  left: 0;
+  top: 0;
   border: 2px solid #17325c;
   background: rgba(255, 197, 49, 0.35);
   box-sizing: border-box;

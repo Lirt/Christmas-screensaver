@@ -146,6 +146,22 @@
   animation: fx-blink 1.6s steps(1, end) infinite;
 }
 .fx-glow {
+  position: relative;
+}
+/* The steady part of the glow, on the child: a filter on .fx-glow itself would also re-filter the animated light. */
+.fx-glow > * {
+  filter: drop-shadow(0 0 8px rgba(255, 226, 122, 0.7));
+}
+/* The pulsing part of the glow: a soft pre-blurred light behind the item whose opacity (and a little scale) animates.
+   Animating filter: drop-shadow() instead repainted and re-blurred the item every frame (iOS cannot composite it). */
+.fx-glow::before {
+  content: '';
+  position: absolute;
+  inset: -22%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 240, 180, 0.95), rgba(255, 197, 49, 0.75) 45%, rgba(255, 197, 49, 0.28) 72%, rgba(255, 197, 49, 0) 100%);
+  pointer-events: none;
   animation: fx-glow 2s ease-in-out infinite alternate;
 }
 .fx-pulse {
@@ -167,38 +183,59 @@
   71%, 100% { opacity: 0.25; }
 }
 @keyframes fx-glow {
-  from { filter: drop-shadow(0 0 8px rgba(255, 226, 122, 0.7)); }
-  to { filter: drop-shadow(0 0 36px rgba(255, 197, 49, 1)) drop-shadow(0 0 12px rgba(255, 240, 180, 0.95)); }
+  from { opacity: 0.1; transform: scale(0.85); }
+  to { opacity: 0.9; transform: scale(1); }
 }
 @keyframes fx-pulse {
   from { transform: scale(0.94); }
   to { transform: scale(1.08); }
 }
-/* Wall tiles: a static glow is much cheaper than an animated filter x 40 stages. */
-.stage--grid .fx-glow {
-  animation: none;
+/* Wall tiles: a static glow (no extra animated layer x 40 stages). */
+.stage--grid .fx-glow > * {
   filter: drop-shadow(0 0 24px rgba(255, 197, 49, 0.95));
 }
-
-/* ---------- Lights ---------- */
-.stage-bulb {
-  animation: stage-twinkle 1.6s ease-in-out infinite;
+.stage--grid .fx-glow::before {
+  display: none;
 }
+
+/* While a gesture runs (the editor sets these on the scene host, see editorStore markGesture): decorations hold
+   still, and while the view itself moves the stage is one composited layer (the pan just moves pixels; set only
+   during the gesture: a permanent layer this big costs a lot of memory on phones). */
+.stage-busy .stage-box *,
+.stage-busy .stage-box *::before {
+  animation-play-state: paused !important;
+}
+.stage-moving .stage-box {
+  will-change: transform;
+}
+
+/* ---------- Lights, neon (Drawn.tsx) and their low-res glow sprites (Sprite.tsx) ---------- */
+.stage-lights,
+.stage-drawn-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.stage-sprite {
+  position: absolute;
+  display: block;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+/* The crisp wire and bulbs (or neon tube) go over their glow sprites. */
+.stage-lights > .stage-drawn,
+.stage-drawn-wrap > .stage-drawn {
+  position: relative;
+}
+/* Halo twinkle: opacity only, on the sprite element itself, so the compositor runs it (no repaint per frame). */
 .stage-halo {
   animation: stage-twinkle-halo 1.6s ease-in-out infinite;
-}
-@keyframes stage-twinkle {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.45; }
 }
 @keyframes stage-twinkle-halo {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.12; }
-}
-/* Wall tiles: bulbs still twinkle, the halos stay lit (one animated element per bulb instead of two, x 40 stages). */
-.stage--grid .stage-halo {
-  animation: none;
-  opacity: 0.8;
 }
 
 /* ---------- Sketch ---------- */
@@ -285,7 +322,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .fx,
-  .stage-bulb,
+  .fx::before,
   .stage-halo {
     animation: none !important;
   }

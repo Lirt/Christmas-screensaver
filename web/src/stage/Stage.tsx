@@ -236,6 +236,7 @@ export function Stage({
                   dimmed={view3d && (off || (dimmedLayers != null && dimmedLayers.includes(layer)))}
                   active={view3d && activeLayer === layer}
                   fps={fps}
+                  lite={mode === 'grid'}
                   scale={t.scale}
                   onItemPointerDown={onItemPointerDown}
                   resolveSvgSrc={resolveSvgSrc}
@@ -266,6 +267,7 @@ interface LayerViewProps {
   dimmed: boolean;
   active: boolean;
   fps: number;
+  lite: boolean;
   scale: number;
   onItemPointerDown?: StageProps['onItemPointerDown'];
   resolveSvgSrc?: StageProps['resolveSvgSrc'];
@@ -280,6 +282,7 @@ const LayerView = memo(function LayerView({
   dimmed,
   active,
   fps,
+  lite,
   scale,
   onItemPointerDown,
   resolveSvgSrc,
@@ -298,6 +301,7 @@ const LayerView = memo(function LayerView({
           item={it}
           svgSrc={it.kind === 'svg' ? (resolveSvgSrc?.(it) ?? defaultSvgSrc(it)) : undefined}
           fps={fps}
+          lite={lite}
           scale={scale}
           onPointerDown={onItemPointerDown}
         />
