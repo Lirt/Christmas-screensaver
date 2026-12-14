@@ -1,4 +1,4 @@
-/* AI & code tab (style A). Builds on the editor's .ed-seg, .ed-cat, .ed-fx, .ed-slider, .ed-chips. */
+/* Gizmos tab (style A). Builds on the editor's .ed-seg, .ed-cat, .ed-fx, .ed-slider, .ed-chips. */
 .ai {
   display: flex;
   flex-direction: column;
@@ -426,8 +426,184 @@
 [data-layout='landscape'] .ai-preview {
   --pv-h: 90px;
 }
-/* the landscape side panel is too narrow for 4 sub-tabs in a row ("Connect" overflowed into "Paste") */
-[data-layout='landscape'] .ai-subs {
+
+/* tixy: compact controls (effect / shape selects, colour pickers) */
+.ai-pair {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.ai-pair .ed-slider {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+.ai-pair .ai-slider-label {
+  width: auto;
+}
+.ai-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.ai-select {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 34px 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2317325c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") no-repeat right 11px center;
+  box-shadow: 0 3px 0 #cbe3f3;
+  color: var(--navy);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 800;
+  -webkit-appearance: none;
+  appearance: none;
+  text-overflow: ellipsis;
+}
+.ai-select:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 0;
+}
+.ai-colour-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.ai-colour-btn {
+  height: 40px;
+  min-width: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--field);
+  box-shadow: 0 3px 0 #cbe3f3;
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ai-colour-btn.is-open {
+  background: #fff1c7;
+  box-shadow: 0 3px 0 #f0d88a;
+}
+.ai-colour-name {
+  flex: 1;
+  text-align: left;
+}
+.ai-colour-dot {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 2px rgba(23, 50, 92, 0.2);
+}
+.ai-palette {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 0 0 2px #e3eef7, 0 4px 0 #cbe3f3;
+  animation: toy-fade 0.15s ease-out;
+}
+.ai-palette .ai-swatch {
+  width: 26px;
+  height: 26px;
+}
+.ai-swatch--custom {
+  position: relative;
+  overflow: hidden;
+  background: conic-gradient(#ff5a5a, #ffe27a, #5ae08f, #6cb8f5, #b07aff, #ff5a5a);
+  cursor: pointer;
+}
+.ai-swatch--custom input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+}
+.ed-ai-btn {
+  position: relative;
+}
+.ed-ai-btn .ai-dot {
+  top: 3px;
+  right: 3px;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+/* AI agent dialog: a bottom sheet on phones (the shared Sheet), centred on the laptop */
+.ai-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 88dvh;
+  overscroll-behavior: contain;
+}
+.ai-dialog .toy-sheet__title {
+  margin-bottom: 0;
+}
+.ai-dialog-lead {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.ai-dialog-close {
+  flex: none;
+  align-self: stretch;
+  height: 44px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--field);
+  box-shadow: 0 3px 0 #cbe3f3;
+  color: var(--navy);
+  font-size: 15px;
+  font-weight: 800;
+}
+.ai-dialog-close:active {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+.ai-dialog-backdrop--center {
+  align-items: center;
+}
+.ai-dialog--center {
+  max-width: 520px;
+  max-height: 86dvh;
+  border-radius: 26px;
+  padding: 22px 24px 20px;
+  box-shadow: 0 6px 0 var(--card-shadow-color);
+}
+.ai-dialog--center .toy-sheet__grip {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ai-dialog .ed-cat:not(.is-on):hover {
+    background: #e0f0fb;
+  }
+  .ai-colour-btn:not(.is-open):hover,
+  .ai-select:hover,
+  .ai-dialog-close:hover {
+    background-color: #e0f0fb;
+  }
+  .ai-swatch:hover:not(.is-on) {
+    box-shadow: 0 0 0 3px #fff, 0 0 0 5px #8cc8ea;
+  }
+}
+.ai-dialog .ed-chips {
+  flex-wrap: wrap;
+  overflow: visible;
 }

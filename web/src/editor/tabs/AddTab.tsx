@@ -108,7 +108,7 @@ export function AddTab() {
       ) : null}
       {!q && cat === MY && !creations.length ? (
         <div className="ed-empty-small">
-          Pictures and code made by you or your AI land here, so you can add copies. Try the AI &amp; code button at the top.
+          Pictures and code made by you or your AI land here, so you can add copies. Try the Gizmos tab or the AI button at the top.
         </div>
       ) : null}
     </div>

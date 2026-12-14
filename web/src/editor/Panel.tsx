@@ -4,18 +4,16 @@ import { useEditor, type EditorTab } from './editorStore';
 import { AddTab } from './tabs/AddTab';
 import { BrushesTab, PenTab } from './tabs/BrushesTab';
 import { EditTab } from './tabs/EditTab';
-import { AiTab } from './tabs/AiTab';
+import { GizmosTab, GIZMOS_NAME } from './tabs/GizmosTab';
 import type { Geometry } from './geometry';
 
 export const TABS: { id: EditorTab; name: string; short: string; d: string }[] = [
   { id: 'add', name: 'Add', short: 'Add', d: 'M4 4h16v16H4zM12 8v8M8 12h8' },
   { id: 'brushes', name: 'Brushes', short: 'Brush', d: 'M18 3l3 3-9 9-3-3zM9 12c-3 0-5 2-5 5 0 1.5-1 3-2 3 4 1 9 0 9-5z' },
   { id: 'pen', name: 'Magic pen', short: 'Pen', d: 'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3' },
+  { id: 'gizmos', name: GIZMOS_NAME, short: GIZMOS_NAME, d: 'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16' },
   { id: 'edit', name: 'Edit', short: 'Edit', d: 'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4' },
 ];
-
-/** AI & code: not in the tab bar, the top-row button (AiButton) opens it. Its content is shown like a tab. */
-export const AI_TAB = { id: 'ai' as const, name: 'AI & code', short: 'AI', d: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z' };
 
 const TIP_TARGET: Partial<Record<EditorTab, string>> = { add: 'add-tab' };
 
@@ -29,8 +27,8 @@ function TabContent({ tab }: { tab: EditorTab }) {
       return <PenTab />;
     case 'edit':
       return <EditTab />;
-    case 'ai':
-      return <AiTab />;
+    case 'gizmos':
+      return <GizmosTab />;
   }
 }
 
@@ -59,7 +57,7 @@ function Body({ children }: { children: ReactNode }) {
   const tab = useEditor((s) => s.tab);
   return (
     <div className="ed-panel-body" data-tab={tab}>
-      {readOnly && tab !== 'ai' ? (
+      {readOnly ? (
         <div className="ed-paused-note">Editing is paused for voting.</div>
       ) : null}
       {children}
@@ -78,7 +76,7 @@ export function Panel({ geo }: { geo: Geometry }) {
   const tab = useEditor((s) => s.tab);
   const open = useEditor((s) => s.panelOpen);
   const ed = useEditor.getState;
-  const title = [...TABS, AI_TAB].find((t) => t.id === tab)?.name ?? '';
+  const title = TABS.find((t) => t.id === tab)?.name ?? '';
 
   if (layout === 'portrait') {
     return (
