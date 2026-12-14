@@ -529,6 +529,10 @@
 [data-cert-tool] * {
   cursor: pointer !important;
 }
+/* a finger held down keeps firing: no browser pan/zoom may steal the pointer */
+[data-cert-tool='fire'] {
+  touch-action: none;
+}
 [data-cert-tool='coal'],
 [data-cert-tool='coal'] *,
 [data-cert-tool='fire'],

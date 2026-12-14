@@ -104,8 +104,7 @@ export function fireball(overlay: HTMLElement, from: Pt, to: Pt, scale: number):
 }
 
 /** Fire breath: a stream of flame blobs from the mouth to `to`. Resolves when the first flames arrive. */
-export function flameStream(overlay: HTMLElement, from: Pt, to: Pt, scale: number): Promise<void> {
-  const n = 22;
+export function flameStream(overlay: HTMLElement, from: Pt, to: Pt, scale: number, n = 22): Promise<void> {
   const spread = 30 * scale;
   const travel = 360;
   for (let i = 0; i < n; i++) {

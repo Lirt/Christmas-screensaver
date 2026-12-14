@@ -46,7 +46,7 @@ export function ChristmasSurprise({
   onOpenScene,
   stageSelector = '[data-scene-id]',
   focusSelector = '[data-wall-focus]',
-  passSelector = '.wall-focus__back, .wall-tile__eye, [data-cert-pass]',
+  passSelector = '.wall-tile__eye, [data-cert-pass]',
 }: ChristmasSurpriseProps) {
   const [visible, setVisible] = useState(false);
   const [ui, setUi] = useState<CertUiState>(INITIAL);

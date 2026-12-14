@@ -158,7 +158,7 @@ export class Damage {
   }
 
   /** Fire: items near (cx, cy) burn (or crumble to ash when already burnt), with a brief scorch mark. */
-  burn(root: HTMLElement, cx: number, cy: number, reduced: boolean): Hit[] {
+  burn(root: HTMLElement, cx: number, cy: number, reduced: boolean, scorch = true): Hit[] {
     const m = this.measure(root);
     if (!m) return [];
     const d = this.scene(m.sceneId);
@@ -175,7 +175,7 @@ export class Damage {
         this.char(h.el, reduced, rand(0, 160));
       }
     }
-    if (!reduced) this.scorch(m.box, sx, sy);
+    if (!reduced && scorch) this.scorch(m.box, sx, sy);
     return hits.map((h) => this.hitOut(m, h));
   }
 
