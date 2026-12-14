@@ -1,0 +1,53 @@
+# Christmas Screensaver: spec
+
+A small web app for a local IT meetup (Tuesday 2026-12-15, evening). People scan a QR code on the projector, pick a
+nickname and a base scene, and decorate it on their phone. The projector shows all scenes together, like a
+screensaver. It is a toy, built in a few days. It does not need to be perfect, but it must not break during the event.
+
+## Who uses it
+
+- **Participants** use the phone app at `/`. They can also use a laptop. They type a nickname, choose a base scene
+  and add stickers, brushes, code, tixy animations, or things made by their own AI agent (through MCP).
+- **The admin** opens the wall at `/wall` on the laptop connected to the projector. The wall shows every scene,
+  runs an auto-tour, runs voting and has the "Christmas surprise" monster. Opening the wall needs no PIN. Only
+  voting, the surprise, hiding and removing scenes need the 6-digit admin PIN.
+
+## Files
+
+| File | What is in it |
+|---|---|
+| [product.md](product.md) | Screens and flows: join, editor, AI and MCP, wall, voting, Christmas surprise |
+| [design.md](design.md) | Look (style A "Toy workshop"), colours, fonts, layout rules |
+| [architecture.md](architecture.md) | Stack, data model, sync, API, MCP tools, sandbox, security, limits, content |
+| [operations.md](operations.md) | Run locally, environment, deploy on Fly, backup, meetup checklist, scripts |
+
+The older UI prototypes are in `design/` (see [design.md](design.md)). The app is the truth: where a prototype
+and the app differ, the app wins.
+
+## Key decisions
+
+- **No server-side AI and no API keys.** AI comes from the users' own agents, through our MCP server. People
+  without an agent can copy a prompt into any chatbot and paste the answer back.
+- **Scenes are data, not pictures.** A scene is a base scene plus a list of items. The wall renders them live.
+- **Nickname = scene = team.** There are no accounts. Typing the same nickname opens the same scene, so a team can
+  share it. One ballot per scene.
+- **One Node process, SQLite on one disk.** About 50 people do not need more. It runs as one machine.
+- **One background per person.** Changing the background erases the scene (after a confirmation).
+- **Editing pauses while voting is open.**
+
+## Glossary
+
+- **Scene**: what one nickname decorates. A base scene plus items.
+- **Base scene** (base): the ready-made background, 15 of them. It has 4 layers (sky, back, middle, front) and named anchors.
+- **Stage**: the fixed 1920x1080 drawing area every scene uses, so it looks the same on a phone, a tile and the projector.
+- **Layer**: one of 4 planes (sky, back, middle, front). Items sit on a layer and have an order inside it.
+- **Item**: one thing in a scene. Kinds: sticker, svg, brush, lights, sketch, code, tixy. (An `image` kind exists in the data format, but nothing creates it.)
+- **Anchor**: a named place on a base scene (`roof_left`, `sky`, `ground`). Agents place things by anchor name.
+- **Sticker**: a ready-made picture from the library (31 of them).
+- **Sketch** (magic pen): a scribble that waits for an AI agent to turn it into a picture.
+- **Tixy**: one expression `(t, i, x, y)` that drives a small grid of dots.
+- **Wall**: the admin screen with all scenes.
+- **Tile**: one scene on the wall grid. **Focus**: one scene shown big.
+- **Ballot**: a scene's vote. Up to 3 other scenes, 3 / 2 / 1 points.
+- **Čert**: the Christmas surprise monster (internal name, the button says "Christmas surprise").
+- **Scene key**: the secret 16-character key of a scene. It gives edit access and is used in the MCP URL.

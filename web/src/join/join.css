@@ -1,0 +1,1219 @@
+/* Join flow (style A, prototype JoinFlow.dc.html). Phones first; two columns in landscape and on laptops. */
+
+.join-screen {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+}
+.join-body {
+  flex: 1;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 18px 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  justify-content: center;
+}
+/* nickname screen, short phones: the artwork shrinks and the hill goes, so "Let's go" is never under the browser bar */
+@media (max-width: 699px) {
+  .join-screen--nick .join-art {
+    align-self: center;
+    width: min(100%, max(150px, calc((100svh - var(--nick-chrome, 495px)) * 16 / 9)));
+  }
+}
+@media (max-width: 699px) and (max-height: 790px) {
+  .join-screen--nick .join-hill {
+    display: none;
+  }
+  .join-screen--nick {
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .join-screen--nick .join-body {
+    padding-bottom: 0;
+  }
+}
+/* base picker, phones: everything fits the always-visible area; the preview shrinks, the button stays */
+.join-screen--base {
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+.join-screen--base .join-hill {
+  display: none;
+}
+.join-screen--base .join-body {
+  justify-content: flex-start;
+  padding-bottom: 0;
+}
+.join-screen--base .join-body > .join-col:last-child {
+  flex: 1;
+}
+.join-screen--base .join-carousel {
+  margin-block: auto; /* tall phones: the row floats between the preview and the button */
+}
+.join-preview.join-bigpreview {
+  align-self: center;
+  width: min(100%, max(150px, calc((100svh - var(--pick-chrome, 520px)) * 16 / 9)));
+}
+.join-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.join-hill {
+  display: block;
+  flex: none;
+  width: 100%;
+  height: 48px;
+  margin-top: auto;
+}
+
+/* title */
+.join-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.join-title {
+  margin: 0;
+}
+.join-h1 {
+  font-size: 32px;
+  line-height: 1.1;
+}
+.join-sub {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--ink-3);
+}
+.join-tagline {
+  margin: 0;
+  text-align: center;
+  font-size: 16px;
+  line-height: 1.35;
+  color: var(--ink-3);
+}
+
+/* 16:9 scene preview */
+.join-preview {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--sky-1);
+}
+.join-art,
+.join-bigpreview {
+  border: 6px solid #fff;
+  border-radius: 20px;
+  box-shadow: var(--shadow-card);
+}
+.join-bigpreview {
+  border-width: 5px;
+  border-radius: 18px;
+}
+.join-preview__label {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  max-width: calc(100% - 16px);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* nickname card */
+.join-nickcard {
+  padding: 16px;
+  border-radius: 22px;
+}
+.join-label {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+}
+.join-nickrow {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.join-input {
+  flex: 1;
+  min-width: 0;
+  height: 56px;
+  border: 3px solid var(--navy);
+  border-radius: var(--r-field);
+  padding: 0 14px;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--navy);
+  background: #fff;
+  outline: none;
+}
+.join-input::placeholder {
+  color: #9db0c7;
+}
+.join-input:focus-visible {
+  box-shadow: 0 0 0 3px var(--yellow);
+}
+.join-input.is-bad {
+  border-color: var(--error);
+}
+.join-msg {
+  margin-top: 10px;
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+.join-msg--center {
+  margin-top: 0;
+  min-height: 0;
+  text-align: center;
+}
+.join-msg__hint {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.join-msg__hint svg {
+  margin-top: 1px;
+}
+.join-msg__bad {
+  color: var(--error);
+  font-weight: 800;
+}
+
+.join-go.toy-btn {
+  min-height: 62px;
+  font-size: 26px;
+  gap: 10px;
+}
+.join-foot {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+/* small text button / link */
+.join-linkbtn {
+  display: inline;
+  min-height: 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--navy);
+  font-weight: 800;
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.join-linkbtn:hover {
+  color: var(--navy-dark);
+}
+.join-foot .join-linkbtn {
+  padding: 12px 6px; /* comfortable touch target */
+}
+
+/* base picker */
+.join-topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.join-topbar .join-backbtn {
+  border: 0;
+  font-family: inherit;
+  font-weight: 800;
+  color: var(--navy);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 3px 0 var(--card-shadow-color);
+  font-size: 15px;
+  text-decoration: none;
+}
+.join-namepill {
+  gap: 8px;
+  padding: 5px 14px 5px 5px;
+  font-size: 14px;
+  min-width: 0;
+}
+.join-namepill--grow {
+  flex: 1;
+  min-height: 44px;
+}
+.join-topbar .join-backbtn {
+  flex: none;
+}
+@media (max-width: 400px) {
+  /* 360px phones: Back + name chip + Log out must fit one row (the chip shortens with an ellipsis) */
+  .join-topbar {
+    gap: 8px;
+  }
+  .join-topbar .join-backbtn {
+    padding: 0 13px;
+    font-size: 14px;
+  }
+  .join-namepill {
+    padding-right: 10px;
+  }
+}
+.join-namepill span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.join-avatar {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font-family: var(--font-head);
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* Phones: the base cards are ONE horizontal row (native swipe, scroll-snap); the next card peeks in. */
+.join-carousel {
+  position: relative;
+  margin: 0 -20px;
+}
+.join-cards {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 20px;
+  /* room for the pop (scale 1.06), the tick, the glow and the sparkles; the negative margin gives it back */
+  padding: 20px 20px 16px;
+  margin-block: -6px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.join-cards::-webkit-scrollbar {
+  display: none;
+}
+.join-cards > .join-basecard {
+  flex: 0 0 42%;
+  scroll-snap-align: start;
+}
+/* small round arrows at the row's edges: the row visibly scrolls */
+.join-arrow {
+  position: absolute;
+  top: 40px;
+  z-index: 2;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--navy);
+  box-shadow: 0 3px 0 var(--card-shadow-color), 0 4px 10px rgba(23, 50, 92, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+}
+.join-arrow::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+.join-arrow--left {
+  left: 6px;
+}
+.join-arrow--right {
+  right: 6px;
+}
+.join-arrow:active {
+  transform: scale(0.92);
+}
+.join-arrow:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+.join-screen .join-arrow {
+  transition: transform 120ms ease, opacity 160ms ease, filter 120ms ease;
+}
+
+/* "Start decorating" stays reachable: it sticks to the bottom if a tiny screen has to scroll */
+.join-cta {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin: 0 -20px;
+  padding: 10px 20px 4px;
+  background: linear-gradient(to top, var(--phone-bg) 70%, rgba(191, 230, 251, 0));
+}
+.join-cta .join-msg:not(:empty) {
+  margin-bottom: 6px;
+}
+
+.join-basecard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border: 3px solid #fff;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 4px 0 var(--card-shadow-color);
+  text-align: left;
+  color: var(--navy);
+  min-width: 0;
+}
+.join-basecard.is-on {
+  border-color: var(--yellow);
+  box-shadow: 0 4px 0 var(--yellow-shadow);
+}
+.join-basecard:active {
+  transform: translateY(2px);
+}
+.join-basecard__thumb {
+  border-radius: 10px;
+}
+.join-basecard__name {
+  margin-top: 4px;
+  font-family: var(--font-head);
+  font-size: 16px;
+  line-height: 1.15;
+}
+.join-basecard__desc {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2);
+  line-height: 1.25;
+}
+.join-basecard__tick {
+  position: absolute;
+  right: -8px;
+  top: -8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--yellow);
+  color: var(--navy);
+  box-shadow: 0 3px 0 var(--yellow-shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- the selected base: pop, bouncing tick, soft golden glow, twinkles, breathing picture ----------
+   Only transform and opacity animate; the glow is a static box-shadow on a pseudo-element whose opacity pulses. */
+@keyframes join-pop {
+  0% {
+    transform: scale(1) rotate(0);
+  }
+  30% {
+    transform: scale(1.06) rotate(-1.6deg);
+  }
+  55% {
+    transform: scale(1.04) rotate(1.4deg);
+  }
+  78% {
+    transform: scale(1.01) rotate(-0.5deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+@keyframes join-tick-in {
+  0% {
+    transform: scale(0) rotate(-40deg);
+  }
+  60% {
+    transform: scale(1.3) rotate(8deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+@keyframes join-glow {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes join-twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.3) rotate(0);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1) rotate(45deg);
+  }
+}
+@keyframes join-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.035);
+  }
+}
+.join-basecard.is-pop {
+  animation: join-pop 480ms cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+.join-basecard.is-on::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  box-shadow: 0 0 0 3px rgba(255, 197, 49, 0.55), 0 0 14px 3px rgba(255, 197, 49, 0.85);
+  opacity: 0.45;
+  pointer-events: none;
+  animation: join-glow 2.4s ease-in-out infinite;
+}
+.join-basecard.is-on .join-basecard__thumb {
+  animation: join-breathe 3.2s ease-in-out infinite;
+}
+.join-basecard.is-on .join-basecard__tick {
+  animation: join-tick-in 460ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.join-basecard__sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.join-basecard__sparkles i {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: var(--yellow);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  opacity: 0;
+  animation: join-twinkle 2.2s ease-in-out infinite;
+}
+.join-basecard__sparkles i:nth-child(1) {
+  left: -9px;
+  top: 22%;
+}
+.join-basecard__sparkles i:nth-child(2) {
+  right: 18%;
+  bottom: -10px;
+  width: 10px;
+  height: 10px;
+  animation-delay: 0.75s;
+}
+.join-basecard__sparkles i:nth-child(3) {
+  right: -9px;
+  top: 52%;
+  width: 9px;
+  height: 9px;
+  animation-delay: 1.45s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .join-basecard.is-on::before {
+    animation: none;
+    opacity: 0.8;
+  }
+  .join-basecard.is-on .join-basecard__thumb,
+  .join-basecard__sparkles i {
+    animation: none;
+  }
+  .join-basecard__sparkles {
+    display: none;
+  }
+}
+
+/* big preview: the new picture slides and fades in over the old one; the name tag pops with a sparkle burst */
+@keyframes join-layer-in {
+  from {
+    opacity: 0;
+    transform: translateX(18px) scale(1.04);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes join-label-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes join-burst {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.2);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(1) rotate(90deg);
+  }
+}
+.join-preview__layer {
+  position: absolute;
+  inset: 0;
+}
+.join-preview__layer.is-in {
+  animation: join-layer-in 300ms ease-out both;
+}
+.join-preview__label.is-pop {
+  transform-origin: left center;
+  animation: join-label-pop 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.join-preview__burst {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  width: min(150px, calc(100% - 16px));
+  height: 30px;
+  pointer-events: none;
+}
+.join-preview__burst i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 11px;
+  height: 11px;
+  margin: -5px 0 0 -5px;
+  background: var(--yellow);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  opacity: 0;
+  animation: join-burst 650ms ease-out both;
+}
+.join-preview__burst i:nth-child(1) {
+  --dx: -34px;
+  --dy: -26px;
+}
+.join-preview__burst i:nth-child(2) {
+  --dx: -8px;
+  --dy: -38px;
+  background: #fff;
+  animation-delay: 40ms;
+}
+.join-preview__burst i:nth-child(3) {
+  --dx: 26px;
+  --dy: -32px;
+  animation-delay: 80ms;
+}
+.join-preview__burst i:nth-child(4) {
+  --dx: 58px;
+  --dy: -20px;
+  background: #fff;
+  animation-delay: 120ms;
+}
+.join-preview__burst i:nth-child(5) {
+  --dx: 66px;
+  --dy: 10px;
+  animation-delay: 160ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .join-preview__burst {
+    display: none;
+  }
+}
+
+/* "X already has a scene": a centred dialog on phones and laptops (the shared Sheet, restyled) */
+.join-team-backdrop.toy-sheet-backdrop {
+  align-items: center;
+  padding: 12px;
+}
+.toy-sheet.join-team-dialog {
+  max-width: 440px;
+  max-height: calc(100dvh - 24px);
+  border-radius: 26px;
+  padding: 20px 20px 20px;
+  box-shadow: 0 6px 0 var(--card-shadow-color);
+  overscroll-behavior: contain;
+}
+.join-team-dialog .toy-sheet__grip {
+  display: none;
+}
+.join-team {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.join-team .join-preview {
+  border: 5px solid var(--field);
+  border-radius: 18px;
+}
+.join-team__title {
+  font-size: 25px;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+.join-team__meta {
+  margin: -6px 0 0;
+  font-size: 14px;
+  color: var(--ink-2);
+  line-height: 1.35;
+}
+.join-outline {
+  min-height: 52px;
+  border: 3px solid var(--navy);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--navy);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+/* two columns: phone landscape, tablets and laptops */
+@media (min-width: 700px) {
+  .join-body {
+    max-width: 1000px;
+    flex-direction: row;
+    align-items: center;
+    gap: 28px;
+  }
+  .join-body > .join-col {
+    flex: 1 1 0;
+  }
+  .join-body--nick > .join-col:last-child {
+    max-width: 440px;
+  }
+  .join-screen--base .join-body {
+    justify-content: center;
+    padding-bottom: 16px;
+  }
+  .join-preview.join-bigpreview {
+    align-self: stretch;
+    width: auto;
+  }
+  .join-carousel {
+    margin: 0 -12px;
+  }
+  .join-cards {
+    padding: 20px 12px 16px;
+    scroll-padding-inline: 12px;
+  }
+  .join-arrow--left {
+    left: 2px;
+  }
+  .join-arrow--right {
+    right: 2px;
+  }
+  .join-screen--base .join-carousel {
+    margin-block: 0;
+  }
+  .join-cta {
+    position: static;
+    margin: 0;
+    padding: 0;
+    background: none;
+  }
+}
+/* tablets and laptops: a grid that fits without a page scroll (the grid scrolls inside if there are many) */
+@media (min-width: 700px) and (min-height: 521px) {
+  .join-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 10px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scroll-snap-type: none;
+    max-height: min(56svh, 560px);
+    padding: 24px 18px 16px;
+    margin: -8px -6px;
+    mask-image: linear-gradient(to bottom, transparent 0, #000 8px, #000 calc(100% - 12px), transparent 100%);
+  }
+  .join-cards > .join-basecard {
+    flex: none;
+  }
+  .join-arrow {
+    display: none;
+  }
+}
+@media (min-width: 700px) and (max-height: 520px) {
+  /* phone landscape: tighten; the card row sits in the right column */
+  .join-body {
+    padding-top: 10px;
+    padding-bottom: 10px;
+    gap: 20px;
+  }
+  .join-col {
+    gap: 8px;
+  }
+  .join-h1 {
+    font-size: 26px;
+  }
+  .join-tagline {
+    display: none;
+  }
+  .join-hill {
+    display: none;
+  }
+  .join-screen--base {
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .join-screen--base .join-body {
+    padding-bottom: 0;
+  }
+  .join-basecard__desc {
+    display: none;
+  }
+  .join-go.toy-btn {
+    min-height: 54px;
+    font-size: 22px;
+  }
+  .join-sub {
+    display: none;
+  }
+  .join-preview.join-bigpreview {
+    align-self: center;
+    width: min(100%, calc((100svh - 150px) * 16 / 9));
+  }
+  .join-cards > .join-basecard {
+    flex-basis: 44%;
+  }
+  .join-arrow {
+    top: 24px;
+  }
+  .join-basecard__name {
+    font-size: 14px;
+    margin-top: 2px;
+  }
+  .join-foot {
+    font-size: 12px;
+  }
+  .join-foot .join-linkbtn {
+    padding: 4px 6px;
+  }
+  /* team sheet: no room for the preview, keep "Join the team" on screen */
+  .join-team .join-preview {
+    display: none;
+  }
+}
+/* laptops (13" and up): everything grows with the window. --u is 1px at about 1000x700 and grows with the smaller of
+   the width and the height, so it always fits one screen (1280x720 -> 1.2px, 1470x840 -> 1.4px). Phones never match. */
+@media (min-width: 1000px) and (min-height: 700px) {
+  .join-screen {
+    --u: clamp(1px, min(0.0937vw, 0.1667svh), 1.8px);
+  }
+  .join-body--base .join-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .join-body {
+    max-width: min(calc(1000 * var(--u)), 100%);
+    gap: calc(48 * var(--u));
+    padding: calc(18 * var(--u)) calc(20 * var(--u)) calc(16 * var(--u));
+  }
+  .join-col {
+    gap: calc(12 * var(--u));
+  }
+  .join-body--nick > .join-col:last-child {
+    max-width: calc(440 * var(--u));
+  }
+  .join-h1 {
+    font-size: calc(40 * var(--u));
+  }
+  .join-sub {
+    font-size: calc(14 * var(--u));
+  }
+  .join-tagline {
+    font-size: calc(16 * var(--u));
+  }
+  .join-art,
+  .join-bigpreview {
+    border-width: calc(6 * var(--u));
+    border-radius: calc(20 * var(--u));
+  }
+  .join-preview__label {
+    left: calc(8 * var(--u));
+    bottom: calc(8 * var(--u));
+    padding: calc(3 * var(--u)) calc(10 * var(--u));
+    font-size: calc(13 * var(--u));
+  }
+  /* nickname card */
+  .join-nickcard {
+    padding: calc(16 * var(--u));
+    border-radius: calc(22 * var(--u));
+  }
+  .join-label {
+    font-size: calc(15 * var(--u));
+  }
+  .join-nickrow {
+    gap: calc(8 * var(--u));
+    margin-top: calc(8 * var(--u));
+  }
+  .join-input {
+    height: calc(56 * var(--u));
+    font-size: calc(22 * var(--u));
+    padding: 0 calc(14 * var(--u));
+  }
+  .join-nickrow .toy-btn.toy-btn--icon {
+    width: calc(56 * var(--u));
+    min-height: calc(56 * var(--u));
+  }
+  .join-msg {
+    margin-top: calc(10 * var(--u));
+    min-height: calc(36 * var(--u));
+    font-size: calc(13 * var(--u));
+  }
+  .join-go.toy-btn {
+    min-height: calc(62 * var(--u));
+    font-size: calc(26 * var(--u));
+    border-radius: calc(18 * var(--u));
+  }
+  .join-foot {
+    font-size: calc(13 * var(--u));
+  }
+  /* base picker */
+  .join-topbar .join-backbtn {
+    height: calc(44 * var(--u));
+    padding: 0 calc(18 * var(--u));
+    font-size: calc(15 * var(--u));
+  }
+  .join-namepill {
+    font-size: calc(14 * var(--u));
+  }
+  .join-namepill--grow {
+    min-height: calc(44 * var(--u));
+  }
+  .join-avatar {
+    width: calc(30 * var(--u));
+    height: calc(30 * var(--u));
+    font-size: calc(15 * var(--u));
+  }
+  .join-body--base .join-cards {
+    max-height: min(calc(100svh - 235 * var(--u)), 700px);
+    gap: calc(12 * var(--u)) calc(10 * var(--u));
+  }
+  .join-basecard {
+    padding: calc(6 * var(--u));
+  }
+  .join-basecard__name {
+    font-size: calc(16 * var(--u));
+  }
+  .join-basecard__desc {
+    font-size: calc(12 * var(--u));
+  }
+}
+
+/* ---------- first-visit tips ---------- */
+.tips-root {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  touch-action: manipulation;
+}
+.tips-dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(23, 50, 92, 0.55);
+}
+.tips-ring {
+  position: fixed;
+  box-sizing: border-box;
+  border: 4px solid var(--yellow);
+  border-radius: 16px;
+  box-shadow: 0 0 0 2000px rgba(23, 50, 92, 0.55);
+  pointer-events: none;
+  transition: left 0.25s var(--ease-pop), top 0.25s var(--ease-pop), width 0.25s var(--ease-pop), height 0.25s var(--ease-pop);
+}
+.tips-ring__pulse {
+  position: absolute;
+  inset: -4px;
+  border: 4px solid var(--yellow);
+  border-radius: 18px;
+  animation: tips-pulse 1.4s ease-out infinite;
+}
+@keyframes tips-pulse {
+  0% { transform: scale(1); opacity: 0.95; }
+  100% { transform: scale(1.12); opacity: 0; }
+}
+.tips-bubble {
+  position: fixed;
+  box-sizing: border-box;
+  padding: 14px 14px 12px;
+  border-radius: 18px;
+  background: var(--navy);
+  color: #fff;
+  box-shadow: 0 5px 0 var(--navy-dark);
+  animation: toy-rise 0.25s var(--ease-pop);
+}
+.tips-arrow {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  background: var(--navy);
+  border-radius: 3px;
+  transform: rotate(45deg);
+}
+.tips-kick {
+  position: relative;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--yellow);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tips-title {
+  position: relative;
+  margin-top: 2px;
+  font-family: var(--font-head);
+  font-size: 21px;
+}
+.tips-text {
+  position: relative;
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.35;
+  color: #dce8f5;
+}
+.tips-foot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+}
+.tips-skip {
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: #dce8f5;
+  font-size: 14px;
+  font-weight: 800;
+}
+.tips-dots {
+  display: flex;
+  gap: 6px;
+}
+.tips-dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.3);
+}
+.tips-dots span.is-on {
+  background: var(--yellow);
+}
+.tips-next {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--yellow);
+  color: var(--navy);
+  font-size: 15px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 var(--yellow-shadow);
+}
+.tips-next:focus-visible,
+.tips-skip:focus-visible {
+  outline-color: #fff;
+}
+
+/* "Current" badge on the base card that is the scene's background now */
+.join-basecard__current {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 0 var(--navy-dark);
+  pointer-events: none;
+}
+
+/* ---------- erase-your-scene warning (red, clearly dangerous) ---------- */
+.join-erase-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(60, 8, 8, 0.5);
+  animation: toy-fade 0.18s ease-out;
+}
+.join-erase {
+  width: 100%;
+  max-width: 420px;
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  border: 4px solid var(--red);
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 6px 0 var(--red-shadow);
+  animation: toy-rise 0.28s var(--ease-pop);
+}
+.join-erase__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--red);
+  color: #fff;
+}
+.join-erase__head h2 {
+  font-size: 24px;
+  line-height: 1.1;
+  color: #fff;
+}
+.join-erase__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 16px;
+}
+.join-erase__body p {
+  margin: 0 0 4px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--navy);
+}
+.join-erase__body strong:last-child {
+  color: var(--error);
+}
+.join-erase__input {
+  flex: none;
+  height: 50px;
+  font-size: 20px;
+  letter-spacing: 0.08em;
+  border-color: var(--red);
+}
+.join-erase__input:focus-visible {
+  box-shadow: 0 0 0 3px #ffb3ae;
+}
+.join-erase__go {
+  min-height: 54px;
+  margin-top: 2px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--red);
+  color: #fff;
+  font-family: var(--font-head);
+  font-size: 20px;
+  box-shadow: 0 5px 0 var(--red-shadow);
+  touch-action: manipulation;
+}
+.join-erase__go:active:not(:disabled) {
+  transform: translateY(5px);
+  box-shadow: 0 0 0 var(--red-shadow);
+}
+.join-erase__go:disabled {
+  background: var(--disabled);
+  box-shadow: 0 5px 0 var(--disabled-shadow);
+  cursor: not-allowed;
+}
+.join-erase__keep {
+  background: #fff;
+}
+.join-erase__keep:disabled {
+  opacity: 0.6;
+}
+
+/* ---------- hover (mouse only; none on disabled; selected states stay) ---------- */
+.join-screen button,
+.tips-root button {
+  transition: transform 120ms ease, filter 120ms ease, box-shadow 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .join-screen button:not(:disabled),
+  .tips-root button:not(:disabled) {
+    cursor: pointer;
+  }
+  .join-screen button:disabled {
+    cursor: not-allowed;
+  }
+  /* solid toy buttons (Let's go, dice, Join the team, ...) */
+  .join-screen .toy-btn:not(:disabled):not(:active):hover {
+    transform: translateY(-2px);
+    filter: brightness(1.08);
+  }
+  /* white pills and outline buttons */
+  .join-screen .join-backbtn:not(:active):hover,
+  .join-screen .join-outline:not(:disabled):hover {
+    transform: translateY(-2px);
+    filter: brightness(1.04);
+  }
+  .join-screen .join-outline:not(:disabled):hover {
+    background: var(--field);
+  }
+  /* carousel arrows */
+  .join-screen .join-arrow:not(:disabled):not(:active):hover {
+    transform: translateY(-2px);
+    filter: brightness(1.04);
+  }
+  /* base cards: lift; the selected card keeps its yellow frame */
+  .join-basecard:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.03);
+  }
+  .join-basecard:not(.is-on):hover {
+    border-color: #fff4cc;
+  }
+  .join-basecard:active:hover {
+    transform: translateY(2px);
+  }
+  .join-linkbtn:hover {
+    filter: brightness(1.25);
+  }
+  /* erase dialog */
+  .join-erase__go:not(:disabled):not(:active):hover {
+    transform: translateY(-2px);
+    filter: brightness(1.1);
+  }
+  .join-erase__keep:not(:disabled):hover {
+    transform: translateY(-2px);
+    background: var(--field);
+  }
+  /* tips bubble buttons */
+  .tips-next:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.06);
+  }
+  .tips-skip:hover {
+    color: #fff;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}

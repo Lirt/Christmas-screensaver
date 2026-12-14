@@ -1,0 +1,86 @@
+import { Icon } from '../ui';
+import { useWallData } from './context';
+import { dotColor } from './hooks';
+import { useWallStore } from './wallStore';
+
+/** Small foldable "Elves N" list: click a name = focus (again = back to the grid), the eye hides or unhides, the bin removes for good (PIN). */
+export function SideMenu() {
+  const { scenes, shown, isHidden } = useWallData();
+  const open = useWallStore((s) => s.menuOpen);
+  const toggleMenu = useWallStore((s) => s.toggleMenu);
+  const focusId = useWallStore((s) => s.focusId);
+  const focus = useWallStore((s) => s.focus);
+  const setHidden = useWallStore((s) => s.setHidden);
+  const askRemove = useWallStore((s) => s.askRemove);
+
+  return (
+    <aside className={`wall-menu${open ? '' : ' is-folded'}`} aria-label="Elves">
+      <div className="wall-menu__head">
+        {open ? (
+          <div className="wall-menu__title">
+            Elves{' '}
+            <span className="wall-menu__count">
+              {shown.length === scenes.length ? scenes.length : `${shown.length} of ${scenes.length}`}
+            </span>
+          </div>
+        ) : null}
+        <button
+          type="button"
+          className="wall-menu__fold"
+          aria-label={open ? 'Fold side menu' : 'Unfold side menu'}
+          aria-expanded={open}
+          onClick={toggleMenu}
+        >
+          <Icon name={open ? 'chevron-left' : 'chevron-right'} size={16} strokeWidth={2.4} />
+        </button>
+      </div>
+      {open ? (
+        <>
+          <div className="wall-menu__list">
+            {scenes.map((ws) => {
+              const s = ws.scene;
+              const hidden = isHidden(s.id);
+              const canFocus = !hidden && !!s.baseId;
+              return (
+                <div
+                  key={s.id}
+                  className={`wall-menu__row${hidden ? ' is-hidden' : ''}${focusId === s.id ? ' is-focus' : ''}`}
+                >
+                  <button
+                    type="button"
+                    className="wall-menu__name"
+                    disabled={!canFocus}
+                    onClick={() => focus(s.id)}
+                    title={!s.baseId ? 'Still picking a scene' : hidden ? 'Hidden from the wall' : undefined}
+                  >
+                    <span className="wall-menu__dot" style={{ background: dotColor(s.id) }} />
+                    <span className="wall-menu__label">{s.nickname}</span>
+                    {!s.baseId ? <span className="wall-menu__note">picking…</span> : null}
+                  </button>
+                  <button
+                    type="button"
+                    className="wall-menu__eye"
+                    aria-label={`${hidden ? 'Show' : 'Hide'} ${s.nickname}`}
+                    onClick={() => void setHidden(s.id, !hidden)}
+                  >
+                    <Icon name={hidden ? 'eye-off' : 'eye'} size={15} strokeWidth={2.2} />
+                  </button>
+                  <button
+                    type="button"
+                    className="wall-menu__eye wall-menu__eye--trash"
+                    aria-label={`Remove ${s.nickname}'s scene`}
+                    title="Remove for good (PIN)"
+                    onClick={() => askRemove(s.id)}
+                  >
+                    <Icon name="trash" size={14} strokeWidth={2.2} />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+          <div className="wall-menu__hint">Click a name to focus, again to go back. The eye hides, the bin removes (PIN).</div>
+        </>
+      ) : null}
+    </aside>
+  );
+}

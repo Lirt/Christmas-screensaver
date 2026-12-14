@@ -1,0 +1,308 @@
+// Inline SVG for the drawn kinds (brush, lights, sketch). Generated only from numbers: no user markup.
+import { useId, type ReactNode } from 'react';
+import type { BrushItem, LightsItem, Point, SketchItem } from '@shared';
+import { hash01, samplePolyline, smoothPath } from './geometry';
+import { SPRITE_RES, SPRITE_RES_LITE, Sprite, rgba, spriteFrame, toRgb } from './Sprite';
+
+const BULB_COLORS = ['#FF5A5A', '#FFE27A', '#5AE08F', '#6CB8F5'];
+const BAUBLE_COLORS = ['#D7322A', '#FFC531', '#FFFFFF', '#6CB8F5'];
+/** The garland brush's "mixed baubles" colour (also its default). Any other colour makes baubles of that colour. */
+export const GARLAND_MIXED = '#187A43';
+/** Line width of magic-pen strokes, in the sketch's own box px. */
+export const SKETCH_STROKE = 10;
+
+/**
+ * How a drawing stored in `box` px fills the item's w x h. It stretches when w:h differs from the box (side handles):
+ * points get the non-uniform part (ax, ay) and the viewBox the uniform part m = sqrt(sx * sy), so line widths, bulbs
+ * and baubles keep their look (and stay round) while the shape stretches. Same box ratio: ax = ay = 1, as before.
+ */
+function drawnFrame(box: [number, number] | undefined, w: number, h: number) {
+  const bw = box?.[0] || w || 1;
+  const bh = box?.[1] || h || 1;
+  const sx = (w || bw) / bw;
+  const sy = (h || bh) / bh;
+  const m = Math.sqrt(sx * sy) || 1;
+  const ax = sx / m;
+  const ay = sy / m;
+  const same = Math.abs(ax - 1) < 1e-3 && Math.abs(ay - 1) < 1e-3;
+  return { vw: same ? bw : bw * ax, vh: same ? bh : bh * ay, ax: same ? 1 : ax, ay: same ? 1 : ay };
+}
+
+/** The drawing's points in DrawnSvg's viewBox (stretched to the item's w:h). */
+function stretched(points: Point[], box: [number, number] | undefined, w: number, h: number): Point[] {
+  const f = drawnFrame(box, w, h);
+  return f.ax === 1 && f.ay === 1 ? points : points.map(([x, y]) => [x * f.ax, y * f.ay] as Point);
+}
+
+function DrawnSvg({ box, w, h, children }: { box?: [number, number]; w: number; h: number; children: ReactNode }) {
+  const { vw, vh } = drawnFrame(box, w, h);
+  return (
+    <svg
+      className="stage-drawn"
+      viewBox={`0 0 ${vw} ${vh}`}
+      preserveAspectRatio="xMidYMid meet"
+      width="100%"
+      height="100%"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  );
+}
+
+/** `lite`: wall tiles (coarser glow sprites). */
+export function BrushView({ item, lite = false }: { item: BrushItem; lite?: boolean }) {
+  const { brush, color, size, box } = item.data;
+  const points = stretched(item.data.points, box, item.w, item.h);
+  const d = smoothPath(points);
+  const sz = Math.max(2, size || 20);
+  let body: ReactNode;
+
+  switch (brush) {
+    case 'snow': {
+      const dots = samplePolyline(points, Math.max(10, sz * 0.7)).map((s) => {
+        const a = hash01(s.i * 7 + 1) * Math.PI * 2;
+        const dist = sz * (0.55 + hash01(s.i * 13 + 5) * 0.6);
+        return (
+          <circle
+            key={s.i}
+            cx={s.x + Math.cos(a) * dist}
+            cy={s.y + Math.sin(a) * dist}
+            r={Math.max(1.5, sz * (0.06 + hash01(s.i * 3 + 2) * 0.08))}
+            fill="#FFFFFF"
+          />
+        );
+      });
+      // Lumpy cushion: overlapping puffs along the stroke (soft blue shadow underneath), plus a few flakes around.
+      const puffs = samplePolyline(points, Math.max(8, sz * 0.4), 0);
+      const puffR = (i: number) => sz * (0.55 + hash01(i * 17 + 9) * 0.14);
+      body = (
+        <>
+          <path d={d} fill="none" stroke="#CFE8F7" strokeWidth={sz} strokeLinecap="round" strokeLinejoin="round" transform={`translate(0 ${sz * 0.14})`} />
+          {puffs.map((s) => (
+            <circle key={`b${s.i}`} cx={s.x} cy={s.y + sz * 0.14} r={puffR(s.i) * 0.96} fill="#CFE8F7" />
+          ))}
+          <path d={d} fill="none" stroke={color || '#FFFFFF'} strokeWidth={sz} strokeLinecap="round" strokeLinejoin="round" />
+          {puffs.map((s) => (
+            <circle key={`w${s.i}`} cx={s.x} cy={s.y - sz * 0.04} r={puffR(s.i) * 0.9} fill={color || '#FFFFFF'} />
+          ))}
+          {dots}
+        </>
+      );
+      break;
+    }
+    case 'grass': {
+      const base = color || '#22A45D';
+      const blades = samplePolyline(points, Math.max(6, sz * 0.45)).map((s) => {
+        const len = sz * (0.7 + hash01(s.i * 11) * 0.8);
+        const lean = (hash01(s.i * 5 + 3) - 0.5) * 0.9;
+        const tx = s.x + Math.sin(lean) * len;
+        const ty = s.y - Math.cos(lean) * len;
+        return (
+          <path
+            key={s.i}
+            d={`M${s.x} ${s.y}Q${(s.x + tx) / 2 + lean * 4} ${(s.y + ty) / 2} ${tx} ${ty}`}
+            fill="none"
+            stroke={s.i % 3 === 0 ? '#187A43' : s.i % 3 === 1 ? base : '#5AE08F'}
+            strokeWidth={Math.max(2, sz * 0.18)}
+            strokeLinecap="round"
+          />
+        );
+      });
+      body = (
+        <>
+          <path d={d} fill="none" stroke="#187A43" strokeWidth={sz * 0.6} strokeLinecap="round" strokeLinejoin="round" />
+          {blades}
+        </>
+      );
+      break;
+    }
+    case 'neon': {
+      // The soft glow is a low-res blurred sprite under the crisp tube (see NeonGlow); no SVG blur filter.
+      const c = color || '#FF5AC8';
+      return (
+        <div className="stage-drawn-wrap">
+          <NeonGlow d={d} color={c} sz={sz} box={box} w={item.w} h={item.h} lite={lite} />
+          <DrawnSvg box={box} w={item.w} h={item.h}>
+            <path d={d} fill="none" stroke={c} strokeWidth={sz} strokeLinecap="round" strokeLinejoin="round" />
+            <path d={d} fill="none" stroke="#FFFFFF" strokeWidth={sz * 0.35} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} />
+          </DrawnSvg>
+        </div>
+      );
+    }
+    case 'garland':
+    default: {
+      const single = color && color !== GARLAND_MIXED ? color : null;
+      // One chosen colour: mostly that colour with a gold (or red) bauble every third one. Default: mixed.
+      const palette = single ? [single, single, single.toUpperCase() === '#FFC531' ? '#D7322A' : '#FFC531'] : BAUBLE_COLORS;
+      const baubles = samplePolyline(points, Math.max(24, sz * 1.8)).map((s) => (
+        <g key={s.i}>
+          <circle cx={s.x} cy={s.y + sz * 0.35} r={sz * 0.42} fill={palette[s.i % palette.length]} />
+          <circle cx={s.x - sz * 0.13} cy={s.y + sz * 0.22} r={sz * 0.11} fill="#FFFFFF" opacity={0.7} />
+        </g>
+      ));
+      body = (
+        <>
+          <path d={d} fill="none" stroke="#0F5A30" strokeWidth={sz} strokeLinecap="round" strokeLinejoin="round" transform={`translate(0 ${sz * 0.1})`} />
+          <path d={d} fill="none" stroke="#187A43" strokeWidth={sz} strokeLinecap="round" strokeLinejoin="round" />
+          <path d={d} fill="none" stroke="#2FA36B" strokeWidth={sz * 0.45} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={`${sz * 0.3} ${sz * 0.5}`} />
+          {baubles}
+        </>
+      );
+    }
+  }
+  return (
+    <DrawnSvg box={box} w={item.w} h={item.h}>
+      {body}
+    </DrawnSvg>
+  );
+}
+
+/**
+ * Neon glow: the tube's stroke (1.6 x size wide, 0.9 opacity) blurred by sigma 0.6 x size, drawn once into a low-res
+ * canvas. Same look as the former SVG feGaussianBlur, without re-running a big blur on every repaint and zoom step.
+ * The blur is a canvas shadow (works everywhere): the stroke itself is drawn off-canvas and only its shadow lands.
+ */
+function NeonGlow({ d, color, sz, box, w, h, lite }: { d: string; color: string; sz: number; box?: [number, number]; w: number; h: number; lite: boolean }) {
+  const { vw, vh } = drawnFrame(box, w, h);
+  const pad = sz * 2.8;
+  const frame = spriteFrame(vw, vh, w, h, pad);
+  return (
+    <Sprite
+      frame={frame}
+      res={lite ? SPRITE_RES_LITE : SPRITE_RES}
+      drawKey={`${d}|${color}|${sz}|${vw}|${vh}|${w}|${h}`}
+      draw={(ctx, px) => {
+        if (typeof Path2D === 'undefined') return;
+        const path = new Path2D(d);
+        const off = 100000; // device px: the stroke is drawn this far to the left, its shadow is shifted back
+        const k = frame.u; // item px per viewBox unit
+        ctx.save();
+        ctx.setTransform(px * k, 0, 0, px * k, pad * k * px - off, pad * k * px);
+        ctx.shadowColor = rgba(toRgb(color), 0.9);
+        ctx.shadowBlur = 2 * sz * 0.6 * k * px;
+        ctx.shadowOffsetX = off;
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = sz * 1.6;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke(path);
+        ctx.restore();
+      }}
+    />
+  );
+}
+
+/** Reach of one bulb's halo, in the item's own px (it spills well past the item's box, which is fine: it overflows). */
+const HALO_R = 110;
+const TWINKLE_S = 1.6;
+
+/**
+ * A string of lit bulbs. Per bulb: a white-hot core in a coloured glass bulb, and a soft halo that spreads far beyond
+ * it, so the scene around the string looks lit. The crisp parts (wire, sockets, bulbs, the pale band) are one static
+ * SVG. The halos are low-res canvas sprites (see Sprite.tsx), one per twinkle phase group: the bulbs are split into
+ * 4 groups (2 on wall tiles) by their old per-bulb phase, and each group's sprite fades in and out with a CSS opacity
+ * animation, which the compositor runs without any main-thread work (the old per-bulb SVG animations restyled and
+ * repainted the whole string 60 times a second). The glow never takes pointer events.
+ * `twinkle=false`: static halos (one sprite), e.g. the live preview while drawing.
+ */
+export function LightsView({ item, twinkle = true, lite = false }: { item: LightsItem; twinkle?: boolean; lite?: boolean }) {
+  const { colors, box } = item.data;
+  const points = stretched(item.data.points, box, item.w, item.h);
+  const uid = useId().replace(/:/g, '');
+  const cs = colors && colors.length ? colors : BULB_COLORS;
+  const d = smoothPath(points);
+  const bulbs = samplePolyline(points, 40, 20).map((b) => {
+    // Bulbs hang below the wire, perpendicular to it (always on the lower side).
+    let nx = -Math.sin(b.angle);
+    let ny = Math.cos(b.angle);
+    if (ny < 0) {
+      nx = -nx;
+      ny = -ny;
+    }
+    const cx = b.x + nx * 11;
+    const cy = b.y + ny * 11;
+    return { b, c: cs[b.i % cs.length], cx, cy, deg: (Math.atan2(ny, nx) * 180) / Math.PI - 90 };
+  });
+  const on = twinkle && item.data.twinkle;
+  const groups = on ? (lite ? 2 : 4) : 1;
+  const groupOf = (i: number) => (groups === 1 ? 0 : Math.min(groups - 1, Math.floor((((i * 0.37) % TWINKLE_S) / TWINKLE_S) * groups)));
+  const { vw, vh } = drawnFrame(box, item.w, item.h);
+  const frame = spriteFrame(vw, vh, item.w, item.h, HALO_R);
+  const haloKey = `${bulbs.map(({ cx, cy, c }) => `${cx.toFixed(1)},${cy.toFixed(1)},${c}`).join(';')}|${vw}|${vh}|${item.w}|${item.h}`;
+  const drawGroup = (g: number) => (ctx: CanvasRenderingContext2D) => {
+    const u = frame.width / (vw + 2 * HALO_R);
+    const r = HALO_R * u;
+    for (const { b, c, cx, cy } of bulbs) {
+      if (groupOf(b.i) !== g) continue;
+      const x = (cx + HALO_R) * u;
+      const y = (cy + 3 + HALO_R) * u;
+      const rgb = toRgb(c);
+      const grd = ctx.createRadialGradient(x, y, 0, x, y, r);
+      grd.addColorStop(0, 'rgba(255,255,255,0.9)');
+      grd.addColorStop(0.09, rgba(rgb, 0.85));
+      grd.addColorStop(0.26, rgba(rgb, 0.45));
+      grd.addColorStop(0.58, rgba(rgb, 0.15));
+      grd.addColorStop(1, rgba(rgb, 0));
+      ctx.fillStyle = grd;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  };
+  return (
+    <div className="stage-lights">
+      {Array.from({ length: groups }, (_, g) => (
+        <Sprite
+          key={g}
+          frame={frame}
+          res={lite ? SPRITE_RES_LITE : SPRITE_RES}
+          drawKey={`${haloKey}|${g}/${groups}`}
+          draw={drawGroup(g)}
+          className={on ? 'stage-halo' : undefined}
+          style={on ? { animationDelay: `${(-((g + 0.5) / groups) * TWINKLE_S).toFixed(2)}s` } : undefined}
+        />
+      ))}
+      <DrawnSvg box={box} w={item.w} h={item.h}>
+        <defs>
+          <radialGradient id={`lw${uid}`} cx="0.42" cy="0.38" r="0.62">
+            <stop offset="0" stopColor="#FFFFFF" stopOpacity={1} />
+            <stop offset="0.45" stopColor="#FFFFFF" stopOpacity={0.75} />
+            <stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+          </radialGradient>
+        </defs>
+        {/* Light on the surroundings: a pale wide band along the string (no blur); the halos are the sprites. */}
+        <g pointerEvents="none">
+          <path d={d} fill="none" stroke="#FFF6D6" strokeWidth={92} strokeLinecap="round" strokeLinejoin="round" opacity={0.09} />
+          <path d={d} fill="none" stroke="#FFF6D6" strokeWidth={44} strokeLinecap="round" strokeLinejoin="round" opacity={0.13} />
+        </g>
+        <path d={d} fill="none" stroke="#17325C" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" />
+        {bulbs.map(({ b, c, cx, cy, deg }) => (
+          <g key={b.i} transform={`rotate(${deg} ${cx} ${cy})`}>
+            <rect x={cx - 4.5} y={cy - 12} width={9} height={7} rx={2} fill="#2C4A70" />
+            <ellipse cx={cx} cy={cy + 3} rx={8} ry={10} fill={c} />
+            <ellipse cx={cx - 0.5} cy={cy + 2} rx={6.2} ry={7.8} fill={`url(#lw${uid})`} />
+          </g>
+        ))}
+      </DrawnSvg>
+    </div>
+  );
+}
+
+export function SketchView({ item }: { item: SketchItem }) {
+  const { points, strokes, box } = item.data;
+  const bw = box?.[0] || item.w;
+  const bh = box?.[1] || item.h;
+  const fs = Math.max(14, Math.min(26, Math.min(item.w, item.h) * 0.048));
+  return (
+    <div className="stage-sketch">
+      <div className="stage-sketch-box" />
+      <DrawnSvg box={[bw, bh]} w={item.w} h={item.h}>
+        <path d={(strokes?.length ? strokes : [points]).map((st) => smoothPath(stretched(st, [bw, bh], item.w, item.h))).join('')} fill="none" stroke="#17325C" strokeWidth={SKETCH_STROKE} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} />
+      </DrawnSvg>
+      <div className="stage-sketch-label" style={{ fontSize: fs }}>
+        <span>Ask your AI to make it nice</span>
+      </div>
+    </div>
+  );
+}

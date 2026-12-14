@@ -1,0 +1,164 @@
+# Architecture
+
+## Stack
+
+- **One TypeScript repo, one Node process** (Node 22.13+ for the built-in `node:sqlite`; the Docker image uses Node 24).
+- **Server:** Express 5, `node:sqlite` (WAL mode), Zod for validation, `@modelcontextprotocol/sdk`, `@xmldom/xmldom`
+  (SVG cleaning), `qrcode`, `nanoid`. Run with `tsx`, no server build.
+- **Web:** Vite, React 19, TypeScript, `zustand`. No router: `App.tsx` switches on the path (`/` phone app, `/wall`,
+  and the dev pages). The wall and dev pages are lazy chunks, so phones download less.
+- **Layout:** `shared/` (types, Zod schemas, limits, anchor placement), `server/`, `web/src/`, `content/`, `scripts/`.
+  Imported as `@shared`. One `package.json`, one `tsconfig.json` (`npm run typecheck`).
+- **Why SQLite on one machine:** about 50 people need nothing more, and it avoids a database service. The cost is one machine and a few seconds offline per deploy.
+- **Why public hosting:** phones may be on mobile data, and the Claude app's custom connector only reaches public URLs.
+
+## Stage and rendering
+
+- The stage is a fixed **1920x1080** box scaled with CSS into its container. The same `<Stage>` shows the editor,
+  wall tiles, focus view, tour, vote cards and the podium.
+- An item's `x, y` is its **centre**, `w, h` its size, `rot` in degrees, `flip` mirrors it sideways.
+- **4 layers**, back to front: sky, back, middle, front. Each layer first draws the base scene's SVG for that
+  layer, then the items sorted by `z` (then id).
+- **sticker, svg:** `<img>`. SVG animation keeps running; scripts never run.
+- **brush, lights, sketch:** inline SVG drawn from the stored numbers. Points are stored relative to a box (`data.box`),
+  so resizing only changes `w, h` and the drawing scales with it.
+- **code, tixy:** a `<canvas>` drawn by a sandbox worker (below).
+- **Effects:** sway, bob, spin, blink, glow, pulse. CSS animations on the item wrapper.
+- **3D view:** the same layers with CSS perspective and a depth per layer.
+- **Wall grid** uses a cheaper mode: static glow, code and tixy at 10 fps.
+
+## Data model (SQLite)
+
+| Table | What |
+|---|---|
+| `scenes` | id, nickname (as first typed), `name_key` (lower-case, the identity), secret `key`, `base_id`, `hidden`, `rev`, `agent_at`, `created_at` |
+| `items` | id, scene, layer, z, kind, x, y, w, h, rot, flip, effects (JSON), data (JSON), status, rev, deleted (tombstone) |
+| `svgs` | sanitised SVG markup per item and revision |
+| `ops_seen` | op ids already applied (so a resend does nothing) |
+| `ballots` | one row per scene: first, second, third |
+| `settings` | the global `seq` counter, the vote state, admin sessions |
+
+`seq` is one global counter. Every write bumps it and stamps the item and its scene, so "what changed since X" is one
+indexed query for both the editor and the wall.
+
+### Item kinds and their `data`
+
+| Kind | Data |
+|---|---|
+| `sticker` | `{ sticker }` id from the library |
+| `svg` | `{ name, svgRev }`. The markup is in `svgs` and served as a file |
+| `brush` | `{ brush: snow / grass / neon / garland, color, size, points, box }` |
+| `lights` | `{ points, colors, twinkle, box }` a string of bulbs along a path (the Light string brush) |
+| `sketch` | `{ points, strokes, hint, box }` a magic-pen scribble (`points` is the first stroke, `strokes` all of them, `hint` the free-text description) |
+| `code` | `{ name, code }` (max 20 KB) |
+| `tixy` | `{ name, expr, cols, rows, shape: dot / square / star / flake / bulb, colors: [positive, negative] }` |
+| `image` | `{ src, name }` a small data URL. In the format and the renderer, but no screen or tool creates it |
+
+## Sync
+
+**Ops** are the only way to change a scene, for the editor and MCP alike: `put` (create or replace), `patch`
+(field by field), `delete`.
+
+- Applied in arrival order. A patch merges field by field, so two people moving and recolouring the same item both win.
+- A put or patch on a deleted item is ignored (**delete beats edit**). Deleted ids are tombstoned, which is why undoing a delete makes a new id.
+- A repeated `opId` returns OK without applying again.
+- **Editor:** applies a change locally, keeps it in an outbox in `localStorage`, sends it 2 seconds after the last change
+  (or at once on Save). It polls `GET /api/scenes/:id?since=rev` every 2 seconds and re-applies unsent ops on top of the server state.
+  Voting returns 423, so the outbox waits and retries when editing reopens. A rejected op is dropped and logged. A 403 or 404 on save stops the retry loop.
+- **Wall:** polls `GET /api/wall?since=seq` every 3 seconds (not while the tab is hidden). It gets changed scenes with all their items, and the ids of all scenes, so removed scenes disappear.
+- **Phone voting** polls `GET /api/vote` every 3 seconds, and fetches the candidates' items once.
+- Raw SVG travels in an op as a write-only `data.svg`. The server cleans it, stores it under a new revision and strips the field.
+- Requests time out after 15 seconds. Each device sends an `X-Client-Id` so the server can count editors.
+
+## HTTP API
+
+All JSON. Editor calls carry the scene key in `X-Scene-Key`. Admin calls need the admin cookie.
+
+| Route | Purpose |
+|---|---|
+| `POST /api/join` | Find or create a scene by nickname. Returns the scene, its key, `isNew` and the editor count |
+| `POST /api/scenes/:id/base` | Pick or change the base scene (a change erases the items) |
+| `GET /api/scenes/:id?since=` | Poll own scene: changed items, deleted ids, vote state |
+| `POST /api/scenes/:id/ops` | Apply ops. 423 while voting, 429 if too fast |
+| `PUT /api/scenes/:id/layer-pick` | The layer the user picked (kept in memory, used by MCP as the default) |
+| `POST /api/items/:id/status` | The sandbox reports a code error or pause |
+| `GET /api/scenes/:id/prompt?type=` | The "Copy AI prompt" text (svg, code or tixy) |
+| `GET /svg/:itemId/:rev.svg` | Cleaned SVG. Immutable cache, own strict CSP, `nosniff` |
+| `GET /api/wall?since=` | Wall poll. Public, never contains keys |
+| `GET /api/vote`, `PUT /api/vote/ballot` | Vote state, candidates, own ballot; save the ballot |
+| `POST /api/admin/login`, `GET /api/admin/me`, `POST /api/admin/logout` | Admin session |
+| `POST /api/admin/scenes/:id/hide` | Hide or unhide |
+| `DELETE /api/admin/scenes/:id` | Remove a scene for good |
+| `POST /api/admin/vote`, `POST /api/admin/vote/reset`, `GET /api/admin/results` | Vote state, clear ballots, results |
+| `GET /api/admin/export` | Everything as one JSON file (no scene keys) |
+| `GET /api/health` | `{ ok, seq }` |
+| `POST /mcp/:key` | The MCP server |
+| `GET /content/...`, `GET /sandbox.js` | Base scenes and stickers; the sandbox worker |
+
+## MCP server
+
+`POST /mcp/:key`: Streamable HTTP, **stateless** (a new server and transport per request). The key in the URL picks
+the scene, so setup needs no headers. Server instructions and tool descriptions explain the stage, layers, style
+rules (flat, chunky, toy-like, the palette, no outline thinner than 4 px), SVG limits and "call `get_my_scene` first".
+Every call updates `agent_at`, which lights "Agent connected".
+
+| Tool | Does |
+|---|---|
+| `get_my_scene` | Base description, anchors, layers, items with status, vote state, the layer the user picked |
+| `get_guide` | Longer how-to: style, svg, code, tixy, placement |
+| `list_stickers` | Search the library |
+| `add_sticker`, `add_svg`, `add_code`, `add_tixy` | Add things. Code and tixy are compiled (never run) first, so syntax errors come back |
+| `update_item`, `delete_item` | Fix or remove |
+| `get_sketches` | Each sketch: box, nearest anchor, description, strokes as one SVG path |
+| `replace_sketch` | Turn a sketch into an `svg` item in the same box and layer |
+
+**Placement (`at`)** is an anchor name, `{anchor, dx, dy}` or `{x, y}`. A *surface* anchor (ground, roof) puts the
+item's bottom centre on the point. An *area* anchor (sky, wall) centres it and spreads repeats. The result is kept
+inside the stage. Layer order of choice: explicit `layer`, the user's picked layer, the anchor's layer, middle.
+
+## Code and tixy sandbox
+
+- **Code** defines `function draw(ctx, t, w, h)` (`t` in seconds). Top-level code runs once, so `let` state persists.
+  Helpers: `lerp, ease, spring, loop, noise, rand, TAU, PALETTE`. The canvas is cleared each frame.
+- **Tixy** is `(t, i, x, y)` with all `Math` functions in scope. The result is a number (size, sign gives colour), a colour string, an emoji or `{size, color, shape}`.
+- **One worker per Stage**, loaded from `/sandbox.js` (a hand-written JS file the server serves with the limits
+  from `shared/limits.ts` prepended, with its own CSP: it may compile code but has no network).
+- The worker deletes or shadows `fetch`, `XMLHttpRequest`, `WebSocket`, `importScripts`, timers, `eval`, `Function`, workers and similar.
+  This guards against accidents. It is not a boundary against hostile code.
+- Canvases are transferred as `OffscreenCanvas`, at most 960x540.
+- **Budget:** average over 8 ms per frame throttles an item to 15 fps. Over 25 ms pauses it ("paused: too slow").
+- **Watchdog:** no heartbeat for 1 second (an endless loop) terminates the worker. Only the item that was running is paused ("paused: endless loop?"), the rest restart. Editing an item clears its paused state.
+- Errors show on the item and go to the server through the status endpoint, so agents can see them.
+
+## Security and limits
+
+Numbers are in `shared/limits.ts`. Limits are per scene or global, **never per IP**, because the whole meetup shares one Wi-Fi address.
+
+- **App CSP:** `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self'; frame-ancestors 'none'` (plus fonts from self and data).
+- **SVG cleaning** (server, before storing): parse as XML, root must be `<svg>`, keep only an allowlist of elements, drop scripts, `foreignObject`, `on*`
+  attributes, external references and `@import`, clamp heavy filter values. Max 150 KB and 5000 elements. User SVGs are shown through `<img>`, and `/svg/` has its own CSP, so a miss still cannot run script.
+- **Per scene:** 300 items, 2000 item rows ever created, 3 MB of SVG, 1.5 MB of item data, 20 KB per code item, 2000 points per stroke, sketches 40 strokes, 4000 points and a 1500-character description (the editor shows "N letters left" from 200 left).
+- **Request:** body 1 MB, 100 ops per request, ops at 30 per second per scene (burst 120), shared by the editor and MCP.
+- **Whole wall:** 400 scenes. New scenes are limited to 30 per minute (burst 60). Joining an existing nickname is never limited.
+- **Status writes:** 2 changes per item per 5 seconds. Ignored while voting.
+- **Tombstones:** deleted items lose their data and SVG after 10 minutes.
+- **Admin PIN:** exactly 6 digits, set in `ADMIN_PIN`. Five wrong tries lock that IP for 60 seconds; 50 wrong tries in 10 minutes lock everyone out for 60 seconds. A valid cookie is never blocked. The
+  cookie is HttpOnly and SameSite=Strict, lasts 3 days, and sessions survive a server restart.
+- **Nicknames** are only ever shown as text. Admin hide and remove are the moderation tools. Anyone who types a nickname edits that scene: that is the team feature, on purpose.
+- **Ballots:** one per scene, only scenes with a base and at least one item may vote.
+
+## Content pack
+
+Files in `content/`, served at `/content/...`.
+
+- **Base scenes:** `content/bases/<id>/` has `sky.svg`, `back.svg`, `middle.svg`, `front.svg` (1920x1080) and `base.json`:
+  `{ id, name, description (for agents), palette, anchors }`. `content/bases/index.json` lists the bases in order with a
+  short `blurb` for the picker. Generated art uses no filters, text or animation and stays under about 30 KB a layer. Currently 15 bases:
+  village, forest, workshop, snowfield, tatras, telgart, stiavnica, bratislava, prague, hackerden, hackerlab, arctic, moon, underwater, beach.
+- **Anchors:** `{ name, kind: surface | area, x, y, w, h, layer, note }`. For a surface anchor `x, y` is where an item's bottom centre sits and
+  `w` the usable width; for an area it is the centre of a `w` x `h` box. `resolveAt()` in `shared/anchors.ts` is the one
+  placement code, used by both MCP and the editor.
+- **Stickers:** `content/stickers/<id>.svg` plus `stickers.json`, a list of `{ id, name, tags, category, defaultWidth }`.
+  31 stickers in the categories Popular, Decor, Weather and Characters (the editor adds "My creations").
+- **Preview tool:** `content/preview.html` (open `/content/preview.html`) shows any base with its anchors drawn over it, and all stickers. Use it after changing content.
+- To swap or add a base: add the folder, add it to `index.json`. No code change.

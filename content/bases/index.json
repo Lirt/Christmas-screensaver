@@ -1,0 +1,77 @@
+[
+  {
+    "id": "village",
+    "name": "Snowy village",
+    "blurb": "Cottages under the Tatras"
+  },
+  {
+    "id": "forest",
+    "name": "Winter forest",
+    "blurb": "Night pines, frozen lake"
+  },
+  {
+    "id": "snowfield",
+    "name": "Snowfield",
+    "blurb": "Draw everything yourself"
+  },
+  {
+    "id": "tatras",
+    "name": "High Tatras · Rainer's hut",
+    "blurb": "Stone hut below Tatra peaks"
+  },
+  {
+    "id": "telgart",
+    "name": "Telgárt viaduct",
+    "blurb": "Stone viaduct, little red train"
+  },
+  {
+    "id": "stiavnica",
+    "name": "Banská Štiavnica calvary",
+    "blurb": "Calvary hill, snowy forest"
+  },
+  {
+    "id": "bratislava",
+    "name": "Bratislava blue church",
+    "blurb": "Blue church, castle, UFO bridge"
+  },
+  {
+    "id": "prague",
+    "name": "Prague Christmas market",
+    "blurb": "Týn towers, stalls, big tree"
+  },
+  {
+    "id": "workshop",
+    "name": "Elf workshop",
+    "blurb": "The North Pole factory"
+  },
+  {
+    "id": "hackerden",
+    "name": "Cosy hacker room",
+    "blurb": "Coder attic, cat, bare tree"
+  },
+  {
+    "id": "hackerlab",
+    "name": "Hacker lair",
+    "blurb": "Neon monitors, server racks"
+  },
+  {
+    "id": "arctic",
+    "name": "Arctic igloo",
+    "blurb": "Aurora, igloo and husky"
+  },
+  {
+    "id": "moon",
+    "name": "On the Moon",
+    "blurb": "Lilac craters, toy rocket"
+  },
+  {
+    "id": "underwater",
+    "name": "Under the sea",
+    "blurb": "Coral tree, treasure chest"
+  },
+  {
+    "id": "beach",
+    "name": "Palm beach Christmas",
+    "blurb": "Sunset palms, Santa chair"
+  }
+]

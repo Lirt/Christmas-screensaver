@@ -1,0 +1,1448 @@
+/* Editor (docs/spec/product.md, style A tokens in docs/spec/design.md). Prototypes: PhonePortrait.dc.html, PhoneLandscape.dc.html. */
+
+body.ed-lock {
+  overflow: hidden;
+  position: fixed;
+  inset: 0;
+  overscroll-behavior: none;
+}
+
+.ed-root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  overscroll-behavior: none;
+  color: var(--navy);
+  font-family: var(--font-body);
+}
+.ed-root button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.ed-root button:disabled {
+  cursor: default;
+}
+.ed-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- scene ---------- */
+.ed-scene {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+.ed-stage .stage-box {
+  /* the prototype's card edge under the scene */
+  box-shadow: 0 30px 0 #8cc8ea;
+}
+.ed-stage.stage--3d .stage-box {
+  box-shadow: none;
+}
+
+/* ---------- selection (stage coordinates; sizes set inline from the view scale) ---------- */
+.ed-sel {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 50% 50%;
+  pointer-events: none;
+}
+.ed-sel-box {
+  position: absolute;
+  border-style: dashed;
+  border-color: #17325c;
+  outline-style: solid;
+  outline-color: rgba(255, 255, 255, 0.85);
+  pointer-events: none;
+}
+.ed-sel-stem {
+  position: absolute;
+  background: #17325c;
+  pointer-events: none;
+}
+.ed-sel-hit {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  touch-action: none;
+}
+.ed-sel-hit--resize {
+  cursor: nwse-resize;
+}
+.ed-sel-hit--rotate {
+  cursor: grab;
+}
+.ed-sel-handle {
+  box-sizing: border-box;
+  border-radius: 999px;
+  border-style: solid;
+  border-color: #17325c;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+.ed-sel-handle--rotate {
+  background: #ffc531;
+}
+.ed-sel-handle--side {
+  /* smaller and paler than the corner handle: stretch one way only */
+  background: #ffe9a8;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7);
+}
+
+/* ---------- floating toolbar ---------- */
+.ed-toolbar {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #17325c;
+  box-shadow: 0 4px 0 #0b1d3a;
+  animation: toy-fade 0.15s ease-out;
+}
+.ed-tb-btn {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.ed-tb-btn:active {
+  background: rgba(255, 255, 255, 0.3);
+}
+.ed-tb-btn--fx {
+  background: #ffc531;
+}
+
+/* ---------- corner controls ---------- */
+.ed-topleft {
+  position: absolute;
+  left: max(10px, env(safe-area-inset-left));
+  top: calc(10px + env(safe-area-inset-top));
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 210px); /* keeps clear of Undo, Redo + Save (the pill shrinks with an ellipsis) */
+}
+/* Phones: also clear of the Whole, Undo, Redo and Save buttons (4 x 38 px + gaps + margins). */
+.ed-root:not([data-layout='laptop']) .ed-topleft {
+  max-width: calc(100% - 186px);
+}
+.ed-pill-btn {
+  text-align: left;
+  border: 0;
+  padding: 0;
+  background: none;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  border-radius: 999px;
+}
+.ed-pill-btn .sync-pill {
+  max-width: min(240px, 62vw);
+}
+/* Phones: the user menu is just the round avatar (nickname and save status are in the menu). */
+.ed-pill-btn--avatar {
+  flex: none;
+  position: relative;
+}
+.sync-avatar {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 3px solid #fff;
+  box-sizing: border-box;
+  box-shadow: 0 3px 0 #8cc8ea;
+  color: #fff;
+  font-family: var(--font-head);
+  font-size: 19px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ed-pill-btn--avatar:active .sync-avatar {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 #8cc8ea;
+}
+.sync-avatar-dot {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  border: 2.5px solid #fff;
+  box-sizing: border-box;
+  box-shadow: 0 1px 0 rgba(23, 50, 92, 0.25);
+}
+.sync-avatar-dot.is-saving {
+  animation: sync-dot-pulse 0.9s ease-in-out infinite;
+}
+@keyframes sync-dot-pulse {
+  50% {
+    transform: scale(0.7);
+    opacity: 0.7;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sync-avatar-dot.is-saving {
+    animation: none;
+  }
+}
+.ed-menu-head {
+  padding: 6px 12px 8px;
+  margin-bottom: 2px;
+  border-bottom: 2px solid var(--field);
+  line-height: 1.2;
+  min-width: 0;
+}
+.ed-menu-head-name {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--navy);
+  overflow-wrap: anywhere;
+}
+.ed-menu-head-status {
+  font-size: 12px;
+  font-weight: 700;
+}
+.ed-round-btn {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--navy);
+  font-weight: 800;
+  font-size: 16px;
+  box-shadow: 0 3px 0 #8cc8ea;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.ed-round-btn--lg {
+  width: 44px;
+  height: 44px;
+}
+.ed-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 29;
+}
+.ed-menu {
+  position: absolute;
+  top: 52px;
+  left: 0;
+  z-index: 30;
+  min-width: 220px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 5px 0 #8cc8ea;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: toy-fade 0.15s ease-out;
+}
+.ed-menu-item {
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  padding: 0 12px;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ed-menu-item__two {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+.ed-menu-item__two small {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.65;
+}
+button.ed-menu-item:focus-visible {
+  background: var(--field);
+}
+@media (hover: hover) and (pointer: fine) {
+  button.ed-menu-item:hover {
+    background: var(--field);
+  }
+}
+.ed-topright {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top));
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: right 0.3s var(--ease-pop);
+}
+/* Phones: Whole, Undo, Redo and Save share the top-right corner, so they are a little smaller. */
+.ed-root:not([data-layout='laptop']) .ed-topright {
+  gap: 6px;
+}
+.ed-root:not([data-layout='laptop']) .ed-topright .ed-round-btn--lg {
+  width: 38px;
+  height: 38px;
+}
+.ed-mirror {
+  display: flex;
+  transform: scaleX(-1);
+}
+.ed-round-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 #8cc8ea;
+}
+/* Disabled round buttons (Undo with nothing to undo, Whole when the whole scene shows): dimmed, flat, no hover. */
+.ed-round-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* AI & code button (top row): icon + label, gold while its panel content is shown. */
+.ed-ai-btn {
+  flex: none;
+  height: 34px;
+  padding: 0 11px 0 9px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 #8cc8ea;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.ed-ai-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 #8cc8ea;
+}
+.ed-ai-btn.is-on {
+  background: #ffc531;
+  box-shadow: 0 3px 0 #c98f00;
+}
+.ed-ai-btn.is-on:active {
+  box-shadow: 0 0 0 #c98f00;
+}
+
+/* 3D toggle on: gold like the other selected controls. */
+.ed-round-btn.is-on {
+  background: #ffc531;
+  box-shadow: 0 3px 0 #c98f00;
+}
+
+/* ---------- layers: laptop filter combobox, 3D legend ---------- */
+.ed-combo {
+  position: relative;
+  flex: none;
+}
+.ed-combo-btn {
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 #8cc8ea;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.ed-combo-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 #8cc8ea;
+}
+.ed-combo-menu {
+  top: 42px;
+  left: 0;
+  width: 264px;
+  max-width: calc(100vw - 20px);
+  gap: 2px;
+}
+/* Phones: the round button is not the menu's anchor, the whole top-left group is (menu at its left edge). */
+.ed-root:not([data-layout='laptop']) .ed-combo {
+  position: static;
+}
+.ed-root:not([data-layout='laptop']) .ed-combo-menu {
+  top: 52px;
+}
+.ed-combo-btn--round {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  justify-content: center;
+}
+.ed-combo-btn--round.is-on {
+  background: #ffc531;
+  box-shadow: 0 3px 0 #c98f00;
+}
+.ed-combo-badge {
+  position: absolute;
+  top: -5px;
+  right: -7px;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #17325c;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 16px;
+  text-align: center;
+  box-shadow: 0 0 0 2px #fff;
+  pointer-events: none;
+}
+.ed-combo-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ed-combo-line .ed-combo-row {
+  flex: 1;
+  min-width: 0;
+}
+.ed-combo-eye.is-faded {
+  color: var(--ink-2);
+}
+.ed-combo-eye.is-faded .ed-combo-name {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.ed-combo-sep {
+  height: 2px;
+  margin: 4px 4px;
+  border-radius: 2px;
+  background: #e3eef7;
+  flex: none;
+}
+.ed-combo-switch {
+  width: 40px;
+  height: 24px;
+  margin-left: auto;
+  flex: none;
+  border-radius: 999px;
+  background: #cbe3f3;
+  position: relative;
+  transition: background-color 0.15s ease;
+}
+.ed-combo-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(23, 50, 92, 0.3);
+  transition: transform 0.15s var(--ease-pop, ease);
+}
+.ed-combo-switch.is-on {
+  background: #ffc531;
+}
+.ed-combo-switch.is-on::after {
+  transform: translateX(16px);
+}
+.ed-combo-only {
+  flex: none;
+  height: 40px;
+  padding: 0 12px 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ed-combo-only.is-on {
+  background: #ffc531;
+}
+.ed-combo-only:active:not(:disabled) {
+  transform: translateY(2px);
+}
+.ed-combo-row {
+  gap: 10px;
+}
+.ed-combo-check {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 7px;
+  border: 2px solid #8cc8ea;
+  background: #fff;
+  color: var(--navy);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ed-combo-check.is-on {
+  background: #ffc531;
+  border-color: #ffc531;
+}
+/* 3D view: eye button at the top-right corner of each layer plane (counter-scaled by Layer3dEyes to a fixed screen size). */
+.ed-layer-eye-wrap {
+  position: absolute;
+  top: 0;
+  right: 0;
+  transform-origin: 100% 0;
+  padding: 8px;
+  pointer-events: none;
+}
+.ed-layer-eye {
+  pointer-events: auto;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 38px;
+  padding: 0 3px 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 #8cc8ea;
+}
+.ed-layer-eye.is-round {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  justify-content: center;
+}
+.ed-layer-eye-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #ffc531;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ed-layer-eye.is-round .ed-layer-eye-icon {
+  background: #ffc531;
+  width: 30px;
+  height: 30px;
+}
+.ed-layer-eye.is-off .ed-layer-eye-icon {
+  background: #e3eef7;
+  color: var(--ink-2);
+}
+.ed-layer-eye.is-round.is-off {
+  background: #e3eef7;
+}
+.ed-layer-eye.is-round.is-off .ed-layer-eye-icon {
+  background: none;
+}
+.ed-layer-eye {
+  position: relative;
+}
+.ed-layer-eye-tag {
+  position: absolute;
+  left: -3px;
+  bottom: -3px;
+  min-width: 17px;
+  height: 17px;
+  border-radius: 9px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 17px;
+  text-align: center;
+}
+.ed-layer-eye:active:not(.is-last) {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 #8cc8ea;
+}
+.ed-layer-eye.is-last {
+  cursor: default;
+}
+
+/* ---------- banners, toast ---------- */
+.ed-banner {
+  position: absolute;
+  left: 50%;
+  top: calc(64px + env(safe-area-inset-top));
+  transform: translateX(-50%);
+  z-index: 9;
+  width: min(318px, calc(100% - 20px));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #17325c;
+  color: #fff;
+  border-radius: 14px;
+  padding: 8px 8px 8px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.ed-banner > div {
+  flex: 1;
+}
+.ed-banner > svg {
+  flex: none;
+}
+[data-layout='landscape'] .ed-banner,
+[data-layout='laptop'] .ed-banner {
+  left: 10px;
+  transform: none;
+}
+.ed-banner-x {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.ed-toast {
+  position: absolute;
+  z-index: 25;
+  transform: translateX(-50%);
+  max-width: min(340px, calc(100% - 24px));
+  width: max-content;
+  background: #17325c;
+  color: #fff;
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 4px 0 #0b1d3a;
+  animation: toy-rise 0.25s var(--ease-pop);
+  pointer-events: none;
+  text-align: center;
+}
+.ed-loading {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  z-index: 8;
+  background: #fff;
+  border-radius: 999px;
+  padding: 10px 18px;
+  box-shadow: 0 3px 0 #8cc8ea;
+  font-weight: 800;
+  pointer-events: none;
+}
+
+/* ---------- minimap ---------- */
+.ed-minimap {
+  position: absolute;
+  z-index: 10;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 3px solid #fff;
+  box-shadow: 0 3px 0 #8cc8ea;
+  background: #3a86e8;
+  box-sizing: content-box;
+  touch-action: none;
+  cursor: pointer;
+  transition: bottom 0.3s var(--ease-pop);
+}
+.ed-minimap img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.ed-minimap-view {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border: 2px solid #17325c;
+  background: rgba(255, 197, 49, 0.35);
+  box-sizing: border-box;
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+/* ---------- panel: portrait sheet ---------- */
+.ed-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  background: #fff;
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -4px 0 rgba(23, 50, 92, 0.12);
+  display: flex;
+  flex-direction: column;
+  transition: height 0.3s var(--ease-pop);
+  overflow: hidden;
+  padding-bottom: env(safe-area-inset-bottom);
+  box-sizing: content-box;
+}
+.ed-sheet-grip {
+  flex: none;
+  height: 20px;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.ed-sheet-grip span {
+  width: 44px;
+  height: 5px;
+  border-radius: 999px;
+  background: #cbd8e6;
+}
+.ed-panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  touch-action: pan-y;
+}
+.ed-tabbar {
+  flex: none;
+  height: 64px;
+  display: flex;
+  gap: 4px;
+  padding: 4px 8px 8px;
+  margin-top: auto;
+}
+.ed-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--navy);
+  font-size: 11px;
+  font-weight: 800;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 0;
+  white-space: nowrap;
+}
+.ed-tab.is-on {
+  background: #d7322a;
+  color: #fff;
+}
+
+/* ---------- panel: landscape rail + side panel ---------- */
+.ed-rail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  z-index: 21;
+  background: #fff;
+  border-left: 2px solid #e3eef7;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+  padding-right: max(4px, env(safe-area-inset-right));
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+.ed-tab--rail {
+  flex: 1 1 0;
+  max-height: 58px;
+  min-height: 40px;
+}
+.ed-rail-toggle {
+  margin-top: auto;
+  flex: none;
+  width: 100%;
+  height: 44px;
+}
+.ed-side {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 20;
+  background: #fff;
+  box-shadow: -4px 0 0 rgba(23, 50, 92, 0.12);
+  display: flex;
+  flex-direction: column;
+  animation: ed-slide-in 0.25s var(--ease-pop);
+}
+@keyframes ed-slide-in {
+  from {
+    transform: translateX(30px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.ed-side-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 6px 4px 14px;
+}
+.ed-side-head h2 {
+  font-family: var(--font-head);
+  font-size: 20px;
+  flex: 1;
+  margin: 0;
+}
+.ed-side .ed-panel-body {
+  padding: 4px 12px 12px;
+}
+.ed-icon-btn {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--navy);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+/* ---------- panel: laptop dock ---------- */
+.ed-dock {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  z-index: 20;
+  background: #fff;
+  box-shadow: -4px 0 0 rgba(23, 50, 92, 0.12);
+  display: flex;
+  flex-direction: column;
+}
+.ed-dock-tabs {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  padding: 8px 8px 4px;
+  border-bottom: 2px solid #e3eef7;
+}
+.ed-tab--dock {
+  height: 58px;
+  font-size: 12px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ed-tab--dock:not(.is-on):hover {
+    background: var(--field);
+  }
+}
+.ed-side-head--dock {
+  padding: 12px 16px 4px;
+}
+.ed-dock .ed-panel-body {
+  padding: 4px 16px 16px;
+}
+
+.ed-paused-note {
+  flex: none;
+  border-radius: 12px;
+  background: #fff1c7;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+/* ---------- Add tab ---------- */
+.ed-add {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ed-add[aria-disabled] .ed-grid {
+  opacity: 0.5;
+}
+.ed-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ed-top .ed-search {
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* the landscape side panel is narrow: search and category stack */
+[data-layout='landscape'] .ed-top {
+  flex-direction: column;
+  align-items: stretch;
+}
+[data-layout='landscape'] .ed-top .ed-search {
+  flex: none;
+}
+[data-layout='landscape'] .ed-top .ed-select--compact {
+  max-width: none;
+}
+.ed-search {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--field);
+  padding: 0 6px 0 12px;
+}
+.ed-search input {
+  border: 0;
+  background: transparent;
+  font-size: 16px; /* >= 16 px: iOS does not zoom into the field */
+  font-weight: 700;
+  color: var(--navy);
+  flex: 1;
+  outline: none;
+  min-width: 0;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.ed-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.ed-search input::placeholder {
+  color: #6c7f9c;
+  font-size: 14px;
+}
+.ed-search:focus-within {
+  box-shadow: 0 0 0 3px #17325c inset;
+}
+.ed-search-clear {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.ed-chips {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+.ed-chips::-webkit-scrollbar {
+  display: none;
+}
+.ed-chips--wrap,
+[data-layout='laptop'] .ed-chips {
+  flex-wrap: wrap;
+  overflow: visible;
+  touch-action: auto;
+}
+.ed-cat {
+  flex: none;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  background: var(--field);
+  color: var(--navy);
+}
+.ed-cat.is-on {
+  background: #d7322a;
+  color: #fff;
+}
+.ed-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+[data-layout='landscape'] .ed-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+[data-layout='laptop'] .ed-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.ed-tile {
+  height: 58px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--field);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--navy);
+  padding: 3px 2px;
+  min-width: 0;
+}
+.ed-tile img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  pointer-events: none;
+}
+.ed-tile span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-layout='laptop'] .ed-tile {
+  height: 78px;
+  cursor: grab;
+}
+[data-layout='laptop'] .ed-tile img {
+  width: 48px;
+  height: 48px;
+}
+.ed-tile:active:not(:disabled) {
+  transform: scale(0.94);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ed-tile:hover:not(:disabled) {
+    background: #dcefff;
+  }
+}
+.ed-tile-code {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: #17325c;
+  color: #ffe27a;
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ed-empty-small {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-2);
+  padding: 4px 2px;
+}
+
+/* ---------- empty states ---------- */
+.ed-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 14px 8px;
+  color: var(--navy);
+}
+.ed-empty > svg {
+  color: #8cc8ea;
+}
+.ed-empty-title {
+  font-family: var(--font-head);
+  font-size: 19px;
+}
+.ed-empty-text {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-2);
+  max-width: 280px;
+}
+
+/* ---------- Edit tab ---------- */
+.ed-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ed-edit[aria-disabled] {
+  opacity: 0.55;
+}
+.ed-edit-title {
+  font-size: 14px;
+  font-weight: 800;
+}
+.ed-edit-title span {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.ed-fx {
+  flex: none;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  border: 2px solid #17325c;
+  background: #fff;
+  color: #17325c;
+}
+.ed-fx.is-on {
+  background: #17325c;
+  color: #fff;
+}
+.ed-row--select {
+  flex-wrap: nowrap;
+}
+/* One look for every styled select: .ed-select (editor) and .ai-select (Gizmos / AI dialog). */
+.ed-select,
+.ai-select {
+  min-width: 0;
+  height: 40px;
+  padding: 0 34px 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2317325c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") no-repeat right 11px center;
+  box-shadow: 0 3px 0 #cbe3f3;
+  color: var(--navy);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 800;
+  -webkit-appearance: none;
+  appearance: none;
+  text-overflow: ellipsis;
+}
+.ed-select {
+  flex: 1;
+}
+.ai-select {
+  width: 100%;
+}
+.ed-select:focus-visible,
+.ai-select:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 0;
+}
+.ed-select:disabled {
+  opacity: 0.6;
+}
+/* A compact select that sits beside another control (Add tab: next to the search box). */
+.ed-select--compact {
+  flex: none;
+  width: auto;
+  max-width: 46%;
+  padding: 0 30px 0 12px;
+  background-position: right 9px center;
+}
+.ed-edit-hint {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2);
+  padding: 2px 2px 0;
+}
+.ed-slider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 800;
+  min-height: 32px;
+}
+.ed-slider input {
+  flex: 1;
+  min-width: 0;
+  accent-color: #d7322a;
+  height: 28px;
+  touch-action: pan-x;
+}
+.ed-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ed-row-label {
+  font-size: 13px;
+  font-weight: 800;
+}
+.ed-seg {
+  flex: 1;
+  display: flex;
+  gap: 4px;
+  background: var(--field);
+  border-radius: 12px;
+  padding: 3px;
+  min-width: 0;
+}
+.ed-seg button {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--navy);
+  padding: 0 4px;
+}
+.ed-seg button.is-on {
+  background: #ffc531;
+  box-shadow: 0 2px 0 #c98f00;
+}
+.ed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ed-soft-btn {
+  height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 #cbe3f3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ed-soft-btn[aria-pressed='true'] {
+  background: #ffc531;
+  box-shadow: 0 3px 0 #c98f00;
+}
+.ed-soft-btn--danger {
+  background: #ffe0de;
+  box-shadow: 0 3px 0 #f2b8b3;
+  color: #9e1f19;
+}
+.ed-soft-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+
+/* ---------- hover (mouse only: phones never get a sticky hover) ----------
+   Playful but subtle: solid buttons lift 1px and brighten, flat ones (tabs, menu rows, zoom buttons...) get a
+   soft tint. Disabled and selected (.is-on) buttons keep their look; pressing still pushes the button down.
+   Covers the editor panels too (brushes.css, ai.css buttons live inside .ed-root). */
+@media (hover: hover) and (pointer: fine) {
+  .ed-root button:not(:disabled) {
+    cursor: pointer;
+    transition:
+      translate 0.12s ease,
+      filter 0.12s ease,
+      background-color 0.12s ease,
+      transform 0.08s ease,
+      box-shadow 0.08s ease;
+  }
+  .ed-root button:hover:not(:disabled):not(.is-on) {
+    translate: 0 -1px;
+    filter: brightness(1.06);
+  }
+  .ed-root button:hover:active:not(:disabled) {
+    translate: none;
+    filter: none;
+  }
+  /* white pills: a faint blue tint instead of (invisible) brightening */
+  .ed-root .ed-round-btn:hover:not(:disabled):not(.is-on),
+  .ed-root .ed-ai-btn:hover:not(:disabled):not(.is-on),
+  .ed-root .ed-combo-btn:hover:not(:disabled),
+  .ed-root .ed-layer-eye:hover:not(.is-last) {
+    background-color: #f1f9ff;
+  }
+  /* flat buttons: tint only */
+  .ed-root .ed-menu-item:hover:not(:disabled):not(.is-on),
+  .ed-root .ed-tab:hover:not(:disabled):not(.is-on),
+  .ed-root .ed-icon-btn:hover:not(:disabled):not(.is-on),
+  .ed-root .ed-search-clear:hover:not(:disabled):not(.is-on),
+  .ed-root .ed-banner-x:hover:not(:disabled):not(.is-on),
+  .ed-root .ed-sheet-grip:hover:not(:disabled):not(.is-on) {
+    translate: none;
+    filter: none;
+    background-color: var(--field);
+  }
+  .ed-root .ed-banner-x:hover:not(:disabled) {
+    background-color: rgba(255, 255, 255, 0.18);
+  }
+  .ed-root .ed-sheet-grip:hover:not(:disabled) {
+    background-color: transparent;
+  }
+  .ed-root .ed-sheet-grip:hover span {
+    background: #9db4cc;
+  }
+  .ed-root .ed-select:hover:not(:disabled) {
+    background-color: #e0f0fb;
+  }
+  /* the dark toolbar over the scene: the buttons light up */
+  .ed-root .ed-tb-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.22);
+    filter: none;
+  }
+  .ed-root .ed-tb-btn--fx:hover:not(:disabled) {
+    background: #ffd35a;
+  }
+  .ed-root .ed-pill-btn:hover:not(:disabled) {
+    filter: brightness(1.04);
+  }
+  .ed-root .ed-combo-only:hover:not(:disabled):not(.is-on) {
+    translate: none;
+    filter: none;
+    background-color: #d8ecfb;
+  }
+  .ed-root .ed-combo-only:hover:not(:disabled).is-on {
+    filter: brightness(1.06);
+  }
+  .ed-root .ed-menu-item:hover:not(:disabled) .ed-combo-check:not(.is-on) {
+    border-color: #5aa8d6;
+  }
+}
+
+/* ---------- AddFx: fly-in + 3 s highlight of a freshly added item (AddFx.tsx) ---------- */
+.ed-addfx-ghost,
+.ed-addfx {
+  position: fixed;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+}
+.ed-addfx-ghost {
+  z-index: 22; /* above the sheet (the flight starts on a tile), below toast/menus */
+  will-change: transform;
+}
+.ed-addfx-ghost img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ed-addfx-card {
+  width: 100%;
+  height: 100%;
+  border-radius: 12%;
+  background: #17325c;
+  color: #ffe27a;
+  font: 800 28px/1 ui-monospace, monospace;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ed-addfx {
+  z-index: 19; /* over the scene, under the sheet and panels */
+  animation: addfx-life 3s linear both;
+}
+.ed-addfx-ring {
+  position: absolute;
+  inset: -8px;
+  border: 3px dashed #ffc531;
+  border-radius: 14px;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85), 0 0 18px 5px rgba(255, 197, 49, 0.8);
+  animation: addfx-pulse 0.7s ease-in-out infinite alternate;
+}
+.ed-addfx.is-still .ed-addfx-ring {
+  animation: none;
+}
+.ed-addfx-spark {
+  position: absolute;
+  animation: addfx-twinkle 0.9s ease-in-out infinite;
+  opacity: 0;
+}
+@keyframes addfx-life {
+  0%,
+  82% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes addfx-pulse {
+  from {
+    opacity: 0.6;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+@keyframes addfx-twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.2) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1) rotate(35deg);
+  }
+}
+/* On the item's picture (individual `scale`/`translate` properties: they do not fight its own transform effects). */
+@keyframes addfx-bounce {
+  0%,
+  100% {
+    scale: 1;
+    translate: 0 0;
+  }
+  30% {
+    scale: 1.1 0.92;
+    translate: 0 4%;
+  }
+  60% {
+    scale: 0.96 1.08;
+    translate: 0 -8%;
+  }
+}

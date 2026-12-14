@@ -1,0 +1,794 @@
+/* Admin wall (ToyWall.dc.html). Everything is sized in --u: 1px at 1280x720, 1.5px at 1920x1080 (set by <Wall/>). */
+
+.wall,
+.wall-frame,
+.wall-tour {
+  --wall-dots: radial-gradient(rgba(255, 255, 255, 0.18) 1.5px, transparent 1.6px);
+  background-color: var(--wall-bg);
+  background-image: var(--wall-dots);
+  background-size: 28px 28px;
+  font-family: var(--font-body);
+  color: var(--navy);
+}
+.wall {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  gap: calc(8 * var(--u));
+  padding: calc(8 * var(--u));
+  overflow: hidden;
+  user-select: none;
+}
+.wall button {
+  font-family: inherit;
+}
+.wall__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(8 * var(--u));
+}
+.wall__area {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+/* Christmas surprise: room at the top for Čert's control bar, so it does not cover the top row of tiles. */
+.wall__area--surprise {
+  padding-top: calc(92 * var(--u, 1px));
+}
+.wall__area--surprise > .wall-grid,
+.wall__area--surprise > .wall-focus {
+  top: calc(92 * var(--u, 1px));
+}
+
+/* ---------- title bar ---------- */
+.wall-title {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+}
+.wall-title__text {
+  flex: 1;
+  font-size: calc(26 * var(--u));
+  line-height: 1.1;
+  color: #fff;
+  text-shadow: 0 calc(3 * var(--u)) 0 var(--wall-shadow);
+}
+.wall-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(5 * var(--u));
+  height: calc(32 * var(--u));
+  padding: 0 calc(12 * var(--u));
+  border: 0;
+  border-radius: calc(11 * var(--u));
+  font-size: calc(13 * var(--u));
+  font-weight: 800;
+  background: var(--bg);
+  color: var(--fg, #fff);
+  box-shadow: 0 calc(3 * var(--u)) 0 var(--sh);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+.wall-btn:active:not(:disabled) {
+  transform: translateY(calc(3 * var(--u)));
+  box-shadow: 0 0 0 var(--sh);
+}
+.wall-btn:disabled {
+  --bg: var(--disabled);
+  --sh: var(--disabled-shadow);
+  cursor: not-allowed;
+}
+.wall-btn--green {
+  --bg: var(--green-2);
+  --sh: var(--green-2-shadow);
+}
+.wall-btn--yellow {
+  --bg: var(--yellow);
+  --sh: var(--yellow-shadow);
+  --fg: var(--navy);
+}
+.wall-btn--navy {
+  --bg: var(--navy);
+  --sh: var(--navy-dark);
+}
+.wall-btn--navy.is-on {
+  --bg: var(--red);
+  --sh: var(--red-shadow);
+}
+.wall-btn--red {
+  --bg: var(--red);
+  --sh: var(--red-shadow);
+}
+.wall-btn--white {
+  --bg: #fff;
+  --sh: #a9d3ee;
+  --fg: var(--navy);
+}
+
+/* ---------- side menu ---------- */
+.wall-menu {
+  width: calc(120 * var(--u));
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(4 * var(--u));
+  padding: calc(6 * var(--u));
+  background: #fff;
+  border-radius: calc(14 * var(--u));
+  box-shadow: 0 calc(4 * var(--u)) 0 var(--wall-shadow);
+  transition: width 0.3s var(--ease-pop);
+  min-height: 0;
+  margin-bottom: calc(4 * var(--u));
+}
+.wall-menu.is-folded {
+  width: calc(40 * var(--u));
+}
+.wall-menu__head {
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+}
+.wall-menu__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  padding-left: calc(4 * var(--u));
+  font-family: var(--font-head);
+  font-size: calc(14 * var(--u));
+  white-space: nowrap;
+}
+.wall-menu__count {
+  font-family: var(--font-body);
+  font-size: calc(12 * var(--u));
+  font-weight: 800;
+  color: var(--ink-2);
+}
+.wall-menu__fold {
+  width: calc(26 * var(--u));
+  height: calc(26 * var(--u));
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: calc(10 * var(--u));
+  background: var(--field);
+  color: var(--navy);
+}
+.wall-menu__list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: calc(4 * var(--u));
+  scrollbar-width: thin;
+}
+.wall-menu__row {
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--u));
+  border-radius: calc(10 * var(--u));
+  flex-shrink: 0;
+}
+.wall-menu__row.is-focus {
+  background: #fff1c7;
+}
+.wall-menu__row.is-hidden {
+  opacity: 0.5;
+}
+.wall-menu__name {
+  flex: 1;
+  min-width: 0;
+  height: calc(26 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  padding: 0 calc(4 * var(--u));
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-size: calc(13 * var(--u));
+  font-weight: 800;
+  color: var(--navy);
+}
+.wall-menu__name:disabled {
+  cursor: default;
+}
+.wall-menu__dot {
+  width: calc(9 * var(--u));
+  height: calc(9 * var(--u));
+  flex-shrink: 0;
+  border-radius: 999px;
+}
+.wall-menu__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wall-menu__note {
+  font-size: calc(10 * var(--u));
+  color: var(--ink-2);
+}
+.wall-menu__eye {
+  width: calc(24 * var(--u));
+  height: calc(26 * var(--u));
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--navy);
+}
+.wall-menu__eye--trash {
+  width: calc(22 * var(--u));
+  color: var(--red);
+}
+.wall-menu__hint {
+  padding: 0 calc(4 * var(--u));
+  font-size: calc(10 * var(--u));
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+/* ---------- grid + tiles ---------- */
+.wall-grid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  gap: calc(10 * var(--u));
+  justify-content: center;
+  align-content: center;
+}
+.wall-tile {
+  position: relative;
+  overflow: hidden;
+  border-radius: calc(18 * var(--u));
+  border: calc(5 * var(--u)) solid #fff;
+  background: #3a86e8;
+  container-type: size;
+}
+.wall-tile__stage {
+  position: absolute;
+  inset: 0;
+}
+.wall-tile__hit {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+.wall-tile__name {
+  position: absolute;
+  left: 3cqw;
+  bottom: 3cqw;
+  max-width: 70cqw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 1cqw 3.4cqw;
+  border-radius: 999px;
+  background: #fff;
+  font-size: max(9px, 4.3cqw);
+  font-weight: 800;
+  pointer-events: none;
+}
+.wall-tile__badge {
+  position: absolute;
+  left: 3cqw;
+  top: 3cqw;
+  padding: 0.8cqw 3.4cqw;
+  border-radius: 999px;
+  background: var(--yellow);
+  font-size: max(8px, 3.9cqw);
+  font-weight: 800;
+  pointer-events: none;
+}
+.wall-tile__eye {
+  position: absolute;
+  right: 2cqw;
+  top: 2cqw;
+  width: max(20px, 11cqw);
+  height: max(20px, 11cqw);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--navy);
+}
+.wall-tile__eye svg {
+  width: 56%;
+  height: 56%;
+}
+.wall-tile.is-updated {
+  animation: wall-pulse 1.6s ease-in-out infinite;
+}
+@keyframes wall-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 calc(4 * var(--u)) var(--yellow), 0 0 calc(24 * var(--u)) calc(6 * var(--u)) rgba(255, 197, 49, 0.8);
+  }
+  50% {
+    box-shadow: 0 0 0 calc(4 * var(--u)) var(--yellow), 0 0 calc(6 * var(--u)) calc(2 * var(--u)) rgba(255, 197, 49, 0.3);
+  }
+}
+
+/* QR tile */
+.wall-qr-tile {
+  display: flex;
+  align-items: center;
+  gap: 4%;
+  padding: 4%;
+  border-radius: calc(18 * var(--u));
+  background: #fff;
+  box-shadow: 0 calc(6 * var(--u)) 0 var(--wall-shadow);
+  container-type: size;
+  overflow: hidden;
+}
+.wall-qr-tile__code {
+  height: 100%;
+  aspect-ratio: 1;
+  flex-shrink: 0;
+}
+.wall-qr-tile__code img,
+.wall-qr-corner__code img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.wall-qr-tile__text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1cqh;
+}
+.wall-qr-tile__title {
+  font-family: var(--font-head);
+  font-size: max(11px, 12.5cqh);
+  line-height: 1.05;
+}
+.wall-qr-tile__sub {
+  font-size: max(9px, 7.4cqh);
+  font-weight: 700;
+  color: var(--ink-2);
+}
+/* many scenes = small tiles: drop the text before it overflows, the QR code matters most */
+@container (max-height: 110px) {
+  .wall-qr-tile__sub {
+    display: none;
+  }
+}
+@container (max-height: 80px) {
+  .wall-qr-tile__text {
+    display: none;
+  }
+}
+
+/* ---------- focus ---------- */
+.wall-focus {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.wall-focus__frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: calc(16 * var(--u));
+  border: calc(4 * var(--u)) solid #fff;
+  box-shadow: 0 calc(5 * var(--u)) 0 var(--wall-shadow);
+  background: #3a86e8;
+}
+.wall-focus__name {
+  position: absolute;
+  right: calc(18 * var(--u));
+  bottom: calc(16 * var(--u));
+  max-width: 80%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: calc(8 * var(--u)) calc(18 * var(--u));
+  border-radius: 999px;
+  background: #fff;
+  font-family: var(--font-head);
+  font-size: calc(28 * var(--u));
+  box-shadow: 0 calc(4 * var(--u)) 0 #a9d3ee;
+}
+
+/* ---------- auto-tour ---------- */
+.wall-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  cursor: pointer;
+}
+.wall-tour.is-idle {
+  cursor: none;
+}
+.wall-tour__layer {
+  position: absolute;
+  inset: 0;
+}
+.wall-tour__layer.is-entering {
+  animation: wall-fade-in 0.9s ease-in-out both;
+}
+@keyframes wall-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.wall-tour__name {
+  position: absolute;
+  left: calc(36 * var(--u));
+  bottom: calc(36 * var(--u));
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: calc(10 * var(--u)) calc(28 * var(--u));
+  border-radius: 999px;
+  background: #fff;
+  font-family: var(--font-head);
+  font-size: calc(50 * var(--u));
+  line-height: 1.1;
+  box-shadow: 0 calc(6 * var(--u)) 0 #a9d3ee;
+}
+/* Tour clock: a small round face in the top-right corner; the yellow wedge and the hand sweep once per scene. */
+.wall-tour__clock {
+  position: absolute;
+  top: calc(20 * var(--u));
+  right: calc(24 * var(--u));
+  width: calc(60 * var(--u));
+  height: calc(60 * var(--u));
+  z-index: 2;
+  filter: drop-shadow(0 calc(4 * var(--u)) 0 rgba(11, 29, 58, 0.35));
+  pointer-events: none;
+}
+.wall-tour__clock-wedge {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: wall-clock-wedge linear both;
+}
+.wall-tour__clock-hand {
+  transform-origin: 32px 32px;
+  animation: wall-clock-hand linear both;
+}
+@keyframes wall-clock-wedge {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes wall-clock-hand {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.wall-tour__hint {
+  position: absolute;
+  top: calc(16 * var(--u));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: calc(5 * var(--u)) calc(14 * var(--u));
+  border-radius: 999px;
+  background: rgba(11, 29, 58, 0.55);
+  color: #fff;
+  font-size: calc(14 * var(--u));
+  font-weight: 800;
+  transition: opacity 0.4s;
+  pointer-events: none;
+  z-index: 2;
+}
+.wall-tour.is-idle .wall-tour__hint {
+  opacity: 0;
+}
+.wall-qr-corner {
+  position: absolute;
+  right: calc(28 * var(--u));
+  bottom: calc(28 * var(--u));
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  padding: calc(12 * var(--u));
+  border-radius: calc(18 * var(--u));
+  background: #fff;
+  box-shadow: 0 calc(6 * var(--u)) 0 var(--wall-shadow);
+}
+.wall-qr-corner__code {
+  width: calc(130 * var(--u));
+  height: calc(130 * var(--u));
+}
+.wall-qr-corner__title {
+  font-family: var(--font-head);
+  font-size: calc(20 * var(--u));
+  line-height: 1;
+}
+
+/* ---------- misc ---------- */
+.wall-offline {
+  position: fixed;
+  z-index: 50;
+  right: calc(20 * var(--u));
+  bottom: calc(14 * var(--u));
+  padding: calc(4 * var(--u)) calc(12 * var(--u));
+  border-radius: 999px;
+  background: rgba(11, 29, 58, 0.7);
+  color: #fff;
+  font-size: calc(13 * var(--u));
+  font-weight: 800;
+  pointer-events: none;
+}
+
+/* ---------- PIN screen (also the admin PIN dialog over the wall) ---------- */
+.wall-frame {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.wall-pin-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  background: rgba(11, 29, 58, 0.72);
+}
+.wall-pin-modal__box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(18 * var(--u));
+  padding: calc(24 * var(--u)) calc(40 * var(--u)) calc(28 * var(--u));
+  border-radius: calc(36 * var(--u));
+  background: var(--wall-bg);
+  background-image: var(--wall-dots);
+  background-size: 28px 28px;
+  box-shadow: 0 calc(10 * var(--u)) 0 var(--wall-shadow);
+}
+.wall-pin-modal .pin__title {
+  font-size: calc(44 * var(--u));
+}
+.wall-confirm {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  max-width: calc(420 * var(--u));
+  padding: calc(24 * var(--u)) calc(30 * var(--u));
+  border-radius: calc(28 * var(--u));
+  text-align: center;
+}
+.wall-confirm__title {
+  font-size: calc(26 * var(--u));
+  line-height: 1.15;
+}
+.wall-confirm__text {
+  font-size: calc(15 * var(--u));
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.wall-confirm__error {
+  font-size: calc(13 * var(--u));
+  font-weight: 800;
+  color: var(--red);
+}
+.wall-confirm__actions {
+  display: flex;
+  gap: calc(12 * var(--u));
+  margin-top: calc(6 * var(--u));
+}
+.wall-confirm__actions .wall-btn {
+  height: calc(40 * var(--u));
+  padding: 0 calc(18 * var(--u));
+  font-size: calc(16 * var(--u));
+}
+.pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(26 * var(--u));
+}
+.pin__title {
+  font-size: calc(64 * var(--u));
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 calc(5 * var(--u)) 0 var(--wall-shadow);
+}
+.pin__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(14 * var(--u));
+  padding: calc(26 * var(--u)) calc(34 * var(--u)) calc(30 * var(--u));
+  border-radius: calc(28 * var(--u));
+}
+.pin__prompt {
+  font-family: var(--font-head);
+  font-size: calc(28 * var(--u));
+}
+.pin__slots {
+  display: flex;
+  gap: calc(10 * var(--u));
+}
+.pin__slots.is-shaking {
+  animation: pin-shake 0.45s ease-in-out;
+}
+@keyframes pin-shake {
+  20% {
+    transform: translateX(calc(-14 * var(--u)));
+  }
+  40% {
+    transform: translateX(calc(12 * var(--u)));
+  }
+  60% {
+    transform: translateX(calc(-8 * var(--u)));
+  }
+  80% {
+    transform: translateX(calc(5 * var(--u)));
+  }
+}
+.pin__slot {
+  width: calc(52 * var(--u));
+  height: calc(68 * var(--u));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: calc(18 * var(--u));
+  background: var(--field);
+  border: calc(3 * var(--u)) solid transparent;
+}
+.pin__slot.is-next {
+  border-color: var(--yellow);
+}
+.pin__dot {
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
+  border-radius: 999px;
+  background: var(--navy);
+}
+/* Narrow phones (--u is at its 0.75px floor there): six slots must still fit a 360px wide screen. */
+@media (max-width: 480px) {
+  .pin__slots {
+    gap: calc(7 * var(--u));
+  }
+  .pin__slot {
+    width: calc(42 * var(--u));
+    height: calc(56 * var(--u));
+  }
+  .pin__dot {
+    width: calc(18 * var(--u));
+    height: calc(18 * var(--u));
+  }
+}
+.pin__msg {
+  min-height: calc(22 * var(--u));
+  font-size: calc(16 * var(--u));
+  font-weight: 800;
+  color: var(--error);
+}
+.pin__pad {
+  display: grid;
+  grid-template-columns: repeat(3, calc(92 * var(--u)));
+  grid-auto-rows: calc(72 * var(--u));
+  gap: calc(12 * var(--u));
+}
+.pin__key {
+  border: 0;
+  border-radius: calc(18 * var(--u));
+  background: var(--field);
+  color: var(--navy);
+  font-family: var(--font-head);
+  font-size: calc(34 * var(--u));
+  box-shadow: 0 calc(5 * var(--u)) 0 var(--card-shadow-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+.pin__key:active:not(:disabled) {
+  transform: translateY(calc(5 * var(--u)));
+  box-shadow: 0 0 0 var(--card-shadow-color);
+}
+.pin__key:disabled {
+  background: var(--disabled);
+  box-shadow: 0 calc(5 * var(--u)) 0 var(--disabled-shadow);
+  color: #fff;
+  cursor: not-allowed;
+}
+.pin__key--back {
+  background: var(--yellow);
+  box-shadow: 0 calc(5 * var(--u)) 0 var(--yellow-shadow);
+}
+
+/* ---------- hover (mouse only; the wall is driven from a laptop, phones get nothing sticky) ---------- */
+@media (hover: hover) and (pointer: fine) {
+  .wall-btn:not(:disabled),
+  .pin__key:not(:disabled),
+  .wall-menu__fold,
+  .wall-menu__eye,
+  .wall-tile__eye {
+    cursor: pointer;
+    transition:
+      transform 0.08s ease,
+      box-shadow 0.08s ease,
+      translate 0.12s ease,
+      scale 0.12s ease,
+      filter 0.12s ease,
+      background-color 0.12s ease;
+  }
+  .wall-btn:hover:not(:disabled),
+  .pin__key:hover:not(:disabled) {
+    translate: 0 calc(-2 * var(--u));
+    filter: brightness(1.07);
+  }
+  .wall-btn:hover:active:not(:disabled),
+  .pin__key:hover:active:not(:disabled) {
+    translate: none;
+    filter: none;
+  }
+  /* side menu: the elf row lights up, the eye / fold buttons grow a little */
+  .wall-menu__name {
+    transition: background-color 0.12s ease;
+  }
+  .wall-menu__row:not(.is-focus):hover {
+    background: var(--field);
+  }
+  .wall-menu__name:not(:disabled) {
+    cursor: pointer;
+  }
+  .wall-menu__eye:hover,
+  .wall-menu__fold:hover {
+    scale: 1.12;
+    filter: brightness(1.08);
+  }
+  .wall-tile__eye:hover {
+    background: #fff;
+    scale: 1.12;
+  }
+  /* a tile you can click to focus: lifts and brightens */
+  .wall-tile {
+    transition:
+      translate 0.12s ease,
+      filter 0.12s ease;
+  }
+  .wall-tile:hover {
+    translate: 0 calc(-3 * var(--u));
+    filter: brightness(1.05);
+  }
+  .wall-tile__hit {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wall-tile.is-updated {
+    animation: none;
+    box-shadow: 0 0 0 calc(4 * var(--u)) var(--yellow), 0 0 calc(14 * var(--u)) calc(3 * var(--u)) rgba(255, 197, 49, 0.6);
+  }
+  .wall-tour__layer.is-entering,
+  .pin__slots.is-shaking {
+    animation: none;
+  }
+  .wall-menu,
+  .wall-btn,
+  .pin__key,
+  .wall-tile {
+    transition: none;
+  }
+}

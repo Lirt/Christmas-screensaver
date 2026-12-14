@@ -1,0 +1,161 @@
+{
+  "id": "hackerden",
+  "name": "Cosy hacker room",
+  "description": "A warm evening attic room of a happy programmer, plum wallpaper with little stars, cream wainscot and a wooden floor (floor starts at y 790). Upper centre of the wall is a big free band (x 540-1380, y 50-400) for stars, garlands, banners and Santa. At the left an arched window (x 130-470, y 130-520) shows a snowy night with a full moon (385, 260), red curtains and a string of coloured lights on the rod (y 100-170). Right of it a long wooden desk (x 460-1660, top surface at y 668) carries a laptop covered in stickers (x 500-690), three monitors with colourful code bars (left x 700-900, big centre x 924-1236 with its top at y 446, right x 1260-1460), a keyboard, a cocoa mug (x 893), a rubber duck in a Santa hat (x 1300) and a desk lamp (x 1550). Top right two wooden shelves (y 232 and y 412, x 1470-1870) hold books, a little robot, a plant, a snow globe and a framed picture. A sleeping orange cat lies on a pink bean bag at the lower left (x 110-440, y 700-950). In the right corner stands a Christmas tree (x 1670-1895, y 500-910) that is only crowned with a star: it still needs baubles, lights and tinsel. A round red rug is at (980, 954). The floor (y 800-1080) is free at x 500-1500 in front of the desk and between the rug and the tree; stand things at y 960. The wall is free below the window (x 100-500, y 560-690) and between the monitors and the shelves.",
+  "palette": [
+    "#4A3573",
+    "#8A5580",
+    "#FFF4E4",
+    "#D7322A",
+    "#FFC531",
+    "#22A45D",
+    "#2E7BD6",
+    "#E85D75",
+    "#F2A24A",
+    "#B57F48",
+    "#FFD34D",
+    "#17325C"
+  ],
+  "anchors": [
+    {
+      "name": "sky",
+      "kind": "area",
+      "x": 960,
+      "y": 225,
+      "w": 840,
+      "h": 350,
+      "layer": "sky",
+      "note": "free upper wall above the monitors; hang stars, a garland, banners or fly Santa across"
+    },
+    {
+      "name": "wall",
+      "kind": "area",
+      "x": 960,
+      "y": 330,
+      "w": 1800,
+      "h": 640,
+      "layer": "sky",
+      "note": "the whole plum back wall with star wallpaper; stick posters, stockings, lights anywhere not covered by the furniture"
+    },
+    {
+      "name": "window",
+      "kind": "area",
+      "x": 300,
+      "y": 325,
+      "w": 340,
+      "h": 390,
+      "layer": "back",
+      "note": "arched window with snowfall, moon and red curtains; decorate the sill and the glass, put Santa or reindeer outside"
+    },
+    {
+      "name": "shelf_top",
+      "kind": "surface",
+      "x": 1670,
+      "y": 232,
+      "w": 360,
+      "h": 110,
+      "layer": "back",
+      "note": "upper wooden shelf with books, a little robot and a plant; free spot at x 1560-1640"
+    },
+    {
+      "name": "shelf_low",
+      "kind": "surface",
+      "x": 1670,
+      "y": 412,
+      "w": 360,
+      "h": 90,
+      "layer": "back",
+      "note": "lower wooden shelf with a snow globe, a picture and books"
+    },
+    {
+      "name": "monitor_top",
+      "kind": "surface",
+      "x": 1080,
+      "y": 446,
+      "w": 300,
+      "h": 150,
+      "layer": "middle",
+      "note": "top edge of the big centre monitor"
+    },
+    {
+      "name": "monitor_top_left",
+      "kind": "surface",
+      "x": 800,
+      "y": 486,
+      "w": 190,
+      "h": 110,
+      "layer": "middle",
+      "note": "top edge of the left monitor"
+    },
+    {
+      "name": "monitor_top_right",
+      "kind": "surface",
+      "x": 1360,
+      "y": 486,
+      "w": 190,
+      "h": 110,
+      "layer": "middle",
+      "note": "top edge of the right monitor"
+    },
+    {
+      "name": "desk",
+      "kind": "surface",
+      "x": 1080,
+      "y": 668,
+      "w": 1100,
+      "h": 150,
+      "layer": "middle",
+      "note": "the long wooden desk top; free spaces between the laptop, mug, duck and lamp"
+    },
+    {
+      "name": "laptop",
+      "kind": "area",
+      "x": 596,
+      "y": 616,
+      "w": 200,
+      "h": 110,
+      "layer": "middle",
+      "note": "laptop lid full of stickers; add more stickers"
+    },
+    {
+      "name": "duck",
+      "kind": "area",
+      "x": 1300,
+      "y": 640,
+      "w": 80,
+      "h": 70,
+      "layer": "middle",
+      "note": "rubber duck in a Santa hat next to the keyboard"
+    },
+    {
+      "name": "bean_bag",
+      "kind": "area",
+      "x": 275,
+      "y": 830,
+      "w": 340,
+      "h": 230,
+      "layer": "middle",
+      "note": "pink bean bag with a sleeping orange cat on top"
+    },
+    {
+      "name": "tree",
+      "kind": "area",
+      "x": 1782,
+      "y": 715,
+      "w": 235,
+      "h": 420,
+      "layer": "middle",
+      "note": "small Christmas tree in the right corner, only the star on top; hang baubles, lights and tinsel here"
+    },
+    {
+      "name": "ground",
+      "kind": "surface",
+      "x": 960,
+      "y": 960,
+      "w": 1700,
+      "h": 260,
+      "layer": "middle",
+      "note": "wooden floor with a round rug; stand things at y 960, free at x 500-1500"
+    }
+  ]
+}

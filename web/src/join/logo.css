@@ -1,0 +1,42 @@
+/* Logo (Logo.tsx): sized by width; the SVG scales. */
+.join-logo {
+  display: block;
+  width: min(100%, 340px);
+  height: auto;
+  margin: 0 auto;
+  overflow: visible;
+}
+.logo-halo {
+  pointer-events: none;
+}
+.logo-bulb {
+  transform-box: fill-box;
+  animation: logo-twinkle 2.6s ease-in-out infinite;
+}
+@keyframes logo-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 0.55;
+  }
+  70% {
+    opacity: 0.95;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-bulb {
+    animation: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .join-logo {
+    width: min(100%, 250px);
+  }
+}
+@media (min-width: 1000px) and (min-height: 700px) {
+  .join-logo {
+    width: min(100%, calc(400 * var(--u, 1px)));
+  }
+}

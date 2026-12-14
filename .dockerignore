@@ -1,0 +1,14 @@
+node_modules
+data
+dist-server
+web/dist
+.git
+.claude
+.env
+.env.*
+design
+docs
+scripts
+*.md
+!README.md
+**/*.test.ts

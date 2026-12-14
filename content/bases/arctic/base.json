@@ -1,0 +1,151 @@
+{
+  "id": "arctic",
+  "name": "Arctic igloo",
+  "description": "A polar evening: a dark blue sky with green, teal and violet aurora bands (y 60-560) and a pale moon at the top right (1640, 170). Icebergs and ice floes sit on the far sea at y 560-780 (big ones at x 40-360 and x 1330-1920). In the middle stands a big igloo of ice blocks (x 650-1270, y 575-892) with a warm glowing entrance at (960, 850) and a string of coloured lights on its dome; its flat snowy cap at (960, 568) is a good perch. Left of the igloo a small Inuit family in a red and a blue fur-trimmed parka (x 400-620, feet at y 925-935). Right of it a husky (x 1300-1520) is harnessed to a wooden sled (x 1510-1810) whose flat bed top at y=850 carries two presents. A round fishing hole in the ice is at (1170, 972). The sky (aurora and stars) is mostly open for sleighs, reindeer and Santa; the ice ground (y 800-1080) is free at x 700-1100 in front of the igloo and between x 100-380 and x 1800-1900 at the edges; stand things at y=960.",
+  "palette": [
+    "#0B1B4A",
+    "#23468F",
+    "#5AE08F",
+    "#2FD6C0",
+    "#B78CF0",
+    "#F2FAFF",
+    "#B5DCF5",
+    "#CFE8F8",
+    "#FFB547",
+    "#D7322A",
+    "#2E7BD6",
+    "#A36A32"
+  ],
+  "anchors": [
+    {
+      "name": "sky",
+      "kind": "area",
+      "x": 960,
+      "y": 280,
+      "w": 1800,
+      "h": 520,
+      "layer": "sky",
+      "note": "open polar sky with aurora; good for a sleigh, reindeer, stars"
+    },
+    {
+      "name": "aurora",
+      "kind": "area",
+      "x": 900,
+      "y": 260,
+      "w": 1700,
+      "h": 300,
+      "layer": "sky",
+      "note": "the green and violet aurora bands; put lights, ribbons or Santa flying through"
+    },
+    {
+      "name": "moon",
+      "kind": "area",
+      "x": 1640,
+      "y": 170,
+      "w": 160,
+      "h": 160,
+      "layer": "sky",
+      "note": "the pale moon at the top right"
+    },
+    {
+      "name": "icebergs",
+      "kind": "area",
+      "x": 960,
+      "y": 690,
+      "w": 1800,
+      "h": 200,
+      "layer": "back",
+      "note": "icebergs and ice floes on the far sea"
+    },
+    {
+      "name": "igloo_top",
+      "kind": "surface",
+      "x": 960,
+      "y": 568,
+      "w": 84,
+      "h": 240,
+      "layer": "middle",
+      "note": "flat snowy cap on top of the igloo dome"
+    },
+    {
+      "name": "igloo_dome",
+      "kind": "area",
+      "x": 960,
+      "y": 730,
+      "w": 520,
+      "h": 280,
+      "layer": "middle",
+      "note": "the ice-block dome with a string of lights; hang decorations here"
+    },
+    {
+      "name": "igloo_door",
+      "kind": "area",
+      "x": 960,
+      "y": 855,
+      "w": 120,
+      "h": 100,
+      "layer": "middle",
+      "note": "the warm glowing entrance of the igloo (wreath or a star above it)"
+    },
+    {
+      "name": "family",
+      "kind": "area",
+      "x": 510,
+      "y": 800,
+      "w": 260,
+      "h": 250,
+      "layer": "middle",
+      "note": "the small Inuit family in fur parkas; they would like hats, gifts or lanterns"
+    },
+    {
+      "name": "sled",
+      "kind": "surface",
+      "x": 1650,
+      "y": 850,
+      "w": 240,
+      "h": 180,
+      "layer": "middle",
+      "note": "flat bed of the wooden sled; stack presents on it"
+    },
+    {
+      "name": "fishing_hole",
+      "kind": "area",
+      "x": 1170,
+      "y": 972,
+      "w": 200,
+      "h": 50,
+      "layer": "middle",
+      "note": "round fishing hole in the ice"
+    },
+    {
+      "name": "ground",
+      "kind": "surface",
+      "x": 960,
+      "y": 960,
+      "w": 1700,
+      "h": 260,
+      "layer": "middle",
+      "note": "snowy ice ground; stand things here"
+    },
+    {
+      "name": "ground_left",
+      "kind": "surface",
+      "x": 250,
+      "y": 990,
+      "w": 500,
+      "h": 220,
+      "layer": "middle",
+      "note": "ice ground at the left edge"
+    },
+    {
+      "name": "ground_right",
+      "kind": "surface",
+      "x": 1000,
+      "y": 1000,
+      "w": 500,
+      "h": 220,
+      "layer": "middle",
+      "note": "ice ground in front of the igloo and fishing hole"
+    }
+  ]
+}
