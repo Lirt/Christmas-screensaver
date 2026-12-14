@@ -14,8 +14,6 @@ import { CONTENT_DIR } from './config';
 
 const ANIM_EL = /^(animate|animateTransform|animateMotion|animateColor|set)$/;
 const OPACITY_ATTR = /^(opacity|fill-opacity|stroke-opacity|stop-opacity)$/;
-/** `animation: ...;` and `animation-name: ...;` (any animation-* longhand) in CSS text or a style attribute. */
-const CSS_ANIM = /(?<=^|[;{\s])(?:-webkit-)?animation(?:-[a-z-]+)?\s*:[^;}]*;?/gi;
 
 /** True when the SVG text has SMIL animation elements or CSS animations. */
 export function isAnimatedSvg(text: string): boolean {
@@ -78,18 +76,17 @@ function walk(node: El) {
         node.removeChild(c);
         continue;
       }
-      const style = c.getAttribute('style');
-      if (style && /animation/i.test(style)) {
-        const s = style.replace(CSS_ANIM, '').trim();
-        if (s) c.setAttribute('style', s);
-        else c.removeAttribute('style');
-      }
       walk(c);
-    } else if ((c.nodeType === 3 || c.nodeType === 4) && node.localName === 'style' && c.data) {
-      c.data = c.data.replace(CSS_ANIM, '');
     }
   }
 }
+
+/**
+ * CSS animations are kept but held on their first frame: an animation may be what gives a shape its colour or place
+ * (`@keyframes tint { 0% { fill: red } ... }` with no fill of its own), so cutting it would leave a black shape.
+ */
+const CSS_PAUSE = '*,*::before,*::after{animation-play-state:paused!important;animation-delay:0s!important;animation-fill-mode:both!important}';
+const hasCssAnim = (text: string) => /animation(?:-name)?\s*:/i.test(text);
 
 /** The SVG without its animations (the input unchanged when it has none). */
 export function staticSvg(text: string): string {
@@ -100,13 +97,19 @@ export function staticSvg(text: string): string {
     const root = doc?.documentElement as unknown as El | null;
     if (failed || !root) throw new Error('parse');
     walk(root);
+    if (hasCssAnim(text)) {
+      const d = doc as unknown as { createElementNS(ns: string, n: string): El & { appendChild(n: unknown): void }; createTextNode(t: string): unknown };
+      const st = d.createElementNS('http://www.w3.org/2000/svg', 'style');
+      st.appendChild(d.createTextNode(CSS_PAUSE));
+      (root as unknown as { appendChild(n: unknown): void }).appendChild(st);
+    }
     return new XMLSerializer().serializeToString(doc as never);
   } catch {
     // Not parseable here (the browser may still be lenient): cut the animation elements with a regex.
     return text
       .replace(/<(animate|animateTransform|animateMotion|animateColor|set)\b[^>]*\/>/g, '')
       .replace(/<(animate|animateTransform|animateMotion|animateColor|set)\b[^>]*>[\s\S]*?<\/\1\s*>/g, '')
-      .replace(CSS_ANIM, '');
+      .replace(/<\/svg\s*>\s*$/, (end) => (hasCssAnim(text) ? `<style>${CSS_PAUSE}</style>${end}` : end));
   }
 }
 
