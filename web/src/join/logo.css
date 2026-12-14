@@ -11,7 +11,7 @@
 }
 .logo-bulb {
   transform-box: fill-box;
-  animation: logo-twinkle 2.6s ease-in-out infinite;
+  animation: logo-twinkle 2.6s ease-in-out 2;
 }
 @keyframes logo-twinkle {
   0%,

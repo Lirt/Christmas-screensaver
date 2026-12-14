@@ -6,6 +6,7 @@
 //  - prefers-reduced-motion: no flight, no bounce, just a static ring that fades.
 // Only transform/opacity are animated, in small elements sized to the item (no full-screen layers: iOS crash).
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { stillSrc } from '../stage/svgInfo';
 import { stickerUrl, svgUrl, type Item } from '@shared';
 import { useSceneStore } from '../sync';
 import { sceneHostOrigin, useEditor } from './editorStore';
@@ -30,9 +31,9 @@ interface Box {
 function ghostSrc(item: Item, preview: string | undefined): string | null {
   switch (item.kind) {
     case 'sticker':
-      return stickerUrl(item.data.sticker);
+      return stillSrc(stickerUrl(item.data.sticker));
     case 'svg':
-      return preview ?? (item.data.svgRev > 0 ? svgUrl(item.id, item.data.svgRev) : null);
+      return preview ?? (item.data.svgRev > 0 ? stillSrc(svgUrl(item.id, item.data.svgRev)) : null);
     case 'image':
       return item.data.src;
     default:
