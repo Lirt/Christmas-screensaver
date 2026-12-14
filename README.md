@@ -16,32 +16,38 @@ npm run typecheck  # shared/, server/ and web/
 
 Open http://localhost:5173 (phone app) and http://localhost:5173/wall (admin wall).
 The SQLite file lives in `./data` (gitignored). Env: `PORT` (3000), `DATA_DIR` (`./data`), `ADMIN_PIN`
-(default `1225` in dev only; production without it refuses admin login, so set it), `PUBLIC_URL` (optional, e.g. `https://xmas.example.com`, used for the QR code and
+(required for admin features: exactly 6 digits, e.g. `123456`; there is no default PIN, and without it admin login is off), `PUBLIC_URL` (optional, e.g. `https://xmas.example.com`, used for the QR code and
 the MCP URL; falls back to the request host).
 
 ## Production run
 
 ```sh
 npm run build      # Vite -> web/dist
-ADMIN_PIN=1234 npm start   # serves web/dist, /content, /api on :3000
+ADMIN_PIN=123456 npm start   # serves web/dist, /content, /api on :3000
 ```
 
 ## Deploy to Fly.io
 
+`fly.toml` has no app name, region, URL or VM size: they are per deployment. First time (replace `my-xmas-app`):
+
 ```sh
-fly launch --no-deploy        # keep the existing Dockerfile and fly.toml
-fly volumes create data --size 1
-fly secrets set ADMIN_PIN=1234
-fly deploy
+fly apps create my-xmas-app
+fly volumes create data -a my-xmas-app --region fra --size 3
+fly secrets set -a my-xmas-app --stage ADMIN_PIN=123456 PUBLIC_URL=https://my-xmas-app.fly.dev
+fly deploy -a my-xmas-app --primary-region fra --vm-size performance-1x --ha=false
 ```
 
-One machine only (SQLite on a volume). `fly.toml` keeps it running (`auto_stop_machines = "off"`).
-Check: `curl https://<app>.fly.dev/api/health`.
+Later deploys: `fly deploy -a my-xmas-app` (keeps the machine size; change it with `fly scale vm ...`).
+Dedicated CPUs (`performance-*`) need a paid plan; on the Free plan use `--vm-size shared-cpu-1x --vm-memory 1024`.
+
+One machine only (SQLite on a volume), so `--ha=false`; a deploy restarts it (a few seconds offline). The volume
+survives deploys and restarts; Fly snapshots it daily (kept 5 days). `fly.toml` keeps the machine running
+(`auto_stop_machines = "off"`). Check: `curl https://<app>.fly.dev/api/health`.
 
 ## Backup: run on a laptop and expose it
 
 ```sh
-npm run build && ADMIN_PIN=1234 npm start
+npm run build && ADMIN_PIN=123456 npm start
 cloudflared tunnel --url http://localhost:3000
 ```
 
@@ -58,7 +64,7 @@ BASE_URL=http://localhost:3000 EDITORS=40 MINUTES=10 npx tsx scripts/loadtest.ts
 BASE_URL=http://localhost:3000 npx tsx scripts/seed.ts
 # Export everything (scenes incl. hidden, items, svg markup, ballots; no keys). Or open /api/admin/export in the
 # logged-in wall browser.
-curl -c jar -H 'Content-Type: application/json' -d '{"pin":"1234"}' $BASE_URL/api/admin/login
+curl -c jar -H 'Content-Type: application/json' -d '{"pin":"123456"}' $BASE_URL/api/admin/login
 curl -b jar -OJ $BASE_URL/api/admin/export
 # Backup: stop the server (or copy all three files together), the WAL holds recent writes
 cp data/christmas.db* backup/

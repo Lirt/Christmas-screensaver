@@ -1,7 +1,8 @@
-# Fly.io config. Create the app first: fly launch --no-deploy (keep this file), then
-# fly volumes create data --size 1, fly secrets set ADMIN_PIN=1234, fly deploy
-app = "christmas-screensaver"
-primary_region = "arn"
+# Fly.io config. Kept generic on purpose (public repo): app name, region, VM size and public URL are set per
+# deployment, not here. See README "Deploy to Fly.io". Example values are in comments.
+
+# app = "my-xmas-app"            # or pass -a / set FLY_APP
+# primary_region = "fra"         # or pass --primary-region on the first deploy (the volume's region wins anyway)
 
 [build]
 
@@ -9,8 +10,10 @@ primary_region = "arn"
   DATA_DIR = "/data"
   PORT = "3000"
   NODE_ENV = "production"
-  # PUBLIC_URL = "https://christmas-screensaver.fly.dev"
+  # PUBLIC_URL (used by the QR code) is set as a secret: fly secrets set PUBLIC_URL=https://my-xmas-app.fly.dev
 
+# SQLite lives on this volume, so exactly one machine. A deploy restarts it (a few seconds offline); bluegreen
+# is not possible with a volume.
 [[mounts]]
   source = "data"
   destination = "/data"
@@ -35,6 +38,5 @@ primary_region = "arn"
     timeout = "3s"
     grace_period = "10s"
 
-[[vm]]
-  size = "shared-cpu-1x"
-  memory = "512mb"
+# No [[vm]] block: deploys keep the machine's current size. Set it once with
+#   fly scale vm performance-1x        (1 dedicated CPU, 2 GB; or shared-cpu-1x --memory 1024)
