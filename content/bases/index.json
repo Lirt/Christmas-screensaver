@@ -45,6 +45,16 @@
     "blurb": "The North Pole factory"
   },
   {
+    "id": "hackerden",
+    "name": "Cosy hacker room",
+    "blurb": "Coder attic, cat, bare tree"
+  },
+  {
+    "id": "hackerlab",
+    "name": "Hacker lair",
+    "blurb": "Neon monitors, server racks"
+  },
+  {
     "id": "arctic",
     "name": "Arctic igloo",
     "blurb": "Aurora, igloo and husky"
