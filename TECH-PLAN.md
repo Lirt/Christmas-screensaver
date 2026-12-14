@@ -352,6 +352,13 @@ All in style A. "Prototyped" means a file in `design/prototypes/` shows it.
     the scene and collapses.
   - Laptop: docked panel and drag and drop.
   - Keys: Delete, Cmd/Ctrl+Z (own undo stack of inverse ops), Cmd/Ctrl+D, arrows to nudge, `[` `]` for order.
+- **Editor round 12 (user feedback):**
+  - Tab bar: Add, Brushes, **Magic pen** (own tab, `PenTab`, the drawing tool forced to the pen), Edit, Layers. The Brushes tab no longer lists the pen (a stored `pen` pref falls back to Snow).
+  - **AI & code** is a top-row button (`AiButton`: nickname pill, AI & code, 3D, laptop Layers combo), data-tip `ai-tab`. It opens the `ai` tab content; gold while shown; tapping again closes the panel on phones and returns to `prevTab` on the laptop.
+  - Tapping an item on the scene (`pickItem` in `actions.ts`) always switches to the Edit tab and opens a collapsed panel. Phone portrait: the sheet is opened too (it covers the scene, it does not re-fit it), except when the item is zoomed in so low that the open sheet would hide it: then only the tab switches. Code/tixy items get an "Edit code" button in Edit that opens AI & code on the Code/Tixy sub-tab (the section loads the selected item when it mounts).
+  - Adding never selects (stickers, creations, code, tixy, paste, brushes). A toast says it landed. Code/Tixy "Update in scene" targets `loadedId`, not the selection. Duplicate from Edit/toolbar/Ctrl+D still selects the copy (it is an edit action).
+  - Nickname menu: Help (replays tips), Change background, Log out (no more `?` button, no "Not you?" row).
+  - Hover effects (lift + brighten / tint, `cursor: pointer`) live in `@media (hover: hover) and (pointer: fine)` blocks at the end of `editor.css`, `ui/theme.css`, `wall/wall.css`, `vote/vote.css`; they use the `translate` property so they do not fight the pressed `transform`.
 - **Edit tab:** selected item's name and layer, effect chips (Sway, Glow, Blink, Spin, Bob), Size and Turn sliders.
 - **AI & code tab:**
   - Agent status light; the MCP URL with Copy; agent chips that show the matching command.

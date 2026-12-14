@@ -101,7 +101,7 @@ export function AddTab() {
       ) : null}
       {!q && cat === MY && !creations.length ? (
         <div className="ed-empty-small">
-          Pictures and code made by you or your AI land here, so you can add copies. Try the AI &amp; code tab.
+          Pictures and code made by you or your AI land here, so you can add copies. Try the AI &amp; code button at the top.
         </div>
       ) : null}
     </div>
@@ -120,7 +120,11 @@ function CreationTile({ item, disabled }: { item: Item; disabled: boolean }) {
     pic = <span className="ed-tile-code">{item.kind === 'tixy' ? 'tixy' : '{ }'}</span>;
   }
   return (
-    <button className="ed-tile" onClick={() => void duplicateItem(item.id, { atViewCenter: true })} disabled={disabled} title={`Add a copy of ${itemName(item)}`}>
+    <button className="ed-tile" onClick={() =>
+        void duplicateItem(item.id, { atViewCenter: true }).then((id) => {
+          if (id) useEditor.getState().showToast('Added a copy');
+        })
+      } disabled={disabled} title={`Add a copy of ${itemName(item)}`}>
       {pic}
       <span>{itemName(item)}</span>
     </button>

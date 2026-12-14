@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useState } from 'react';
 import { STAGE_H, STAGE_W } from '@shared';
 import { useSession, type PhoneSession } from '../session';
 import { StatusPill, closeScene, openScene, saveNow, useScene, useSceneStore } from '../sync';
-import { NotYouLink, useReplayTips } from '../join';
+import { useReplayTips } from '../join';
 import { useEditor } from './editorStore';
 import { clearHistory, undo } from './actions';
 import { computeGeometry, fitInRect, layoutFor, useScreenSize } from './geometry';
@@ -12,6 +12,7 @@ import { SelectionGuard } from './SelectionGuard';
 import { FloatingToolbar } from './FloatingToolbar';
 import { Minimap, ZoomPill } from './ViewControls';
 import { Panel } from './Panel';
+import { AiButton } from './AiButton';
 import { Layers3dButton, Layers3dLegend, LayersCombo } from './LayerControls';
 import { UndoIcon } from './tabs/EditTab';
 import { useShortcuts } from './useShortcuts';
@@ -114,9 +115,7 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
         <button className="ed-pill-btn" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-label="Your scene: menu">
           <StatusPill nickname={scene?.nickname ?? session.nickname} />
         </button>
-        <button className="ed-round-btn" onClick={tips.replay} aria-label="Show tips again" title="Show tips again">
-          ?
-        </button>
+        <AiButton />
         <Layers3dButton />
         <LayersCombo />
         {menu ? (
@@ -131,7 +130,7 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
                   tips.replay();
                 }}
               >
-                Show tips again
+                Help
               </button>
               {!readOnly ? (
                 <button
@@ -146,9 +145,16 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
                   Change background
                 </button>
               ) : null}
-              <div className="ed-menu-item ed-menu-item--muted">
-                Not {scene?.nickname ?? session.nickname}? <NotYouLink />
-              </div>
+              <button
+                role="menuitem"
+                className="ed-menu-item"
+                onClick={() => {
+                  setMenu(false);
+                  useSession.getState().signOut();
+                }}
+              >
+                Log out
+              </button>
             </div>
           </>
         ) : null}

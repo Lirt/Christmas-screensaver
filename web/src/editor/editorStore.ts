@@ -21,7 +21,7 @@
  *     undoCount               entries on the undo stack
  *
  *   Store actions (call `useEditor.getState().x(...)`):
- *     setTab(tab)  toggleTab(tab)  setPanelOpen(open)  select(id | null)  setActiveLayer(layer)
+ *     setTab(tab)  toggleTab(tab)  toggleAi()  setPanelOpen(open)  select(id | null)  setActiveLayer(layer)
  *     setView3d(on)  zoomTo(z, anchor?)  zoomBy(f, anchor?)  panBy(dx, dy)  resetView()  centerOn(stageX, stageY)
  *     setSceneTool(tool | null)  showToast(text)
  *
@@ -55,7 +55,8 @@ import {
 } from '../stage';
 import { api, useSceneStore } from '../sync';
 
-export type EditorTab = 'add' | 'brushes' | 'edit' | 'layers' | 'ai';
+/** 'ai' (AI & code) has no tab-bar button: the top-row "AI & code" button opens it. */
+export type EditorTab = 'add' | 'brushes' | 'pen' | 'edit' | 'layers' | 'ai';
 export type LayoutMode = 'portrait' | 'landscape' | 'laptop';
 export type GestureKind = 'pan' | 'pinch' | 'move' | 'resize' | 'rotate' | 'tool';
 
@@ -90,6 +91,8 @@ export interface SceneTool {
 export interface EditorState {
   layout: LayoutMode;
   tab: EditorTab;
+  /** The tab that was open before AI & code (the laptop dock goes back to it when the AI button is tapped again). */
+  prevTab: Exclude<EditorTab, 'ai'>;
   panelOpen: boolean;
   selectedId: string | null;
   activeLayer: Layer;
@@ -116,6 +119,8 @@ export interface EditorState {
   setTab: (tab: EditorTab) => void;
   /** Tab bar tap: open that tab, or collapse the panel if it is already the open tab (phones). */
   toggleTab: (tab: EditorTab) => void;
+  /** The top-row "AI & code" button: open that content, or (when already shown) close it / go back to the previous tab. */
+  toggleAi: () => void;
   setPanelOpen: (open: boolean) => void;
   select: (id: string | null) => void;
   setActiveLayer: (layer: Layer) => void;
@@ -180,6 +185,7 @@ const initialView = { scale: 0, tx: 0, ty: 0 };
 const initial = {
   layout: 'portrait' as LayoutMode,
   tab: 'add' as EditorTab,
+  prevTab: 'add' as Exclude<EditorTab, 'ai'>,
   panelOpen: true,
   selectedId: null as string | null,
   activeLayer: 'middle' as Layer,
@@ -209,11 +215,21 @@ let toastTimer: ReturnType<typeof setTimeout> | null = null;
 export const useEditor = create<EditorState>()((set, get) => ({
   ...initial,
 
-  setTab: (tab) => set({ tab, panelOpen: true }),
+  setTab: (tab) => {
+    const cur = get().tab;
+    set({ tab, panelOpen: true, ...(tab === 'ai' && cur !== 'ai' ? { prevTab: cur } : {}) });
+  },
   toggleTab: (tab) => {
     const s = get();
     if (s.layout !== 'laptop' && s.tab === tab && s.panelOpen) set({ panelOpen: false });
-    else set({ tab, panelOpen: true });
+    else s.setTab(tab);
+  },
+  toggleAi: () => {
+    const s = get();
+    if (s.tab === 'ai' && s.panelOpen) {
+      if (s.layout === 'laptop') set({ tab: s.prevTab });
+      else set({ panelOpen: false });
+    } else s.setTab('ai');
   },
   setPanelOpen: (open) => set({ panelOpen: get().layout === 'laptop' ? true : open }),
   select: (id) => {

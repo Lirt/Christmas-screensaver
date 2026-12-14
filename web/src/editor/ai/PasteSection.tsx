@@ -117,7 +117,7 @@ export function PasteSection() {
       });
     }
     if (id) {
-      useAi.getState().set({ pasteText: '', pasteName: '', lastAddedId: id });
+      useAi.getState().set({ pasteText: '', pasteName: '' });
       useEditor.getState().showToast('Added to your scene');
     }
   };

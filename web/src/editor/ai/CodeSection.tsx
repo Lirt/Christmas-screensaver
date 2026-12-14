@@ -20,7 +20,8 @@ export function CodeSection() {
   const selCode = sel?.kind === 'code' ? sel : null;
   const [status, setStatus] = useState<string | null>(null);
 
-  // Selecting a code item loads it (only when it is a different item than the one in the editor).
+  // Opening this section with a code item selected loads it (only when it is a different item than the one in the
+  // editor). "Edit code" in the Edit tab opens the section this way.
   useEffect(() => {
     if (selCode && useAi.getState().code.loadedId !== selCode.id) {
       useAi.getState().setCode({ name: selCode.data.name, src: selCode.data.code, running: selCode.data.code, loadedId: selCode.id });
@@ -29,6 +30,8 @@ export function CodeSection() {
   }, [selCode?.id]);
 
   const loaded = useSceneStore((s) => (draft.loadedId ? s.items[draft.loadedId] : undefined));
+  // The item being edited: the one loaded or just added (adding does not select it). Update targets it.
+  const target = loaded?.kind === 'code' ? loaded : null;
   const box = loaded?.kind === 'code' ? { w: loaded.w, h: loaded.h } : CODE_DEFAULT_SIZE;
   const size = bytes(draft.src);
   const tooBig = size > MAX_CODE_BYTES;
@@ -44,16 +47,14 @@ export function CodeSection() {
     const id = addItemAtViewCenter({ kind: 'code', ...CODE_DEFAULT_SIZE, data: { name, code: draft.src } });
     if (id) {
       useAi.getState().setCode({ loadedId: id });
-      useAi.getState().set({ lastAddedId: id });
       useEditor.getState().showToast('Added to your scene');
     }
   };
 
   const update = () => {
-    if (!selCode || tooBig || !draft.src.trim()) return;
+    if (!target || tooBig || !draft.src.trim()) return;
     run();
-    updateItem(selCode.id, { data: { name, code: draft.src } });
-    useAi.getState().setCode({ loadedId: selCode.id });
+    updateItem(target.id, { data: { name, code: draft.src } });
     useEditor.getState().showToast('Updated');
   };
 
@@ -78,7 +79,7 @@ export function CodeSection() {
       <div className="ai-sticky">
         <SandboxPreview spec={{ kind: 'code', code: draft.running, name, ...box }} onStatus={setStatus} />
       </div>
-      {selCode ? <ItemProblem status={selCode.status} what={`"${selCode.data.name}" in the scene`} /> : null}
+      {target ? <ItemProblem status={target.status} what={`"${target.data.name}" in the scene`} /> : null}
       <div className="ai-row">
         <input
           className="ai-input"
@@ -119,9 +120,9 @@ export function CodeSection() {
         <button className="ai-go" onClick={add} disabled={readOnly || tooBig || broken || !draft.src.trim()} data-testid="code-add">
           <Icon name="plus" size={16} /> Add to scene
         </button>
-        {selCode ? (
+        {target ? (
           <button className="ai-soft" onClick={update} disabled={readOnly || tooBig || broken || !draft.src.trim()} data-testid="code-update">
-            <Icon name="edit" size={16} /> Update selected
+            <Icon name="edit" size={16} /> Update in scene
           </button>
         ) : null}
       </div>

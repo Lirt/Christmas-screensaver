@@ -3,6 +3,8 @@ import { useEffect, useRef } from 'react';
 import { LAYERS, MAX_ITEM_SIZE, type Effect, type Item, type ItemPatch } from '@shared';
 import { setDragPreview, useSceneStore } from '../../sync';
 import { useEditor } from '../editorStore';
+import { useAi } from '../ai/aiStore';
+import { ItemProblem } from '../ai/parts';
 import {
   MIN_ITEM_SIZE,
   bringForward,
@@ -106,6 +108,23 @@ export function EditTab() {
       <div className="ed-edit-title">
         {itemName(item)} <span>· {LAYER_NAMES[item.layer]} layer</span>
       </div>
+      {item.kind === 'code' || item.kind === 'tixy' ? <ItemProblem status={item.status} what={`"${item.data.name}"`} /> : null}
+      {item.kind === 'code' || item.kind === 'tixy' ? (
+        <button
+          className="ed-soft-btn ed-edit-code"
+          onClick={() => {
+            // The Code / Tixy section loads the selected item when it opens.
+            useAi.getState().set({ sub: item.kind as 'code' | 'tixy' });
+            useEditor.getState().setTab('ai');
+          }}
+          data-testid="edit-code"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" />
+          </svg>
+          Edit {item.kind === 'code' ? 'code' : 'tixy'}
+        </button>
+      ) : null}
       <div className="ed-chips ed-chips--wrap" role="group" aria-label="Effects">
         {FX.map((f) => {
           const on = item.effects.includes(f.id);

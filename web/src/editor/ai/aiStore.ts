@@ -33,13 +33,11 @@ export interface AiState {
   sub: AiSub;
   agent: AgentId;
   promptKind: PromptKind;
-  /** Id of the item the tab added last: selecting it must not switch the sub-tab. */
-  lastAddedId: string | null;
   pasteText: string;
   pasteName: string;
   code: CodeDraft;
   tixy: TixyDraft;
-  set: (p: Partial<Pick<AiState, 'sub' | 'agent' | 'promptKind' | 'pasteText' | 'pasteName' | 'lastAddedId'>>) => void;
+  set: (p: Partial<Pick<AiState, 'sub' | 'agent' | 'promptKind' | 'pasteText' | 'pasteName'>>) => void;
   setCode: (p: Partial<CodeDraft>) => void;
   setTixy: (p: Partial<TixyDraft>) => void;
 }
@@ -50,7 +48,6 @@ export const useAi = create<AiState>()((set) => ({
   sub: 'connect',
   agent: 'claude-code',
   promptKind: 'svg',
-  lastAddedId: null,
   pasteText: '',
   pasteName: '',
   code: { name: 'My code', src: CODE_STARTER, running: CODE_STARTER, loadedId: null },
