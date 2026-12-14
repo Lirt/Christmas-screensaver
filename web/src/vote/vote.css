@@ -11,7 +11,7 @@
 .pv-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--green-2); animation: pv-blink 1.6s ease-in-out infinite; flex: none; }
 @keyframes pv-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
-/* --ed-float-bottom / --ed-float-right: set by the editor so the pill clears its sheet, zoom pill and side panel. */
+/* --ed-float-bottom / --ed-float-right: set by the editor so the pill clears its sheet and side panel. */
 .pv-float { position: fixed; z-index: 40; left: calc(50% - var(--ed-float-right, 0px) / 2); bottom: calc(12px + var(--ed-float-bottom, 0px) + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 999px; padding: 6px 8px 6px 16px; box-shadow: 0 4px 0 var(--card-shadow-color); white-space: nowrap; max-width: calc(100vw - 16px); }
 .pv-float__label { font-size: 13px; font-weight: 800; padding-right: 6px; }
 

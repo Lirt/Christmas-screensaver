@@ -1,7 +1,8 @@
 // Screen layout of the editor: which layout, how big the panel is, where the scene fits (TECH-PLAN §10).
 import { useEffect, useState } from 'react';
 import { computeFit, type ViewTransform } from '../stage';
-import type { LayoutMode, Rect } from './editorStore';
+import { MAX_ZOOM, type LayoutMode, type Rect } from './editorStore';
+import { STAGE_H, clamp } from '@shared';
 
 export interface Geometry {
   /** Portrait sheet height right now (open or collapsed). */
@@ -66,14 +67,14 @@ export function computeGeometry(layout: LayoutMode, W: number, H: number, panelO
     // The open sheet may take ~40 % of the screen: it covers the scene and collapses (round 9).
     const sheetOpenH = Math.round(Math.min(H * 0.42, Math.max(280, H * 0.38)));
     const sheetH = panelOpen ? sheetOpenH : SHEET_COLLAPSED_H;
-    // The scene starts whole at the top: fitted between the corner pill and the open sheet, and it does not
+    // The scene sits between the top row and the open sheet (the home view fills that height) and does not
     // move when the sheet collapses.
     return {
       ...none,
       sheetH,
       sheetOpenH,
       bottomInset: sheetH,
-      fitRect: { x0: 0, y0: 60, x1: W, y1: Math.max(120, H - sheetOpenH) },
+      fitRect: { x0: 0, y0: 56, x1: W, y1: Math.max(120, H - sheetOpenH) },
       viewport: { x0: 0, y0: 0, x1: W, y1: H - sheetH },
     };
   }
@@ -98,4 +99,13 @@ export function computeGeometry(layout: LayoutMode, W: number, H: number, panelO
 export function fitInRect(r: Rect): ViewTransform {
   const f = computeFit(Math.max(0, r.x1 - r.x0), Math.max(0, r.y1 - r.y0), 'contain');
   return { scale: f.scale, tx: r.x0 + f.tx, ty: r.y0 + f.ty };
+}
+
+/**
+ * Zoom of the home view: on phones the scene fills the free height (the whole scene is letterboxed in a tall area,
+ * so zoom in until it fits that height and drag sideways); on the laptop home = the whole scene.
+ */
+export function homeZoomFor(layout: LayoutMode, fitRect: Rect, fit: ViewTransform): number {
+  if (layout === 'laptop' || fit.scale <= 0) return 1;
+  return clamp((fitRect.y1 - fitRect.y0) / (STAGE_H * fit.scale), 1, MAX_ZOOM);
 }

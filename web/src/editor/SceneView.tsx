@@ -292,8 +292,8 @@ export function SceneView({ baseId }: { baseId: string | null }) {
             const lt = lastTap.current;
             if (lt && now - lt.t < DOUBLE_TAP_MS && dist(lt.p, p) < 40) {
               lastTap.current = null;
-              if (ed.zoom > 1.01) ed.resetView();
-              else ed.zoomTo(2.5, p);
+              if (ed.zoom > ed.homeZoom * 1.05 + 0.01) ed.goHome();
+              else ed.zoomTo(Math.max(2.5, ed.homeZoom * 1.8), p);
             } else lastTap.current = { t: now, p };
           } else lastTap.current = null;
         }

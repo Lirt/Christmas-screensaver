@@ -5,13 +5,13 @@ import { useSession, type PhoneSession } from '../session';
 import { AddToHomeScreenDialog, FullscreenMenuItem } from '../ui';
 import { StatusPill, closeScene, openScene, saveNow, useScene, useSceneStore } from '../sync';
 import { useReplayTips } from '../join';
-import { useEditor } from './editorStore';
+import { useEditor, type Rect } from './editorStore';
 import { clearHistory, undo } from './actions';
-import { computeGeometry, fitInRect, layoutFor, useScreenSize } from './geometry';
+import { computeGeometry, fitInRect, homeZoomFor, layoutFor, useScreenSize } from './geometry';
 import { SceneView } from './SceneView';
 import { SelectionGuard } from './SelectionGuard';
 import { FloatingToolbar } from './FloatingToolbar';
-import { Minimap, ZoomPill } from './ViewControls';
+import { Minimap, WholeButton, ZoomPill } from './ViewControls';
 import { Panel } from './Panel';
 import { AiButton } from './AiButton';
 import { Layers3dButton, Layers3dLegend, LayersCombo } from './LayerControls';
@@ -54,14 +54,16 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
   }, [layout]);
   const { fitRect: fr, viewport: vp } = geo;
   useLayoutEffect(() => {
-    useEditor.getState().setViewGeometry(fitInRect(fr), vp);
-  }, [fr.x0, fr.y0, fr.x1, fr.y1, vp.x0, vp.y0, vp.x1, vp.y1]); // eslint-disable-line react-hooks/exhaustive-deps
+    const fit = fitInRect(fr);
+    useEditor.getState().setViewGeometry(fit, vp, homeZoomFor(layout, fr, fit));
+  }, [layout, fr.x0, fr.y0, fr.x1, fr.y1, vp.x0, vp.y0, vp.x1, vp.y1]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useShortcuts();
   useNoPageZoom();
 
   const tips = useReplayTips();
   const view3d = useEditor((s) => s.view3d);
+  const view = useEditor((s) => s.view);
   const undoCount = useEditor((s) => s.undoCount);
   const toast = useEditor((s) => s.toast);
 
@@ -86,14 +88,16 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
   }, [layout]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [menu, setMenu] = useState(false);
+  const showUndo = undoCount > 0 && !readOnly;
 
   const right = geo.rightInset + (layout === 'laptop' ? 16 : 10);
   const bottom = geo.bottomInset + (layout === 'laptop' ? 16 : 10);
   const topMsg = !readOnly && layout === 'portrait' && rotateTip && !view3d ? 'rotate' : null;
 
-  // The voting pill (vote/PhoneVoteLayer) floats bottom-centre: keep it clear of the sheet, zoom pill and panels.
-  // Portrait: above the sheet and the zoom pill; landscape: above the zoom pill (bottom right of the scene area).
-  const floatBottom = layout === 'portrait' ? geo.bottomInset + 56 : layout === 'landscape' ? 58 : 0;
+  // The voting pill (vote/PhoneVoteLayer) floats bottom-centre: keep it clear of the sheet and panels.
+  // The pill adds its own 12 px; phones have no zoom pill any more.
+  const phone = layout !== 'laptop';
+  const floatBottom = layout === 'portrait' ? geo.bottomInset : 0;
   const floatRight = geo.rightInset;
   useEffect(() => {
     const st = document.documentElement.style;
@@ -106,9 +110,9 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
   }, [floatBottom, floatRight]);
 
   return (
-    <div className="ed-root bg-phone" data-layout={layout}>
+    <div className={`ed-root bg-phone${showUndo ? ' has-undo' : ''}`} data-layout={layout}>
       <SceneView baseId={baseId} />
-      <SceneTipTarget fit={fitInRect(fr)} />
+      <SceneTipTarget view={view.scale ? view : fitInRect(fr)} free={fr} />
       <SelectionGuard />
       <FloatingToolbar minTop={topMsg ? 124 : 62} />
 
@@ -164,7 +168,8 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
       </div>
 
       <div className="ed-topright" style={{ right }}>
-        {undoCount > 0 && !readOnly ? (
+        {phone ? <WholeButton /> : null}
+        {showUndo ? (
           <button className="ed-round-btn ed-round-btn--lg" onClick={() => void undo()} aria-label="Undo" title="Undo (Ctrl/Cmd+Z)">
             <UndoIcon size={18} />
           </button>
@@ -195,15 +200,15 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
       <Layers3dLegend
         style={
           layout === 'portrait'
-            ? { left: 0, right: 0, bottom: bottom + 52, justifyContent: 'center' }
+            ? { left: 0, right: 0, bottom: bottom - 2, justifyContent: 'center' }
             : { left: 10, top: '50%', transform: 'translateY(-50%)' }
         }
       />
       <Minimap baseId={baseId} style={{ left: 10, bottom }} />
-      <ZoomPill style={{ right, bottom }} />
+      {phone ? null : <ZoomPill style={{ right, bottom }} />}
 
       {toast ? (
-        <div key={toast.id} className="ed-toast" role="status" style={{ bottom: bottom + 58, left: (w - geo.rightInset) / 2 }}>
+        <div key={toast.id} className="ed-toast" role="status" style={{ bottom: bottom + (phone ? 4 : 58), left: (w - geo.rightInset) / 2 }}>
           {toast.text}
         </div>
       ) : null}
@@ -215,13 +220,20 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
   );
 }
 
-/** Invisible box over the fitted (whole) scene: the first-visit tip spotlights it (SceneView itself covers the screen). */
-function SceneTipTarget({ fit }: { fit: { scale: number; tx: number; ty: number } }) {
+/**
+ * Invisible box over the part of the scene you can see (the scene's rectangle cut to the free area): the first-visit
+ * tip spotlights it (SceneView itself covers the screen). On phones the scene is wider than the screen.
+ */
+function SceneTipTarget({ view, free }: { view: { scale: number; tx: number; ty: number }; free: Rect }) {
+  const x0 = Math.max(view.tx, free.x0);
+  const y0 = Math.max(view.ty, free.y0);
+  const x1 = Math.min(view.tx + STAGE_W * view.scale, free.x1);
+  const y1 = Math.min(view.ty + STAGE_H * view.scale, free.y1);
   return (
     <div
       data-tip="scene"
       aria-hidden="true"
-      style={{ position: 'absolute', left: fit.tx, top: fit.ty, width: STAGE_W * fit.scale, height: STAGE_H * fit.scale, pointerEvents: 'none' }}
+      style={{ position: 'absolute', left: x0, top: y0, width: Math.max(0, x1 - x0), height: Math.max(0, y1 - y0), pointerEvents: 'none' }}
     />
   );
 }

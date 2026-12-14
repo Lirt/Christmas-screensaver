@@ -1,4 +1,4 @@
-// Zoom pill (− / % / + / Whole) and the minimap shown while zoomed in (PhonePortrait.dc.html).
+// Zoom pill (laptop: − / % / + / Whole), the phones' top-row Whole button, and the minimap shown while zoomed in.
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import { LAYERS, STAGE_H, STAGE_W, baseLayerUrl, clamp } from '@shared';
 import { useEditor } from './editorStore';
@@ -29,6 +29,32 @@ export function ZoomPill({ style }: { style?: CSSProperties }) {
   );
 }
 
+/**
+ * Phones (top row): zoom to the whole scene; pressed while the whole scene is shown, and then it goes back to the
+ * home view (the scene filling the height). There is no zoom pill on phones: pinch and double-tap zoom.
+ */
+export function WholeButton() {
+  const zoom = useEditor((s) => s.zoom);
+  const homeZoom = useEditor((s) => s.homeZoom);
+  const view3d = useEditor((s) => s.view3d);
+  const whole = zoom <= 1.001 && !view3d;
+  const canGoHome = homeZoom > 1.01;
+  const label = whole && canGoHome ? 'Fill the screen with the scene' : 'Zoom to the whole scene';
+  return (
+    <button
+      className={`ed-round-btn ed-round-btn--lg${whole ? ' is-on' : ''}`}
+      onClick={() => (whole && canGoHome ? useEditor.getState().goHome() : useEditor.getState().resetView())}
+      aria-pressed={whole}
+      aria-label={label}
+      title={label}
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3" />
+      </svg>
+    </button>
+  );
+}
+
 const MM_W = 100;
 const MM_H = (MM_W * STAGE_H) / STAGE_W;
 
@@ -37,7 +63,8 @@ export function Minimap({ baseId, style }: { baseId: string | null; style?: CSSP
   const view = useEditor((s) => s.view);
   const vp = useEditor((s) => s.viewport);
   const view3d = useEditor((s) => s.view3d);
-  if (zoom <= 1.01 || view3d || !view.scale) return null;
+  const phoneHome = useEditor((s) => s.layout !== 'laptop' && s.viewMode === 'home');
+  if (zoom <= 1.01 || view3d || !view.scale || phoneHome) return null; // phones: the home view fills the height, keep the scene clean
 
   const k = MM_W / STAGE_W;
   const sx0 = clamp((vp.x0 - view.tx) / view.scale, 0, STAGE_W);
