@@ -99,6 +99,8 @@ interface Session {
   flushTimer: ReturnType<typeof setTimeout> | null;
   pollTimer: ReturnType<typeof setTimeout> | null;
   polling: boolean;
+  /** The server says this scene does not exist or the key is wrong (403/404): stop retrying until a poll works again. */
+  gone: boolean;
   pollAbort: AbortController | null;
   cacheAt: number;
   cacheTimer: ReturnType<typeof setTimeout> | null;
@@ -107,6 +109,8 @@ interface Session {
 
 let session: Session | null = null;
 let sessionCounter = 0;
+
+const GONE_MESSAGE = 'This scene is not on the server (or the key is wrong). Your changes are kept on this device.';
 
 const outboxKey = (sceneId: string) => `xmas.outbox.${sceneId}`;
 
@@ -180,7 +184,7 @@ function scheduleCacheSave(s: Session) {
 
 function deriveStatus(s: Session, voteState: VoteState): SyncStatus {
   if (voteState !== 'closed') return 'paused';
-  if (s.netDown) return 'offline';
+  if (s.netDown || s.gone) return 'offline';
   if (s.outbox.length || s.inFlight) return 'saving';
   return 'saved';
 }
@@ -274,8 +278,8 @@ async function flush(s: Session): Promise<void> {
     s.flushAgain = true;
     return;
   }
-  if (!s.outbox.length) {
-    recompute(s);
+  if (!s.outbox.length || s.gone) {
+    recompute(s); // nothing to send, or the scene is gone: a successful poll restarts the flush
     return;
   }
   if (useSceneStore.getState().voteState !== 'closed') {
@@ -288,6 +292,14 @@ async function flush(s: Session): Promise<void> {
   }
   const batch = s.outbox.slice(0, s.singleMode ? 1 : MAX_OPS_PER_REQUEST);
   s.inFlight = true;
+  // `inFlight` must never stay set, whatever happens: release() is idempotent and also runs in `finally`.
+  let released = false;
+  const release = () => {
+    if (!released) {
+      released = true;
+      s.inFlight = false;
+    }
+  };
   recompute(s);
   try {
     const res = await api.postOps(s.sceneId, s.key, batch);
@@ -310,19 +322,23 @@ async function flush(s: Session): Promise<void> {
     s.outbox = s.outbox.filter((o) => !acked.has(o.opId));
     if (s.singleMode && acked.size) s.singleMode = s.outbox.length > 0 && s.singleMode;
     saveOutbox(s);
-    s.inFlight = false;
+    release();
     recompute(s, lastError ? { lastError } : {});
     if (s.outbox.length) void flush(s);
   } catch (e) {
-    s.inFlight = false;
+    release();
     if (session !== s) return;
     const err = e instanceof ApiError ? e : new ApiError(0, null, String(e));
     if (err.status === 423) {
       // Voting: keep everything, the poll loop restarts us when editing reopens.
       recompute(s, { voteState: useSceneStore.getState().voteState === 'closed' ? 'open' : useSceneStore.getState().voteState });
+    } else if (err.status === 403 || err.status === 404) {
+      // Wrong key or the scene is gone: retrying cannot help. Keep the ops on the device, say so, wait for a poll.
+      s.gone = true;
+      recompute(s, { lastError: GONE_MESSAGE });
     } else if (err.status === 429) {
       recompute(s);
-      scheduleFlush(s, 1000);
+      scheduleFlush(s, Math.max(1000, retryAfterMs(err)));
     } else if (err.status === 400 || err.status === 413 || err.status === 422) {
       if (batch.length > 1) {
         s.singleMode = true; // find the bad op
@@ -341,11 +357,18 @@ async function flush(s: Session): Promise<void> {
       recompute(s, { lastError: err.message });
       scheduleFlush(s, s.backoffMs);
     }
+  } finally {
+    release();
   }
   if (session === s && s.flushAgain) {
     s.flushAgain = false;
     if (s.outbox.length && !s.inFlight) scheduleFlush(s, FLUSH_DEBOUNCE_MS);
   }
+}
+
+function retryAfterMs(err: ApiError): number {
+  const v = (err.body as { retryAfterMs?: unknown } | null)?.retryAfterMs;
+  return typeof v === 'number' && v > 0 && v < 60_000 ? v : 0;
 }
 
 // ---------- polling ----------
@@ -383,13 +406,16 @@ async function poll(s: Session): Promise<void> {
         s.netDown = true;
         recompute(s);
       }
+    } else if (err.status === 403 || err.status === 404) {
+      s.gone = true; // stop polling (see finally); a visibility/online event tries once more
+      recompute(s, { lastError: GONE_MESSAGE });
     } else {
       recompute(s, { lastError: err.message });
     }
   } finally {
     s.polling = false;
     s.pollAbort = null;
-    if (session === s) schedulePoll(s, EDITOR_POLL_MS);
+    if (session === s && !s.gone) schedulePoll(s, EDITOR_POLL_MS);
   }
 }
 
@@ -408,8 +434,9 @@ function applyPoll(s: Session, res: ScenePollResponse, full: boolean) {
     s.deleted.add(id);
   }
   s.settling = s.settling.filter((x) => x.rev > res.rev);
-  const wasDown = s.netDown;
+  const wasDown = s.netDown || s.gone;
   s.netDown = false;
+  s.gone = false;
   const reopened = st.voteState !== 'closed' && res.voteState === 'closed';
   recompute(s, {
     serverItems,
@@ -448,6 +475,7 @@ export function openScene({ sceneId, key }: { sceneId: string; key: string }): v
     flushTimer: null,
     pollTimer: null,
     polling: false,
+    gone: false,
     pollAbort: null,
     cacheAt: 0,
     cacheTimer: null,

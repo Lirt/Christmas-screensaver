@@ -1,7 +1,10 @@
 // Zod schemas for validating input on the server and in MCP tools (zod v4).
 import { z } from 'zod';
 import {
+  ID_RE,
   MAX_CODE_BYTES,
+  MAX_IMAGE_SRC_CHARS,
+  MAX_POINTS_PER_SKETCH,
   MAX_EFFECTS,
   MAX_ID_CHARS,
   MAX_ITEM_SIZE,
@@ -22,7 +25,7 @@ import type { Item, Op, OpsRequest, Ballot, JoinRequest } from './types';
 
 /** Finite number (zod rejects NaN and +-Infinity) within a sane range. */
 const num = (min = -100_000, max = 100_000) => z.number().min(min).max(max);
-const id = z.string().min(1).max(MAX_ID_CHARS);
+const id = z.string().regex(ID_RE, 'ids are 1-64 chars of A-Z a-z 0-9 _ -');
 const colour = z.string().min(1).max(64);
 const name = z.string().max(MAX_NAME_CHARS);
 
@@ -33,7 +36,7 @@ const points = z.array(PointSchema).max(MAX_POINTS_PER_STROKE);
 /** Natural box [w, h] the points of a drawn item are measured in (see BrushData). */
 const box = z.tuple([num(0, MAX_ITEM_SIZE), num(0, MAX_ITEM_SIZE)]).optional();
 
-export const StickerDataSchema = z.object({ sticker: z.string().min(1).max(MAX_ID_CHARS) });
+export const StickerDataSchema = z.object({ sticker: id });
 /** `svg` is the transient raw markup (see SvgData). The server strips it before storing. */
 export const SvgDataSchema = z.object({
   name,
@@ -53,12 +56,16 @@ export const LightsDataSchema = z.object({
   twinkle: z.boolean(),
   box,
 });
-export const SketchDataSchema = z.object({
-  points,
-  strokes: z.array(points).max(MAX_STROKES_PER_SKETCH).optional(),
-  hint: z.string().max(300).optional(),
-  box,
-});
+export const SketchDataSchema = z
+  .object({
+    points,
+    strokes: z.array(points).max(MAX_STROKES_PER_SKETCH).optional(),
+    hint: z.string().max(300).optional(),
+    box,
+  })
+  .refine((d) => d.points.length + (d.strokes?.reduce((n, s) => n + s.length, 0) ?? 0) <= MAX_POINTS_PER_SKETCH, {
+    message: `a sketch has at most ${MAX_POINTS_PER_SKETCH} points in total`,
+  });
 export const CodeDataSchema = z.object({
   name,
   code: z.string().refine((s) => new TextEncoder().encode(s).length <= MAX_CODE_BYTES, {
@@ -73,7 +80,11 @@ export const TixyDataSchema = z.object({
   shape: z.enum(TIXY_SHAPES),
   colors: z.tuple([colour, colour]),
 });
-export const ImageDataSchema = z.object({ src: z.string().max(300_000), name: name.optional() });
+/** Only small inline raster images; no URLs (no external fetches from the wall). */
+export const ImageDataSchema = z.object({
+  src: z.string().max(MAX_IMAGE_SRC_CHARS).regex(/^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/, 'src must be a base64 png/jpeg/gif/webp data URL'),
+  name: name.optional(),
+});
 
 export const dataSchemaByKind = {
   sticker: StickerDataSchema,

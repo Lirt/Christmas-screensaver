@@ -48,6 +48,11 @@ CREATE INDEX IF NOT EXISTS idx_items_scene_rev ON items(scene_id, rev);
 CREATE INDEX IF NOT EXISTS idx_scenes_rev ON scenes(rev);
 `);
 
+// Migration: tombstones remember when they were deleted (so their svg rows can be purged later).
+if (!(db.prepare(`PRAGMA table_info(items)`).all() as { name: string }[]).some((c) => c.name === 'deleted_at')) {
+  db.exec(`ALTER TABLE items ADD COLUMN deleted_at INTEGER`);
+}
+
 db.prepare(`INSERT OR IGNORE INTO settings (k, v) VALUES ('seq', '0')`).run();
 db.prepare(`INSERT OR IGNORE INTO settings (k, v) VALUES ('vote_state', 'closed')`).run();
 

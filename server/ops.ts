@@ -1,9 +1,22 @@
 // The one place scenes change (TECH-PLAN §5). Used by the HTTP editor API and, later, by the MCP tools.
 // Plain function API, nothing here knows about Express.
 import { nanoid } from 'nanoid';
-import { ItemSchema, MAX_ITEMS_PER_SCENE, MAX_SVG_BYTES_PER_SCENE, OpSchema } from '@shared';
+import {
+  ItemSchema,
+  MAX_ITEMS_PER_SCENE,
+  MAX_ITEM_ROWS_PER_SCENE,
+  MAX_OPS_PER_REQUEST,
+  MAX_SCENE_DATA_BYTES,
+  MAX_SVG_BYTES_PER_SCENE,
+  OPS_PER_SECOND,
+  OpSchema,
+  STATUS_CHANGES_PER_WINDOW,
+  STATUS_WINDOW_MS,
+  TOMBSTONE_PURGE_MS,
+} from '@shared';
 import type { Item, Layer, OpResult, Scene } from '@shared';
 import { db, nextSeq, transaction } from './db';
+import { editingOpen } from './state';
 import { sanitizeSvg } from './svg-sanitize';
 
 // ---------- rows ----------
@@ -86,13 +99,25 @@ const q = {
        y = excluded.y, w = excluded.w, h = excluded.h, rot = excluded.rot, flip = excluded.flip,
        effects = excluded.effects, data = excluded.data, status = excluded.status, rev = excluded.rev`,
   ),
-  tombstone: db.prepare(`UPDATE items SET deleted = 1, rev = ? WHERE id = ?`),
+  tombstone: db.prepare(`UPDATE items SET deleted = 1, rev = ?, deleted_at = ? WHERE id = ?`),
+  rowCount: db.prepare(`SELECT COUNT(*) AS n FROM items WHERE scene_id = ?`),
+  sceneDataBytes: db.prepare(
+    `SELECT COALESCE(SUM(length(CAST(data AS BLOB))), 0) AS n FROM items WHERE scene_id = ? AND deleted = 0 AND id <> ?`,
+  ),
+  purgeSvgs: db.prepare(
+    `DELETE FROM svgs WHERE item_id IN (SELECT id FROM items WHERE deleted = 1 AND (deleted_at IS NULL OR deleted_at < ?))`,
+  ),
+  purgeData: db.prepare(
+    `UPDATE items SET data = '{}' WHERE deleted = 1 AND data <> '{}' AND (deleted_at IS NULL OR deleted_at < ?)`,
+  ),
   insertSvg: db.prepare(`INSERT OR REPLACE INTO svgs (item_id, rev, body) VALUES (?, ?, ?)`),
   pruneSvgs: db.prepare(`DELETE FROM svgs WHERE item_id = ? AND rev < ? AND rev <> ?`),
   svgBytes: db.prepare(`SELECT length(CAST(body AS BLOB)) AS n FROM svgs WHERE item_id = ? AND rev = ?`),
   sceneSvgBytes: db.prepare(
+    // Current pictures of live items, plus every svg row of recently deleted items (until the purge removes them).
     `SELECT COALESCE(SUM(length(CAST(s.body AS BLOB))), 0) AS n FROM svgs s JOIN items i ON i.id = s.item_id
-     WHERE i.scene_id = ? AND i.deleted = 0 AND i.kind = 'svg' AND s.rev = json_extract(i.data, '$.svgRev')`,
+     WHERE i.scene_id = ? AND i.kind = 'svg'
+       AND ((i.deleted = 0 AND s.rev = json_extract(i.data, '$.svgRev')) OR i.deleted = 1)`,
   ),
   seen: db.prepare(`SELECT 1 FROM ops_seen WHERE op_id = ?`),
   markSeen: db.prepare(`INSERT OR IGNORE INTO ops_seen (op_id, at) VALUES (?, ?)`),
@@ -132,6 +157,42 @@ export function nextZ(sceneId: string, layer: Layer): number {
   return r.z == null ? 1 : Math.floor(r.z) + 1;
 }
 
+// ---------- per-scene rate limit (editor and MCP share it) ----------
+
+const BURST = Math.max(120, MAX_OPS_PER_REQUEST); // a full request of MAX_OPS_PER_REQUEST ops must always fit
+const buckets = new Map<string, { tokens: number; at: number }>();
+
+/** Thrown by applyOps when the scene's token bucket is empty. Per scene, never per IP (shared venue NAT). */
+export class RateLimitedError extends Error {
+  constructor(readonly retryAfterMs: number) {
+    super('rate_limited');
+  }
+}
+
+/** Takes `cost` tokens from the scene's bucket. Returns 0 if allowed, else the ms to wait. */
+function takeTokens(sceneId: string, cost: number): number {
+  const now = Date.now();
+  const b = buckets.get(sceneId) ?? { tokens: BURST, at: now };
+  b.tokens = Math.min(BURST, b.tokens + ((now - b.at) / 1000) * OPS_PER_SECOND);
+  b.at = now;
+  buckets.set(sceneId, b);
+  if (b.tokens < cost) return Math.ceil(((cost - b.tokens) / OPS_PER_SECOND) * 1000);
+  b.tokens -= cost;
+  return 0;
+}
+
+// ---------- tombstone purge ----------
+
+let lastPurge = 0;
+/** At most once a minute (on any write): drop svg markup and data of items deleted more than TOMBSTONE_PURGE_MS ago. */
+function purgeTombstones(now: number): void {
+  if (now - lastPurge < 60_000) return;
+  lastPurge = now;
+  const cutoff = now - TOMBSTONE_PURGE_MS;
+  q.purgeSvgs.run(cutoff);
+  q.purgeData.run(cutoff);
+}
+
 // ---------- applyOps ----------
 
 export interface ApplyOptions { source: 'editor' | 'mcp' }
@@ -149,12 +210,16 @@ let lastPrune = 0;
  * - an opId that was already applied returns ok without applying again.
  * - kind 'svg': `data.svg` carries raw markup, see SvgData in shared/types.ts.
  * Every applied write bumps the global seq and stamps item.rev (and scene.rev at the end).
- * Throws Error('scene_not_found') if the scene does not exist.
+ * Throws Error('scene_not_found') if the scene does not exist, RateLimitedError if the scene's token bucket (one token
+ * per op, OPS_PER_SECOND refill) cannot pay for the whole call: nothing is applied then.
  */
 export function applyOps(sceneId: string, ops: readonly unknown[], opts: ApplyOptions): ApplyResult {
   if (!getScene(sceneId)) throw new Error('scene_not_found');
+  const waitMs = takeTokens(sceneId, ops.length);
+  if (waitMs > 0) throw new RateLimitedError(waitMs);
   const out = transaction(() => {
     const now = Date.now();
+    purgeTombstones(now);
     if (now - lastPrune > 5 * 60_000) {
       lastPrune = now;
       q.pruneSeen.run(now - SEEN_TTL_MS);
@@ -227,6 +292,15 @@ function prepareSvg(
   return { item: { ...item, data: { ...rest } }, body: res.svg, warnings: res.warnings };
 }
 
+/** Rejects an item whose stored data would push the scene over MAX_SCENE_DATA_BYTES (a write that does not grow is fine). */
+function checkDataBudget(sceneId: string, item: Item, existing: ItemRow | undefined): string | null {
+  const bytes = Buffer.byteLength(JSON.stringify(item.data), 'utf8');
+  const old = existing && !existing.deleted ? Buffer.byteLength(existing.data, 'utf8') : 0;
+  if (bytes <= old) return null;
+  const others = (q.sceneDataBytes.get(sceneId, item.id) as { n: number }).n;
+  return others + bytes > MAX_SCENE_DATA_BYTES ? 'too_much_data' : null;
+}
+
 function writeItem(sceneId: string, item: Item, body: string | undefined, existing: ItemRow | undefined): Step {
   const rev = nextSeq();
   let svgRev: number | undefined;
@@ -263,8 +337,11 @@ function doPut(sceneId: string, input: Item): Step {
   if (existing && existing.scene_id !== sceneId) return fail('id_taken');
   if (existing?.deleted) return fail('deleted');
   if (!existing && countLive(sceneId) >= MAX_ITEMS_PER_SCENE) return fail('too_many_items');
+  if (!existing && (q.rowCount.get(sceneId) as { n: number }).n >= MAX_ITEM_ROWS_PER_SCENE) return fail('too_many_items');
   const prep = prepareSvg(sceneId, input, existing);
   if ('error' in prep) return fail(prep.error);
+  const over = checkDataBudget(sceneId, prep.item, existing);
+  if (over) return fail(over);
   const r = writeItem(sceneId, prep.item, prep.body, existing);
   return prep.warnings?.length ? { ...r, warnings: prep.warnings } : r;
 }
@@ -281,6 +358,8 @@ function doPatch(sceneId: string, id: string, fields: Record<string, unknown>): 
   }
   const prep = prepareSvg(sceneId, merged.data, existing);
   if ('error' in prep) return fail(prep.error);
+  const over = checkDataBudget(sceneId, prep.item, existing);
+  if (over) return fail(over);
   const r = writeItem(sceneId, prep.item, prep.body, existing);
   return prep.warnings?.length ? { ...r, warnings: prep.warnings } : r;
 }
@@ -290,22 +369,60 @@ function doDelete(sceneId: string, id: string): Step {
   if (!existing || existing.scene_id !== sceneId) return fail('not_found');
   if (existing.deleted) return { ok: true }; // already gone: idempotent
   const rev = nextSeq();
-  q.tombstone.run(rev, id);
+  q.tombstone.run(rev, Date.now(), id);
   return { ok: true, rev };
 }
 
+// Status changes of one item: at most STATUS_CHANGES_PER_WINDOW per STATUS_WINDOW_MS. A change over the limit is not
+// lost: the newest one is applied when the window has room again.
+const statusLog = new Map<string, number[]>();
+const statusDeferred = new Map<string, ReturnType<typeof setTimeout>>();
+
+function statusSlot(itemId: string, now: number): number {
+  const log = (statusLog.get(itemId) ?? []).filter((t) => now - t < STATUS_WINDOW_MS);
+  if (log.length >= STATUS_CHANGES_PER_WINDOW) {
+    statusLog.set(itemId, log);
+    return STATUS_WINDOW_MS - (now - log[0]) + 50; // ms until a slot frees up
+  }
+  log.push(now);
+  statusLog.set(itemId, log);
+  return 0;
+}
+
 /**
- * Changes a code/tixy item's runtime status. Bumps seq (so the wall and editors see it) only if it really changed.
+ * Changes a code/tixy item's runtime status. Bumps seq (so editors see it) only if it really changed, at most twice per
+ * 5 s per item (later changes are deferred, newest wins), and never while voting is open/revealed (nobody edits then and
+ * the wall does not show statuses; a status write would wake every poller for nothing).
  * Returns false if the item does not exist in that scene.
  */
 export function setItemStatus(sceneId: string, itemId: string, status: string | null): boolean {
-  return transaction(() => {
-    const row = q.item.get(itemId) as ItemRow | undefined;
-    if (!row || row.scene_id !== sceneId || row.deleted) return false;
-    if ((row.status ?? null) === (status || null)) return true;
+  const row = q.item.get(itemId) as ItemRow | undefined;
+  if (!row || row.scene_id !== sceneId || row.deleted) return false;
+  if ((row.status ?? null) === (status || null)) {
+    clearTimeout(statusDeferred.get(itemId));
+    statusDeferred.delete(itemId);
+    return true;
+  }
+  if (!editingOpen()) return true; // dropped on purpose
+  const wait = statusSlot(itemId, Date.now());
+  if (wait > 0) {
+    clearTimeout(statusDeferred.get(itemId));
+    statusDeferred.set(
+      itemId,
+      setTimeout(() => {
+        statusDeferred.delete(itemId);
+        setItemStatus(sceneId, itemId, status);
+      }, wait),
+    );
+    return true;
+  }
+  clearTimeout(statusDeferred.get(itemId));
+  statusDeferred.delete(itemId);
+  transaction(() => {
     const rev = nextSeq();
     db.prepare(`UPDATE items SET status = ?, rev = ? WHERE id = ?`).run(status || null, rev, itemId);
     q.setSceneRev.run(rev, sceneId);
-    return true;
   });
+  if (statusLog.size > 2000) for (const [k, v] of statusLog) if (Date.now() - (v[v.length - 1] ?? 0) > STATUS_WINDOW_MS) statusLog.delete(k);
+  return true;
 }

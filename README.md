@@ -16,7 +16,7 @@ npm run typecheck  # shared/, server/ and web/
 
 Open http://localhost:5173 (phone app) and http://localhost:5173/wall (admin wall).
 The SQLite file lives in `./data` (gitignored). Env: `PORT` (3000), `DATA_DIR` (`./data`), `ADMIN_PIN`
-(default `1225`, set it for real), `PUBLIC_URL` (optional, e.g. `https://xmas.example.com`, used for the QR code and
+(default `1225` in dev only; production without it refuses admin login, so set it), `PUBLIC_URL` (optional, e.g. `https://xmas.example.com`, used for the QR code and
 the MCP URL; falls back to the request host).
 
 ## Production run

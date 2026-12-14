@@ -27,6 +27,26 @@ const ALLOWED = new Set(
 );
 
 const SAFE_DATA_HREF = /^data:image\/(png|jpeg|gif);base64,[A-Za-z0-9+/=\s]*$/i;
+// Filter parameters that can make the browser burn CPU/RAM (the wall renders every scene): clamp them.
+const MAX_BLUR = 50;
+const MAX_OCTAVES = 4;
+const MAX_MORPH_RADIUS = 20;
+const MAX_CONVOLVE_ORDER = 5;
+const MAX_DEPTH = 64;
+
+const clampNumbers = (v: string, max: number, min = 0): string =>
+  v.replace(/-?\d*\.?\d+(?:e[+-]?\d+)?/gi, (n) => String(Math.min(max, Math.max(min, Number(n)))));
+
+/** The clamped value for an attribute of a filter element, or null if the attribute is not one we clamp. */
+function clampFilterAttr(el: string, name: string, value: string): string | null {
+  if ((el === 'feGaussianBlur' || el === 'feDropShadow') && name === 'stdDeviation') return clampNumbers(value, MAX_BLUR);
+  if (el === 'feTurbulence' && name === 'numOctaves') return clampNumbers(value, MAX_OCTAVES);
+  if (el === 'feMorphology' && name === 'radius') return clampNumbers(value, MAX_MORPH_RADIUS);
+  if (el === 'feConvolveMatrix' && name === 'order') return clampNumbers(value, MAX_CONVOLVE_ORDER, 1);
+  if (el === 'feDisplacementMap' && name === 'scale') return clampNumbers(value, 200, -200);
+  return null;
+}
+
 const ATTR_NAME = /^[A-Za-z_][\w.-]*$/;
 
 const escText = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -37,6 +57,17 @@ const escAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').re
  * every url(...) that does not point to a local `#fragment`.
  */
 export function cleanCss(input: string): string {
+  // Removing a piece can glue the rest into a new one (`@imp@import;ort`), so repeat until nothing changes.
+  let cur = input;
+  for (let i = 0; i < 10; i++) {
+    const next = cleanCssOnce(cur);
+    if (next === cur) return cur;
+    cur = next;
+  }
+  return cleanCssOnce(cur).replace(/@import|url\s*\(/gi, ''); // still changing after 10 rounds: hostile, cut the keywords
+}
+
+function cleanCssOnce(input: string): string {
   let s = input.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\\/g, '');
   s = s.replace(/@import\b[^;]*;?/gi, '');
   s = s.replace(/(?:expression|image-set|src|-moz-binding|behavior)\s*\([^)]*\)?/gi, 'none');
@@ -122,10 +153,16 @@ function cleanAttr(el: string, a: XAttr, b: Budget): string | null {
     b.note(`${qname} script URL`);
     return null;
   }
+  const clamped = clampFilterAttr(el, local, value);
+  if (clamped !== null && clamped !== value) {
+    b.note(`clamped ${el} ${local}`);
+    value = clamped;
+  }
   return `${name}="${escAttr(value)}"`;
 }
 
-function serialise(node: XNode, b: Budget, isRoot: boolean, extraRootAttrs: string): string {
+function serialise(node: XNode, b: Budget, isRoot: boolean, extraRootAttrs: string, depth = 0): string {
+  if (depth > MAX_DEPTH) throw new Error(`elements are nested more than ${MAX_DEPTH} levels deep`);
   const local = node.localName || node.nodeName.replace(/^.*:/, '');
   if (++b.elements > MAX_SVG_ELEMENTS) tooMany(b);
   const attrs: string[] = [];
@@ -157,7 +194,7 @@ function serialise(node: XNode, b: Budget, isRoot: boolean, extraRootAttrs: stri
           continue;
         }
       }
-      body += serialise(c, b, false, '');
+      body += serialise(c, b, false, '', depth + 1);
     } else if (c.nodeType === 3 || c.nodeType === 4) {
       let text = c.nodeValue ?? c.data ?? '';
       if (local === 'style') text = cleanCss(text);
@@ -198,6 +235,7 @@ export function sanitizeSvg(markup: unknown): SanitizeResult {
       },
     }).parseFromString(src, 'image/svg+xml');
   } catch (e) {
+    if (e instanceof RangeError) return { ok: false, errors: [`elements are nested more than ${MAX_DEPTH} levels deep`] };
     return { ok: false, errors: [`not valid XML: ${(e as Error).message.split('\n')[0]}`] };
   }
   if (parseErrors.length) return { ok: false, errors: [`not valid XML: ${parseErrors[0].split('\n')[0]}`] };
@@ -222,10 +260,11 @@ export function sanitizeSvg(markup: unknown): SanitizeResult {
     }
     out = serialise(root, b, true, extra);
   } catch (e) {
+    if (e instanceof RangeError) return { ok: false, errors: [`elements are nested more than ${MAX_DEPTH} levels deep`] };
     return { ok: false, errors: [(e as Error).message] };
   }
   if (Buffer.byteLength(out, 'utf8') > MAX_SVG_BYTES) return { ok: false, errors: [`sanitised SVG is larger than ${MAX_SVG_BYTES} bytes`] };
-  const warnings = [...b.dropped].map(([what, n]) => `removed ${what}${n > 1 ? ` (x${n})` : ''}`);
+  const warnings = [...b.dropped].map(([what, n]) => `${what.startsWith('clamped ') ? '' : 'removed '}${what}${n > 1 ? ` (x${n})` : ''}`);
   return { ok: true, svg: out, warnings };
 }
 
