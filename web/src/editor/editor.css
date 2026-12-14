@@ -143,7 +143,7 @@ body.ed-lock {
   display: flex;
   align-items: center;
   gap: 6px;
-  max-width: calc(100% - 150px);
+  max-width: calc(100% - 162px); /* keeps clear of Undo + Save (the pill shrinks with an ellipsis) */
 }
 .ed-pill-btn {
   text-align: left;
