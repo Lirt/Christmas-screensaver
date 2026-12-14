@@ -22,8 +22,8 @@ the MCP URL; falls back to the request host).
 ## Production run
 
 ```sh
-npm run build      # Vite -> web/dist
-ADMIN_PIN=123456 npm start   # serves web/dist, /content, /api on :3000
+npm run build      # Vite -> web/dist, esbuild -> dist-server/index.mjs
+ADMIN_PIN=123456 npm start   # serves web/dist, /content, /api on :3000 (tsx; `npm run start:bundle` runs the bundle with plain node, like Docker)
 ```
 
 ## Deploy to Fly.io

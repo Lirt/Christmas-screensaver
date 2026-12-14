@@ -8,8 +8,9 @@ Needs Node 22.13+ (built-in `node:sqlite`).
 npm install
 npm run dev        # server on :3000 (tsx watch) + Vite on :5173 (proxies /api /mcp /svg /content /sandbox.js)
 npm run typecheck  # shared/, server/, web/ and scripts/
-npm run build      # Vite -> web/dist
-npm start          # production mode: serves web/dist, /content and /api on :3000
+npm run build      # Vite -> web/dist, esbuild -> dist-server/index.mjs (the whole server in one file)
+npm start          # production mode via tsx: serves web/dist, /content and /api on :3000
+npm run start:bundle  # same, but runs the bundle with plain node (what the Docker image does)
 ```
 
 Open http://localhost:5173 for the phone app and http://localhost:5173/wall for the wall.
@@ -49,14 +50,14 @@ fly deploy -a <app> --primary-region fra --vm-size performance-1x --ha=false
 
 Later: `fly deploy -a <app>`. Check: `curl https://<app>.fly.dev/api/health`.
 
-The Docker image is `node:24-slim`. It installs dependencies (dev ones too, because `tsx` runs the server), builds the web app and runs `npm start`.
+The Docker image is multi-stage. The build stage (`node:24-slim`) runs `npm ci` with dev dependencies, builds the web app with Vite and bundles the server with esbuild into `dist-server/index.mjs` (all npm dependencies inside, so no `tsx` and no `node_modules` at runtime). The final `node:24-slim` stage holds only `dist-server/`, `web/dist/`, `content/` and `web/src/sandbox/sandbox-worker.js` (served as-is by `/sandbox.js`) and runs `node dist-server/index.mjs`. The server resolves `content/`, `web/dist` and the worker relative to the bundle's parent directory (`ROOT_DIR` in `server/config.ts`), so the bundle must stay one level below the app root. `node:24-alpine` should shrink it further (`node:sqlite` is part of the node binary) but has not been tested.
 
 ## Backup: run on a laptop
 
 If the venue network or Fly misbehaves:
 
 ```sh
-npm run build && ADMIN_PIN=123456 PUBLIC_URL=<tunnel url> npm start
+npm run build && ADMIN_PIN=123456 PUBLIC_URL=<tunnel url> npm start   # or npm run start:bundle
 cloudflared tunnel --url http://localhost:3000
 ```
 
