@@ -20,6 +20,7 @@ const apiAvailable = () => !!(document.fullscreenEnabled || fsDoc().webkitFullsc
 const isFullscreen = () => !!(document.fullscreenElement || fsDoc().webkitFullscreenElement);
 const mq = (q: string) => typeof matchMedia === 'function' && matchMedia(q).matches;
 
+const isIPhone = () => /iPhone|iPod/.test(navigator.userAgent);
 const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 /** Opened from the home screen (iOS `navigator.standalone`, or an installed PWA on Android). */
 const isInstalled = () =>
@@ -30,6 +31,8 @@ const isPhone = () => mq('(pointer: coarse)') && Math.min(screen.width, screen.h
 type Mode = 'toggle' | 'ios-help' | null;
 function currentMode(): Mode {
   if (!isPhone()) return null;
+  // iPhone WebKit may report the API but only videos can go full screen there: always show the how-to.
+  if (isIPhone()) return isInstalled() ? null : 'ios-help';
   if (apiAvailable()) return 'toggle';
   if (isIos() && !isInstalled()) return 'ios-help';
   return null;
@@ -37,7 +40,7 @@ function currentMode(): Mode {
 
 /** Whether the iPhone "Add to Home Screen" tip makes sense here (iPhone Safari, not yet installed). */
 export function canShowIosHint(): boolean {
-  return isPhone() && !apiAvailable() && isIos() && !isInstalled();
+  return isPhone() && (isIPhone() || (!apiAvailable() && isIos())) && !isInstalled();
 }
 
 const useHelp = create<{ open: boolean; set: (open: boolean) => void }>((set) => ({ open: false, set: (open) => set({ open }) }));
@@ -53,7 +56,8 @@ async function toggleFullscreen(): Promise<void> {
       else await el.webkitRequestFullscreen?.();
     }
   } catch {
-    /* refused (no user gesture, policy): nothing to do */
+    /* refused (no user gesture, policy): on iOS show the Home Screen how-to instead */
+    if (isIos()) openAddToHomeScreenHelp();
   }
 }
 
