@@ -579,6 +579,23 @@ button.ed-menu-item:focus-visible {
 .ed-layer-eye.is-round.is-off .ed-layer-eye-icon {
   background: none;
 }
+.ed-layer-eye {
+  position: relative;
+}
+.ed-layer-eye-tag {
+  position: absolute;
+  left: -3px;
+  bottom: -3px;
+  min-width: 17px;
+  height: 17px;
+  border-radius: 9px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 17px;
+  text-align: center;
+}
 .ed-layer-eye:active:not(.is-last) {
   transform: translateY(3px);
   box-shadow: 0 0 0 #8cc8ea;

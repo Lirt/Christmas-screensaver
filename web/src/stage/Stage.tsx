@@ -77,16 +77,16 @@ export interface Orbit3d {
   /** Being dragged right now: follow the finger without the easing transition. */
   live?: boolean;
 }
-export const DEFAULT_ORBIT: Orbit3d = { yaw: -38, pitch: -8, zoom: 1 };
+export const DEFAULT_ORBIT: Orbit3d = { yaw: -42, pitch: -8, zoom: 1 };
 export const ORBIT_YAW_MAX = 75;
 export const ORBIT_PITCH_MAX = 35;
 export const ORBIT_ZOOM_MIN = 0.6;
 export const ORBIT_ZOOM_MAX = 2;
 
-const LAYER_GAP_Z = 330;
+export const LAYER_GAP_Z = 400;
 const PERSPECTIVE_3D = 3400;
 /** Scales the stack down so the turned, spread-out stack fits the scene area. */
-const FIT_3D = 0.66;
+const FIT_3D = 0.62;
 const TILT_FLAT = 'scale(1) rotateX(0deg) rotateY(0deg)';
 const tilt3d = (o: Orbit3d) => `scale(${FIT_3D * o.zoom}) rotateX(${o.pitch}deg) rotateY(${o.yaw}deg)`;
 /** Matches the .stage-tilt / .stage-layer transform transition (0.7 s) plus a little slack. */
