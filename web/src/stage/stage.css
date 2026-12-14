@@ -198,6 +198,30 @@
   display: none;
 }
 
+/* ---------- Quality tiers (quality.ts: q-high / q-medium / q-low on <html>; docs/spec/architecture.md "Performance") ---------- */
+/* High quality, animated SVG art (base layers, stickers, svg items; svgInfo.ts detects it): its own compositing layer,
+   so the SVG's repaint every animation frame does not re-raster the static art and items sharing its layer.
+   Opacity, not transform: a will-change: transform layer keeps its raster scale and goes blurry on editor zoom. */
+.stage-anim {
+  will-change: opacity;
+}
+/* Low: the glow is a static soft light behind the item. No drop-shadow filter: over an animated child (sway, bob)
+   the GPU re-blurs it every frame, which weak phone GPUs cannot afford. */
+.q-low .fx-glow > * {
+  filter: none;
+}
+.q-low .fx-glow::before {
+  display: block;
+  animation: none;
+  opacity: 0.8;
+}
+
+/* A stage scrolled out of view (Stage.tsx observeOffscreen) holds still. */
+.stage-off .stage-box *,
+.stage-off .stage-box *::before {
+  animation-play-state: paused !important;
+}
+
 /* While a gesture runs (the editor sets these on the scene host, see editorStore markGesture): decorations hold
    still, and while the view itself moves the stage is one composited layer (the pan just moves pixels; set only
    during the gesture: a permanent layer this big costs a lot of memory on phones). */

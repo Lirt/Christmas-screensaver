@@ -46,8 +46,9 @@ function guessQuality(): Quality {
   const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
   const cores = navigator.hardwareConcurrency || 4;
   const coarse = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
-  if ((mem != null && mem <= 2) || cores <= 2) return 'low';
-  if (coarse && ((mem != null && mem <= 4) || cores <= 4)) return 'medium';
+  if ((mem != null && mem <= 2) || (mem != null && cores <= 2)) return 'low';
+  // Phones without deviceMemory (iOS Safari, Firefox) report few or fake cores: medium, the governor goes on from there.
+  if (coarse && (mem == null || mem <= 4 || cores <= 4)) return 'medium';
   return 'high';
 }
 
@@ -81,4 +82,99 @@ export function subscribeQuality(l: Listener): () => void {
 /** React hook: the current tier, re-rendering when it changes. */
 export function useQuality(): Quality {
   return useSyncExternalStore(subscribeQuality, getQuality, getQuality);
+}
+
+// ---------- Frame-time governor ----------
+
+/** Window length of one verdict, ms. */
+const GOV_WINDOW_MS = 2500;
+/** Ignore this long after start (page load, first decodes) and after the page becomes visible again. */
+const GOV_SETTLE_MS = 3000;
+/** A window is bad when the median frame interval is over this (~38 fps)... */
+const GOV_BAD_MEDIAN_MS = 26;
+/** ...or more than GOV_BAD_SHARE of its frames take longer than this (missed two vsyncs at 60 Hz). */
+const GOV_SLOW_FRAME_MS = 34;
+const GOV_BAD_SHARE = 0.25;
+/** Bad windows in a row before stepping down. */
+const GOV_BAD_WINDOWS = 2;
+/** Intervals longer than this are not frames (tab switch, a long task we do not judge, debugger): ignored. */
+const GOV_GAP_MS = 400;
+
+let governorStarted = false;
+
+/**
+ * Starts the frame-time governor (once per page; later calls do nothing). A light requestAnimationFrame sampler,
+ * active only while the page is visible: when two windows of ~2.5 s in a row are bad (median interval > 26 ms, or
+ * > 25% of frames > 34 ms) it steps the tier down one level (high -> medium -> low). It never steps back up (no
+ * oscillation) and does nothing while the tier is forced with ?quality=. Tier changes are logged to the console.
+ */
+export function startQualityGovernor(): void {
+  if (governorStarted || typeof window === 'undefined' || typeof requestAnimationFrame === 'undefined') return;
+  governorStarted = true;
+  if (forced) {
+    console.info(`[quality] ${current} (forced with ?quality=, governor off)`);
+    return;
+  }
+  console.info(`[quality] ${current} (device guess)`);
+
+  let raf = 0;
+  let last = 0;
+  let ignoreUntil = performance.now() + GOV_SETTLE_MS;
+  let windowStart = 0;
+  let samples: number[] = [];
+  let badRun = 0;
+
+  const verdict = () => {
+    if (samples.length < 20) return; // a page that hardly draws (or a long freeze) says nothing about smoothness
+    const sorted = [...samples].sort((a, b) => a - b);
+    const median = sorted[Math.floor(sorted.length / 2)];
+    const slow = samples.filter((d) => d > GOV_SLOW_FRAME_MS).length / samples.length;
+    const bad = median > GOV_BAD_MEDIAN_MS || slow > GOV_BAD_SHARE;
+    badRun = bad ? badRun + 1 : 0;
+    if (badRun < GOV_BAD_WINDOWS) return;
+    badRun = 0;
+    const i = QUALITY_ORDER.indexOf(current);
+    if (i >= QUALITY_ORDER.length - 1) return;
+    const next = QUALITY_ORDER[i + 1];
+    console.info(`[quality] ${current} -> ${next} (median frame ${median.toFixed(1)} ms, ${(slow * 100).toFixed(0)}% slow frames)`);
+    setQuality(next);
+    ignoreUntil = performance.now() + GOV_SETTLE_MS; // let the cheaper tier settle before judging it
+  };
+
+  const frame = (t: number) => {
+    raf = requestAnimationFrame(frame);
+    const d = last ? t - last : 0;
+    last = t;
+    if (t < ignoreUntil || !d || d > GOV_GAP_MS) {
+      windowStart = t;
+      samples = [];
+      return;
+    }
+    samples.push(d);
+    if (t - windowStart >= GOV_WINDOW_MS) {
+      verdict();
+      windowStart = t;
+      samples = [];
+    }
+    if (current === 'low') stop(); // nothing lower to go to
+  };
+
+  const stop = () => {
+    cancelAnimationFrame(raf);
+    raf = 0;
+  };
+  const start = () => {
+    if (raf || document.hidden || current === 'low') return;
+    last = 0;
+    samples = [];
+    badRun = 0;
+    ignoreUntil = performance.now() + GOV_SETTLE_MS;
+    raf = requestAnimationFrame(frame);
+  };
+  document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+  // Forced later (not possible today, but cheap to honour): stop judging.
+  subscribeQuality(() => {
+    if (forced || current === 'low') stop();
+  });
+  start();
 }
