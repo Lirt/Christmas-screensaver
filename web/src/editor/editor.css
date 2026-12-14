@@ -137,7 +137,7 @@ body.ed-lock {
 /* ---------- corner controls ---------- */
 .ed-topleft {
   position: absolute;
-  left: 10px;
+  left: max(10px, env(safe-area-inset-left));
   top: calc(10px + env(safe-area-inset-top));
   z-index: 10;
   display: flex;
