@@ -46,6 +46,8 @@ interface Rec {
   pixelH: number;
   active: boolean;
   status: string | null;
+  /** Frames mode: receives every finished frame (and owns the bitmap). Undefined in canvas mode. */
+  onFrame?: (bitmap: ImageBitmap) => void;
   /** null: no worker has this canvas (hung code, or the worker died and a fresh canvas is on its way). */
   att: Attachment | null;
 }
@@ -129,6 +131,11 @@ export class SandboxHost implements PoolClient {
     );
   }
 
+  /** Frames mode (attachFrames): needs a Worker and OffscreenCanvas with transferToImageBitmap, no DOM canvas. */
+  static get framesSupported(): boolean {
+    return typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && 'transferToImageBitmap' in OffscreenCanvas.prototype;
+  }
+
   private recs = new Map<string, Rec>();
   private listeners = new Map<string, Set<SandboxListener>>();
 
@@ -150,6 +157,22 @@ export class SandboxHost implements PoolClient {
   /** Transfers control of `canvas` (a fresh element, never transferred before) to a pooled worker. */
   attach(item: SandboxItem, canvas: HTMLCanvasElement, opts: AttachOptions): void {
     if (!SandboxHost.supported) return;
+    this.attachRec(item, canvas, opts);
+  }
+
+  /**
+   * Frames mode: no DOM canvas. The worker draws on its own OffscreenCanvas and posts every finished frame as a
+   * transferred ImageBitmap to `onFrame`, which owns it and must close it. At most 2 frames are in flight per
+   * attachment (the host acks right after `onFrame` returns), so a slow main thread never builds a queue. Inactive
+   * items (setActive(false), SandboxPause, hidden tab) post nothing. Everything else (update, setFps,
+   * setPixelRatioCap, quality tier, watchdog / onReattachNeeded -> call attachFrames again) works as in canvas mode.
+   */
+  attachFrames(item: SandboxItem, opts: AttachOptions & { onFrame: (bitmap: ImageBitmap) => void }): void {
+    if (!SandboxHost.framesSupported) return;
+    this.attachRec(item, null, opts, opts.onFrame);
+  }
+
+  private attachRec(item: SandboxItem, canvas: HTMLCanvasElement | null, opts: AttachOptions, onFrame?: (bitmap: ImageBitmap) => void): void {
     if (this.recs.has(item.id)) this.detach(item.id);
     const q = getQuality();
     const cap = opts.pixelRatioCap ?? 1;
@@ -164,6 +187,7 @@ export class SandboxHost implements PoolClient {
       pixelH,
       active: opts.active ?? true,
       status: null,
+      onFrame,
       att: null,
     };
     this.recs.set(item.id, rec);
@@ -175,9 +199,12 @@ export class SandboxHost implements PoolClient {
       return;
     }
     pool.clearHung(item.id);
-    canvas.width = pixelW;
-    canvas.height = pixelH;
-    const offscreen = canvas.transferControlToOffscreen();
+    let offscreen: OffscreenCanvas | undefined;
+    if (canvas) {
+      canvas.width = pixelW;
+      canvas.height = pixelH;
+      offscreen = canvas.transferControlToOffscreen();
+    }
     rec.att = pool.attach(this, item.id, rec.sig, {
       type: 'add',
       kind: item.kind,
@@ -282,6 +309,21 @@ export class SandboxHost implements PoolClient {
     rec.status = null;
     // The canvas of the dead worker is gone. Ask the owner for a fresh one.
     this.emitReattach(att.itemId);
+  }
+
+  poolFrame(att: Attachment, bitmap: ImageBitmap): void {
+    const rec = this.recs.get(att.itemId);
+    // Frames still in flight after setActive(false) / detach are dropped, so "inactive" really means silence.
+    if (rec && rec.att === att && rec.active && rec.onFrame) {
+      try {
+        rec.onFrame(bitmap);
+      } catch (e) {
+        console.error('sandbox onFrame failed', e);
+      }
+    } else {
+      bitmap.close();
+    }
+    getSandboxPool().send(att, { type: 'ack', id: att.id });
   }
 
   // ---- internals ----

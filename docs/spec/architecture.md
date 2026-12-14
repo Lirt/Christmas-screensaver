@@ -184,6 +184,14 @@ inside the stage. Layer order of choice: explicit `layer`, the user's picked lay
   grid (asked for 10) high 10, medium 8, low 6. Canvas pixels per stage px: high as asked, medium at most 1.25, low at
   most 1; low also limits a canvas to 640x360. `CodeCanvas` caps the device pixel ratio per tier (2 / 1.5 / 1), which
   matters on phones (dpr 2.5-3). A tier change updates running items without recompiling.
+- **Frames mode** (`SandboxHost.attachFrames`, hook `useSandboxFrames`): for the WebGL scene renderer. No DOM canvas: the
+  worker makes its own `OffscreenCanvas`, draws as usual (same compile, budgets, tier fps, pixel caps) and posts each
+  finished frame as a transferred `ImageBitmap` to `onFrame`, which owns and closes it. Flow control: at most 2 frames in
+  flight per attachment, the host acks right after `onFrame` returns, so a slow main thread builds no queue. Inactive items
+  (`setActive(false)`, `<SandboxPause>`, hidden tab, endless-loop culprit) post nothing; frames still in flight after
+  `setActive(false)` or `detach` are closed, not delivered. Watchdog, `update`, `setFps`, `setPixelRatioCap`, quality tier and
+  statuses behave as in canvas mode; on `onReattachNeeded` call `attachFrames` again (the hook does). Static content keeps
+  posting at its fps. Feature test: `SandboxHost.framesSupported`. Dev check: `/dev/sandbox` (frames section).
 - Tixy draws default dots/squares of one colour as one path per colour (one fill instead of one per cell).
 - The worker deletes or shadows `fetch`, `XMLHttpRequest`, `WebSocket`, `importScripts`, timers, `eval`, `Function`, workers and similar.
   This guards against accidents. It is not a boundary against hostile code.
