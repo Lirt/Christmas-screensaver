@@ -94,7 +94,7 @@ No server-side AI. Three ways to get AI help:
 **Magic pen flow.** The user scribbles in Magic pen. The sketch shows as a dashed box "waiting for your AI agent".
 The user can describe it ("What is it?", or "Describe it for your AI agent" in the Edit tab). Then they tell their
 agent "make my sketch nice". The agent reads the sketch (strokes and description) and replaces it with an SVG in
-the same place. Until then the sketch has only that free-text description.
+the same place. Until then the sketch has only that free-text description (up to 1500 characters); in the scene it shows only "Ask your AI to make it nice".
 
 **What agents can do:** read the scene and its anchors, list stickers, add stickers, SVG, code and tixy, move,
 resize or delete items, and read and replace sketches. If the user picked a layer, the agent's new things go there

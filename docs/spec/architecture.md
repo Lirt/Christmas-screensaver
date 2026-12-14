@@ -137,7 +137,7 @@ Numbers are in `shared/limits.ts`. Limits are per scene or global, **never per I
 - **App CSP:** `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self'; frame-ancestors 'none'` (plus fonts from self and data).
 - **SVG cleaning** (server, before storing): parse as XML, root must be `<svg>`, keep only an allowlist of elements, drop scripts, `foreignObject`, `on*`
   attributes, external references and `@import`, clamp heavy filter values. Max 150 KB and 5000 elements. User SVGs are shown through `<img>`, and `/svg/` has its own CSP, so a miss still cannot run script.
-- **Per scene:** 300 items, 2000 item rows ever created, 3 MB of SVG, 1.5 MB of item data, 20 KB per code item, 2000 points per stroke, sketches 40 strokes and 4000 points.
+- **Per scene:** 300 items, 2000 item rows ever created, 3 MB of SVG, 1.5 MB of item data, 20 KB per code item, 2000 points per stroke, sketches 40 strokes, 4000 points and a 1500-character description (the editor shows "N letters left" from 200 left).
 - **Request:** body 1 MB, 100 ops per request, ops at 30 per second per scene (burst 120), shared by the editor and MCP.
 - **Whole wall:** 400 scenes. New scenes are limited to 30 per minute (burst 60). Joining an existing nickname is never limited.
 - **Status writes:** 2 changes per item per 5 seconds. Ignored while voting.
