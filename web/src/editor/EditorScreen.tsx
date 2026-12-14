@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useState } from 'react';
 import { STAGE_H, STAGE_W } from '@shared';
 import { useSession, type PhoneSession } from '../session';
 import { AddToHomeScreenDialog, FullscreenMenuItem } from '../ui';
-import { StatusPill, closeScene, openScene, saveNow, useScene, useSceneStore } from '../sync';
+import { StatusAvatar, StatusPill, StatusSummary, closeScene, openScene, saveNow, statusText, useScene, useSceneStore, useSyncStatus } from '../sync';
 import { useReplayTips } from '../join';
 import { useEditor, type Rect } from './editorStore';
 import { clearHistory, undo } from './actions';
@@ -98,6 +98,8 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
   // The voting pill (vote/PhoneVoteLayer) floats bottom-centre: keep it clear of the sheet and panels.
   // The pill adds its own 12 px; phones have no zoom pill any more.
   const phone = layout !== 'laptop';
+  const nickname = scene?.nickname ?? session.nickname;
+  const sync = useSyncStatus();
   const floatBottom = layout === 'portrait' ? geo.bottomInset : 0;
   const floatRight = geo.rightInset;
   useEffect(() => {
@@ -118,8 +120,14 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
       <FloatingToolbar minTop={topMsg ? 124 : 62} />
 
       <div className="ed-topleft">
-        <button className="ed-pill-btn" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-label="Your scene: menu">
-          <StatusPill nickname={scene?.nickname ?? session.nickname} />
+        <button
+          className={`ed-pill-btn${phone ? ' ed-pill-btn--avatar' : ''}`}
+          onClick={() => setMenu((m) => !m)}
+          aria-expanded={menu}
+          aria-label={`Your scene: menu (${nickname}, ${statusText(sync.status, sync.pendingCount)})`}
+          title={phone ? `${nickname} · ${statusText(sync.status, sync.pendingCount)}` : undefined}
+        >
+          {phone ? <StatusAvatar nickname={nickname} /> : <StatusPill nickname={nickname} />}
         </button>
         <AiButton />
         <Layers3dButton />
@@ -128,6 +136,7 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
           <>
             <div className="ed-menu-backdrop" onPointerDown={() => setMenu(false)} />
             <div className="ed-menu" role="menu">
+              {phone ? <StatusSummary nickname={nickname} /> : null}
               <button
                 role="menuitem"
                 className="ed-menu-item"

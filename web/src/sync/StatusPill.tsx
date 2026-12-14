@@ -35,6 +35,44 @@ const STATUS_COLOR: Record<SyncStatus, string> = {
   paused: '#9A6B00',
 };
 
+function avatarColor(nickname: string): string {
+  let h = 0;
+  for (const c of nickname) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return AVATAR_COLORS[h % AVATAR_COLORS.length];
+}
+
+const DOT_COLOR: Record<SyncStatus, string> = {
+  saved: '#22A45D',
+  saving: '#FFC531',
+  offline: '#D7322A',
+  paused: '#C98F00',
+};
+
+/** Phones: just the coloured initial circle with a tiny save-status dot (the name and text live in the menu). */
+export function StatusAvatar({ nickname, className }: { nickname: string; className?: string }) {
+  const { status } = useSyncStatus();
+  const initial = (nickname.trim()[0] ?? '?').toUpperCase();
+  return (
+    <span className={['sync-avatar', className].filter(Boolean).join(' ')} style={{ background: avatarColor(nickname) }} aria-hidden="true">
+      {initial}
+      <span className={`sync-avatar-dot is-${status}`} style={{ background: DOT_COLOR[status] }} />
+    </span>
+  );
+}
+
+/** Nickname + save status text, shown at the top of the phone menu. */
+export function StatusSummary({ nickname }: { nickname: string }) {
+  const { status, pendingCount } = useSyncStatus();
+  return (
+    <div className="ed-menu-head" role="status" aria-live="polite">
+      <div className="ed-menu-head-name">{nickname}</div>
+      <div className="ed-menu-head-status" style={{ color: STATUS_COLOR[status] }}>
+        {statusText(status, pendingCount)}
+      </div>
+    </div>
+  );
+}
+
 /** The editor's top-left corner pill: avatar initial, nickname, save status (PhonePortrait.dc.html). */
 export function StatusPill({ nickname, status, pendingCount, className, style }: StatusPillProps) {
   const live = useSyncStatus();

@@ -19,6 +19,6 @@ export {
 } from './store';
 export { useScene, useItems, useSyncStatus, useSvgResolver } from './hooks';
 export { useWallFeed, type WallFeed } from './useWallFeed';
-export { StatusPill, statusText, type StatusPillProps } from './StatusPill';
+export { StatusPill, StatusAvatar, StatusSummary, statusText, type StatusPillProps } from './StatusPill';
 export { api, request, ApiError, getClientId } from './api';
 export { applyOps, keepIdentity, sortItems, type ItemMap } from './merge';

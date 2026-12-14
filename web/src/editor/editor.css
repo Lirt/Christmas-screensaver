@@ -152,15 +152,6 @@ body.ed-lock {
 .ed-root.has-undo:not([data-layout='laptop']) .ed-topleft {
   max-width: calc(100% - 184px);
 }
-/* Narrow phone with Undo showing: the AI button keeps just its icon so the nickname still fits. */
-@media (max-width: 380px) {
-  .ed-root.has-undo:not([data-layout='laptop']) .ed-ai-btn {
-    padding: 0 9px;
-  }
-  .ed-root.has-undo:not([data-layout='laptop']) .ed-ai-btn span {
-    display: none;
-  }
-}
 .ed-pill-btn {
   text-align: left;
   border: 0;
@@ -173,6 +164,74 @@ body.ed-lock {
 }
 .ed-pill-btn .sync-pill {
   max-width: min(240px, 62vw);
+}
+/* Phones: the user menu is just the round avatar (nickname and save status are in the menu). */
+.ed-pill-btn--avatar {
+  flex: none;
+  position: relative;
+}
+.sync-avatar {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 3px solid #fff;
+  box-sizing: border-box;
+  box-shadow: 0 3px 0 #8cc8ea;
+  color: #fff;
+  font-family: var(--font-head);
+  font-size: 19px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ed-pill-btn--avatar:active .sync-avatar {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 #8cc8ea;
+}
+.sync-avatar-dot {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  border: 2.5px solid #fff;
+  box-sizing: border-box;
+  box-shadow: 0 1px 0 rgba(23, 50, 92, 0.25);
+}
+.sync-avatar-dot.is-saving {
+  animation: sync-dot-pulse 0.9s ease-in-out infinite;
+}
+@keyframes sync-dot-pulse {
+  50% {
+    transform: scale(0.7);
+    opacity: 0.7;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sync-avatar-dot.is-saving {
+    animation: none;
+  }
+}
+.ed-menu-head {
+  padding: 6px 12px 8px;
+  margin-bottom: 2px;
+  border-bottom: 2px solid var(--field);
+  line-height: 1.2;
+  min-width: 0;
+}
+.ed-menu-head-name {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--navy);
+  overflow-wrap: anywhere;
+}
+.ed-menu-head-status {
+  font-size: 12px;
+  font-weight: 700;
 }
 .ed-round-btn {
   flex: none;
