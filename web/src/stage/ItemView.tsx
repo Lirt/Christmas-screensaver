@@ -11,6 +11,8 @@ export interface ItemViewProps {
   svgSrc?: string | null;
   fps: number;
   scale: number;
+  /** Wall tiles and other small stages: cheaper decorations (fewer twinkle groups, coarser glow sprites). */
+  lite?: boolean;
   onPointerDown?: (item: Item, e: ReactPointerEvent<HTMLDivElement>) => void;
 }
 
@@ -22,7 +24,7 @@ export function defaultSvgSrc(item: SvgItem): string | null {
   return item.data.svgRev > 0 ? svgUrl(item.id, item.data.svgRev) : null;
 }
 
-function Content({ item, svgSrc, fps, scale }: Omit<ItemViewProps, 'onPointerDown'>) {
+function Content({ item, svgSrc, fps, scale, lite }: Omit<ItemViewProps, 'onPointerDown'>) {
   switch (item.kind) {
     case 'sticker':
       return <Picture src={stickerUrl(item.data.sticker)} w={item.w} h={item.h} svg />;
@@ -31,9 +33,9 @@ function Content({ item, svgSrc, fps, scale }: Omit<ItemViewProps, 'onPointerDow
     case 'image':
       return <Picture src={item.data.src} w={item.w} h={item.h} svg={false} />;
     case 'brush':
-      return <BrushView item={item} />;
+      return <BrushView item={item} lite={lite} />;
     case 'lights':
-      return <LightsView item={item} />;
+      return <LightsView item={item} lite={lite} />;
     case 'sketch':
       return <SketchView item={item} />;
     case 'code':
@@ -44,7 +46,7 @@ function Content({ item, svgSrc, fps, scale }: Omit<ItemViewProps, 'onPointerDow
   }
 }
 
-function ItemViewImpl({ item, svgSrc, fps, scale, onPointerDown }: ItemViewProps) {
+function ItemViewImpl({ item, svgSrc, fps, scale, lite, onPointerDown }: ItemViewProps) {
   const style: CSSProperties = {
     width: item.w,
     height: item.h,
@@ -52,7 +54,7 @@ function ItemViewImpl({ item, svgSrc, fps, scale, onPointerDown }: ItemViewProps
   };
   if (onPointerDown) style.pointerEvents = 'auto';
 
-  let inner: ReactNode = <Content item={item} svgSrc={svgSrc} fps={fps} scale={scale} />;
+  let inner: ReactNode = <Content item={item} svgSrc={svgSrc} fps={fps} scale={scale} lite={lite} />;
   const effects = item.effects?.length ? EFFECT_ORDER.filter((e) => item.effects.includes(e)) : [];
   if (effects.length) {
     // Random-looking but stable phase per item so a wall full of swaying trees doesn't move in lockstep.
@@ -80,7 +82,7 @@ function ItemViewImpl({ item, svgSrc, fps, scale, onPointerDown }: ItemViewProps
 
 /** Memoised by item identity (the sync store keeps unchanged items identical) and the few render inputs. */
 export const ItemView = memo(ItemViewImpl, (a, b) =>
-  a.item === b.item && a.svgSrc === b.svgSrc && a.fps === b.fps && a.onPointerDown === b.onPointerDown &&
+  a.item === b.item && a.svgSrc === b.svgSrc && a.fps === b.fps && a.lite === b.lite && a.onPointerDown === b.onPointerDown &&
   // scale only matters to code/tixy items (canvas resolution)
   (a.scale === b.scale || (a.item.kind !== 'code' && a.item.kind !== 'tixy')),
 );
