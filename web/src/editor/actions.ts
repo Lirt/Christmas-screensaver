@@ -81,29 +81,37 @@ interface UndoEntry {
 }
 
 const stack: UndoEntry[] = [];
+/** Entries that were undone (newest last). A new user action clears it. */
+const redoStack: UndoEntry[] = [];
 const MAX_UNDO = 100;
 const COALESCE_MS = 1000;
+
+function syncCounts() {
+  useEditor.setState({ undoCount: stack.length, redoCount: redoStack.length });
+}
 
 function record(ops: InverseOp[], key?: string) {
   const now = Date.now();
   const last = stack[stack.length - 1];
+  redoStack.length = 0; // a new action ends the redo branch
   if (key && last?.key === key && now - last.at < COALESCE_MS) {
     last.at = now; // keep the oldest inverse: undo goes back to before the whole run
   } else {
     stack.push({ ops, key, at: now });
     if (stack.length > MAX_UNDO) stack.shift();
   }
-  useEditor.setState({ undoCount: stack.length });
+  syncCounts();
 }
 
-/** Forget the undo stack (scene closed). */
+/** Forget the undo and redo stacks (scene closed). */
 export function clearHistory() {
   stack.length = 0;
-  useEditor.setState({ undoCount: 0 });
+  redoStack.length = 0;
+  syncCounts();
 }
 
 function remapId(from: string, to: string) {
-  for (const e of stack)
+  for (const e of [...stack, ...redoStack])
     for (const op of e.ops) {
       if (op.type === 'restore') {
         if (op.item.id === from) op.item = { ...op.item, id: to } as Item;
@@ -111,21 +119,29 @@ function remapId(from: string, to: string) {
     }
 }
 
-/** Undo the last change. Returns false if there was nothing to undo. */
-export async function undo(): Promise<boolean> {
-  if (!canEdit()) return false;
-  const entry = stack.pop();
-  useEditor.setState({ undoCount: stack.length });
-  if (!entry) return false;
+/**
+ * Applies an entry and returns the entry that reverts it (its mirror image), or null if nothing was applied.
+ * Undo applies a stack entry and files the mirror on the redo stack; redo does the opposite, so both directions
+ * share this one function. The mirror is built from the live items just before each op:
+ *   patch   -> patch back to the values the fields have right now
+ *   delete  -> restore the item as it is right now (a new id: deleted ids stay tombstoned on the server)
+ *   restore -> delete the re-created item
+ */
+async function applyEntry(entry: UndoEntry): Promise<UndoEntry | null> {
+  const mirror: InverseOp[] = [];
   for (const op of [...entry.ops].reverse()) {
     const cur = items();
     if (op.type === 'patch') {
-      if (cur[op.id]) patchItem(op.id, op.fields);
+      const now = cur[op.id];
+      if (!now) continue;
+      mirror.push({ type: 'patch', id: op.id, fields: pick(now, Object.keys(op.fields) as (keyof ItemPatch)[]) });
+      patchItem(op.id, op.fields);
     } else if (op.type === 'delete') {
-      if (cur[op.id]) {
-        deleteItem(op.id);
-        if (editor().selectedId === op.id) editor().select(null);
-      }
+      const now = cur[op.id];
+      if (!now) continue;
+      mirror.push({ type: 'restore', item: now });
+      deleteItem(op.id);
+      if (editor().selectedId === op.id) editor().select(null);
     } else {
       const old = op.item;
       const id = nanoid();
@@ -141,9 +157,37 @@ export async function undo(): Promise<boolean> {
       void _rev;
       putItem({ ...rest, id } as Item, svg != null ? { svg } : undefined);
       remapId(old.id, id);
+      mirror.push({ type: 'delete', id });
       editor().select(id);
     }
   }
+  return mirror.length ? { ops: mirror, at: Date.now() } : null;
+}
+
+/** Undo the last change. Returns false if there was nothing to undo. */
+export async function undo(): Promise<boolean> {
+  if (!canEdit()) return false;
+  const entry = stack.pop();
+  syncCounts();
+  if (!entry) return false;
+  const mirror = await applyEntry(entry);
+  if (mirror) redoStack.push(mirror);
+  syncCounts();
+  return true;
+}
+
+/** Redo the last undone change. Returns false if there was nothing to redo. */
+export async function redo(): Promise<boolean> {
+  if (!canEdit()) return false;
+  const entry = redoStack.pop();
+  syncCounts();
+  if (!entry) return false;
+  const mirror = await applyEntry(entry);
+  if (mirror) {
+    stack.push(mirror);
+    if (stack.length > MAX_UNDO) stack.shift();
+  }
+  syncCounts();
   return true;
 }
 

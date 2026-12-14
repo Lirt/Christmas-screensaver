@@ -6,7 +6,7 @@ import { AddToHomeScreenDialog, FullscreenMenuItem } from '../ui';
 import { StatusAvatar, StatusPill, StatusSummary, closeScene, openScene, saveNow, statusText, useScene, useSceneStore, useSyncStatus } from '../sync';
 import { useReplayTips } from '../join';
 import { useEditor, type Rect } from './editorStore';
-import { clearHistory, undo } from './actions';
+import { clearHistory, redo, undo } from './actions';
 import { computeGeometry, fitInRect, homeZoomFor, layoutFor, useScreenSize } from './geometry';
 import { SceneView } from './SceneView';
 import { SelectionGuard } from './SelectionGuard';
@@ -66,6 +66,7 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
   const view3d = useEditor((s) => s.view3d);
   const view = useEditor((s) => s.view);
   const undoCount = useEditor((s) => s.undoCount);
+  const redoCount = useEditor((s) => s.redoCount);
   const toast = useEditor((s) => s.toast);
 
   const [rotateTip, setRotateTip] = useState(() => {
@@ -89,7 +90,6 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
   }, [layout]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [menu, setMenu] = useState(false);
-  const showUndo = undoCount > 0 && !readOnly;
 
   const right = geo.rightInset + (layout === 'laptop' ? 16 : 10);
   const bottom = geo.bottomInset + (layout === 'laptop' ? 16 : 10);
@@ -113,7 +113,7 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
   }, [floatBottom, floatRight]);
 
   return (
-    <div className={`ed-root bg-phone${showUndo ? ' has-undo' : ''}`} data-layout={layout}>
+    <div className={`ed-root bg-phone`} data-layout={layout}>
       <SceneView baseId={baseId} />
       <SceneTipTarget view={view.scale ? view : fitInRect(fr)} free={fr} />
       <SelectionGuard />
@@ -179,16 +179,24 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
 
       <div className="ed-topright" style={{ right }}>
         {phone ? <WholeButton /> : null}
-        {showUndo ? (
-          <button className="ed-round-btn ed-round-btn--lg" onClick={() => void undo()} aria-label="Undo" title="Undo (Ctrl/Cmd+Z)">
+        <button className="ed-round-btn ed-round-btn--lg" onClick={() => void undo()} disabled={undoCount === 0 || readOnly} aria-label="Undo" title="Undo (Ctrl/Cmd+Z)">
+          <UndoIcon size={18} />
+        </button>
+        <button
+          className="ed-round-btn ed-round-btn--lg"
+          onClick={() => void redo()}
+          disabled={redoCount === 0 || readOnly}
+          aria-label="Redo"
+          title="Redo (Ctrl/Cmd+Shift+Z)"
+        >
+          <span className="ed-mirror">
             <UndoIcon size={18} />
-          </button>
-        ) : null}
-        <button className="ed-save" onClick={() => void saveNow()} aria-label="Save now" title="Save now (Ctrl/Cmd+S)">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#187A43" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          </span>
+        </button>
+        <button className="ed-round-btn ed-round-btn--lg" onClick={() => void saveNow()} aria-label="Save now" title="Save now (Ctrl/Cmd+S)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#187A43" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M5 12l5 5L20 7" />
           </svg>
-          Save
         </button>
       </div>
 
