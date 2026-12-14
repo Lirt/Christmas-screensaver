@@ -87,6 +87,8 @@ export const SANDBOX = {
   throttledFps: 15,
   /** Frame time above which an item is paused ("paused: too slow"). */
   pauseMs: 25,
+  /** One worker serves many items: after this much drawing in one frame tick the rest waits for the next tick. */
+  tickBudgetMs: 12,
   /** No heartbeat for this long = endless loop, terminate the worker. */
   watchdogMs: 1000,
   /** Wall grid view runs code/tixy at this fps. */

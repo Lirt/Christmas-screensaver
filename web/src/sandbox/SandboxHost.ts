@@ -1,17 +1,21 @@
 import type { CodeItem, TixyItem } from '@shared';
 import { SANDBOX } from '@shared';
-import { STATUS_ENDLESS_LOOP, type HostToWorker, type WorkerToHost } from './protocol';
+import { getQuality, subscribeQuality, type Quality } from '../stage/quality';
+import { STATUS_ENDLESS_LOOP } from './protocol';
+import { getSandboxPool, type Attachment, type PoolClient } from './SandboxPool';
 
 export type SandboxItem = CodeItem | TixyItem;
 
 export interface AttachOptions {
-  /** Frame cap: e.g. SANDBOX.gridFps (10) in the wall grid, 60 in focus/editor. */
+  /** Frame cap: e.g. SANDBOX.gridFps (10) in the wall grid, 60 in focus/editor. The quality tier can lower it. */
   fps: number;
   /**
-   * Max canvas pixels per stage px (default 1). The canvas is also limited to 960x540 px. Can be changed later with
-   * `setPixelRatioCap`. A good value is the stage scale times devicePixelRatio.
+   * Max canvas pixels per stage px (default 1). The canvas is also limited to 960x540 px (640x360 on the low quality
+   * tier). Can be changed later with `setPixelRatioCap`. A good value is the stage scale times devicePixelRatio.
    */
   pixelRatioCap?: number;
+  /** False = start paused (offscreen / covered). See `setActive`. Default true. */
+  active?: boolean;
 }
 
 export interface SandboxListener {
@@ -33,43 +37,90 @@ export interface SandboxHostOptions {
 interface Rec {
   item: SandboxItem;
   sig: string;
+  /** What the owner asked for ... */
+  reqFps: number;
+  reqCap: number;
+  /** ... and what is in effect after the quality tier (these are what the worker was told). */
   fps: number;
-  cap: number;
   pixelW: number;
   pixelH: number;
+  active: boolean;
   status: string | null;
+  /** null: no worker has this canvas (hung code, or the worker died and a fresh canvas is on its way). */
+  att: Attachment | null;
 }
 
-const WORKER_URL = '/sandbox.js';
-const WATCHDOG_TICK_MS = 250;
+// ---- quality tier (web/src/stage/quality.ts): lower frame rates and smaller canvases on weak devices ----
 
-/** What makes the worker recompile or resize: the data and the box. Position, rotation, z... do not. */
-function signature(item: SandboxItem): string {
-  return `${item.kind}|${item.w}x${item.h}|${JSON.stringify(item.data)}`;
+/** Frame cap of the tier. `req` >= 30 is a live view (editor, focus, tour), below that the wall grid. */
+export function tierFps(req: number, q: Quality): number {
+  if (q === 'high') return req;
+  const live = req >= 30;
+  return Math.min(req, q === 'medium' ? (live ? 30 : 8) : live ? 20 : 6);
+}
+/** Canvas px per stage px cap of the tier. */
+function tierRatio(q: Quality): number {
+  return q === 'high' ? Infinity : q === 'medium' ? 1.25 : 1;
+}
+function tierMax(q: Quality): { w: number; h: number } {
+  return q === 'low' ? { w: 640, h: 360 } : { w: SANDBOX.maxCanvasW, h: SANDBOX.maxCanvasH };
 }
 
 /** Canvas size in px for an item box of w x h stage px. */
-export function canvasPixels(w: number, h: number, cap = 1): { pixelW: number; pixelH: number } {
-  const ratio = Math.min(Math.max(cap, 0.05), SANDBOX.maxCanvasW / Math.max(w, 1), SANDBOX.maxCanvasH / Math.max(h, 1));
+export function canvasPixels(
+  w: number,
+  h: number,
+  cap = 1,
+  maxW: number = SANDBOX.maxCanvasW,
+  maxH: number = SANDBOX.maxCanvasH,
+): { pixelW: number; pixelH: number } {
+  const ratio = Math.min(Math.max(cap, 0.05), maxW / Math.max(w, 1), maxH / Math.max(h, 1));
   return {
-    pixelW: Math.max(1, Math.min(SANDBOX.maxCanvasW, Math.round(w * ratio))),
-    pixelH: Math.max(1, Math.min(SANDBOX.maxCanvasH, Math.round(h * ratio))),
+    pixelW: Math.max(1, Math.min(maxW, Math.round(w * ratio))),
+    pixelH: Math.max(1, Math.min(maxH, Math.round(h * ratio))),
   };
 }
 
+function pixelsFor(item: SandboxItem, cap: number, q: Quality): { pixelW: number; pixelH: number } {
+  const m = tierMax(q);
+  return canvasPixels(item.w, item.h, Math.min(cap, tierRatio(q)), m.w, m.h);
+}
+
+/** What makes the worker recompile or resize: the data and the box. Position, rotation, z... do not. Cached per data object. */
+const dataJson = new WeakMap<object, string>();
+function signature(item: SandboxItem): string {
+  let json = dataJson.get(item.data);
+  if (json === undefined) {
+    json = JSON.stringify(item.data);
+    dataJson.set(item.data, json);
+  }
+  return `${item.kind}|${item.w}x${item.h}|${json}`;
+}
+
+/** Hosts with attachments, so a change of the quality tier reaches them. */
+const liveHosts = new Set<SandboxHost>();
+let qualitySubscribed = false;
+function trackHost(host: SandboxHost): void {
+  liveHosts.add(host);
+  if (qualitySubscribed) return;
+  qualitySubscribed = true;
+  subscribeQuality(() => liveHosts.forEach((h) => h.applyQuality()));
+}
+
 /**
- * One SandboxHost per scene view (one `<Stage>`). It owns one classic Worker (`/sandbox.js`), created lazily.
+ * One SandboxHost per scene view (one `<Stage>`): a light client of the page-wide worker pool (SandboxPool.ts), which
+ * runs the items on a few shared workers (`/sandbox.js`, created lazily). The host keeps per item state (status,
+ * frame rate, canvas size), applies the quality tier, and tells the owner when a canvas died.
  *
  * Canvases can be transferred to the worker only once. So every `attach()` needs a FRESH <canvas> element (React
  * StrictMode, remounts and worker restarts all end up here). `<SandboxCanvas>` creates the element inside an effect
  * and recreates it on `onReattachNeeded`.
  *
- * Watchdog: no heartbeat for SANDBOX.watchdogMs while items are attached -> the worker is terminated. The item that was
- * running at that moment (the worker posts `busy` before running user code) is marked `paused: endless loop?`, every
- * other item is re-attached on a new worker (onReattachNeeded). If the culprit is unknown, all code items are marked
- * paused and only the tixy items are re-attached. Editing the paused item (`update` with other data) clears the state.
+ * Watchdog (in the pool): a worker without heartbeat for SANDBOX.watchdogMs is terminated. The item that was running
+ * is marked `paused: endless loop?` (in every stage showing it), every other item of that worker is re-attached on
+ * another worker (onReattachNeeded). Editing the paused item (`update` with other data) clears the state.
  */
-export class SandboxHost {
+export class SandboxHost implements PoolClient {
   static get supported(): boolean {
     return (
       typeof Worker !== 'undefined' &&
@@ -78,18 +129,8 @@ export class SandboxHost {
     );
   }
 
-  private worker: Worker | null = null;
-  private ready = false;
   private recs = new Map<string, Rec>();
   private listeners = new Map<string, Set<SandboxListener>>();
-  /** id -> signature of code that killed a worker. Survives detach/attach, cleared by editing the item. */
-  private hung = new Map<string, string>();
-  private lastBeat = 0;
-  private lastCheck = 0;
-  private lastBusy: string | null = null;
-  private restarts: number[] = [];
-  private timer: ReturnType<typeof setInterval> | null = null;
-  private hidden = false;
 
   constructor(private readonly options: SandboxHostOptions = {}) {}
 
@@ -106,29 +147,49 @@ export class SandboxHost {
     };
   }
 
-  /** Transfers control of `canvas` (a fresh element, never transferred before) to the worker. */
+  /** Transfers control of `canvas` (a fresh element, never transferred before) to a pooled worker. */
   attach(item: SandboxItem, canvas: HTMLCanvasElement, opts: AttachOptions): void {
     if (!SandboxHost.supported) return;
     if (this.recs.has(item.id)) this.detach(item.id);
+    const q = getQuality();
     const cap = opts.pixelRatioCap ?? 1;
-    const { pixelW, pixelH } = canvasPixels(item.w, item.h, cap);
-    const rec: Rec = { item, sig: signature(item), fps: opts.fps, cap, pixelW, pixelH, status: null };
+    const { pixelW, pixelH } = pixelsFor(item, cap, q);
+    const rec: Rec = {
+      item,
+      sig: signature(item),
+      reqFps: opts.fps,
+      reqCap: cap,
+      fps: tierFps(opts.fps, q),
+      pixelW,
+      pixelH,
+      active: opts.active ?? true,
+      status: null,
+      att: null,
+    };
     this.recs.set(item.id, rec);
-    if (this.hung.get(item.id) === rec.sig) {
+    trackHost(this);
+    const pool = getSandboxPool();
+    if (pool.isHung(item.id, rec.sig)) {
       // The same code already hung a worker: do not run it again until it is edited.
       this.setStatus(item.id, STATUS_ENDLESS_LOOP);
       return;
     }
-    this.hung.delete(item.id);
-    const worker = this.ensureWorker();
+    pool.clearHung(item.id);
     canvas.width = pixelW;
     canvas.height = pixelH;
     const offscreen = canvas.transferControlToOffscreen();
-    this.send(
-      worker,
-      { type: 'add', id: item.id, kind: item.kind, canvas: offscreen, w: item.w, h: item.h, pixelW, pixelH, data: item.data, fps: opts.fps },
-      [offscreen],
-    );
+    rec.att = pool.attach(this, item.id, rec.sig, {
+      type: 'add',
+      kind: item.kind,
+      canvas: offscreen,
+      w: item.w,
+      h: item.h,
+      pixelW,
+      pixelH,
+      data: item.data,
+      fps: rec.fps,
+    });
+    if (!rec.active) pool.send(rec.att, { type: 'active', id: rec.att.id, active: false });
   }
 
   /** New item data or size. No-op when nothing relevant changed, so it is safe to call on every render. */
@@ -136,149 +197,108 @@ export class SandboxHost {
     const rec = this.recs.get(item.id);
     if (!rec) return;
     const sig = signature(item);
-    if (sig === rec.sig) return;
+    if (sig === rec.sig) {
+      rec.item = item;
+      return;
+    }
     rec.item = item;
     rec.sig = sig;
-    if (this.hung.has(item.id) || !this.worker) {
+    const pool = getSandboxPool();
+    if (!rec.att) {
       // The canvas is dead (worker killed): needs a fresh one. Editing clears the paused state.
-      this.hung.delete(item.id);
+      pool.clearHung(item.id);
       rec.status = null;
       this.emitReattach(item.id);
       return;
     }
-    const { pixelW, pixelH } = canvasPixels(item.w, item.h, rec.cap);
+    rec.att.sig = sig;
+    pool.clearHung(item.id);
+    const { pixelW, pixelH } = pixelsFor(item, rec.reqCap, getQuality());
     rec.pixelW = pixelW;
     rec.pixelH = pixelH;
-    this.send(this.worker, { type: 'update', id: item.id, data: item.data, w: item.w, h: item.h, pixelW, pixelH, fps: rec.fps });
+    pool.send(rec.att, { type: 'update', id: rec.att.id, data: item.data, w: item.w, h: item.h, pixelW, pixelH, fps: rec.fps });
   }
 
   /** Changes the canvas resolution (e.g. the stage was scaled). Keeps the running state. Cheap when nothing changes. */
   setPixelRatioCap(id: string, cap: number): void {
     const rec = this.recs.get(id);
-    if (!rec || rec.cap === cap) return;
-    rec.cap = cap;
-    const { pixelW, pixelH } = canvasPixels(rec.item.w, rec.item.h, cap);
-    if (pixelW === rec.pixelW && pixelH === rec.pixelH) return;
-    rec.pixelW = pixelW;
-    rec.pixelH = pixelH;
-    if (this.worker && !this.hung.has(id)) this.send(this.worker, { type: 'resize', id, pixelW, pixelH });
+    if (!rec || rec.reqCap === cap) return;
+    rec.reqCap = cap;
+    this.resize(rec, getQuality());
   }
 
   detach(id: string): void {
     const rec = this.recs.get(id);
     if (!rec) return;
     this.recs.delete(id);
-    if (this.worker) this.send(this.worker, { type: 'remove', id });
+    if (rec.att) getSandboxPool().detach(rec.att);
+    if (this.recs.size === 0) liveHosts.delete(this);
   }
 
   setFps(id: string, fps: number): void {
     const rec = this.recs.get(id);
-    if (!rec || rec.fps === fps) return;
-    rec.fps = fps;
-    if (this.worker) this.send(this.worker, { type: 'fps', id, fps });
+    if (!rec || rec.reqFps === fps) return;
+    rec.reqFps = fps;
+    this.refps(rec, getQuality());
   }
 
-  /** Terminates the worker and forgets the items. The host can be used again afterwards (React StrictMode does that). */
+  /** false = skip this item (offscreen, covered by an overlay, hidden): no frames, the canvas keeps its last picture. */
+  setActive(id: string, active: boolean): void {
+    const rec = this.recs.get(id);
+    if (!rec || rec.active === active) return;
+    rec.active = active;
+    if (rec.att) getSandboxPool().send(rec.att, { type: 'active', id: rec.att.id, active });
+  }
+
+  /** Detaches all items. The host can be used again afterwards (React StrictMode does that). */
   dispose(): void {
-    this.stopWorker();
+    const pool = getSandboxPool();
+    for (const rec of this.recs.values()) if (rec.att) pool.detach(rec.att);
     this.recs.clear();
-    this.lastBusy = null;
+    liveHosts.delete(this);
+  }
+
+  /** The quality tier changed: new frame caps and canvas sizes for all items. */
+  applyQuality(): void {
+    const q = getQuality();
+    for (const rec of this.recs.values()) {
+      this.refps(rec, q);
+      this.resize(rec, q);
+    }
+  }
+
+  // ---- PoolClient ----
+
+  poolStatus(att: Attachment, status: string): void {
+    const rec = this.recs.get(att.itemId);
+    if (rec && rec.att === att) this.setStatus(att.itemId, status);
+  }
+
+  poolDead(att: Attachment, culprit: boolean): void {
+    const rec = this.recs.get(att.itemId);
+    if (!rec || rec.att !== att) return;
+    rec.att = null;
+    if (culprit) return; // status already set
+    rec.status = null;
+    // The canvas of the dead worker is gone. Ask the owner for a fresh one.
+    this.emitReattach(att.itemId);
   }
 
   // ---- internals ----
 
-  private send(worker: Worker, msg: HostToWorker, transfer: Transferable[] = []): void {
-    worker.postMessage(msg, transfer);
+  private refps(rec: Rec, q: Quality): void {
+    const fps = tierFps(rec.reqFps, q);
+    if (fps === rec.fps) return;
+    rec.fps = fps;
+    if (rec.att) getSandboxPool().send(rec.att, { type: 'fps', id: rec.att.id, fps });
   }
 
-  private ensureWorker(): Worker {
-    if (this.worker) return this.worker;
-    const worker = new Worker(WORKER_URL);
-    this.worker = worker;
-    this.ready = false;
-    this.lastBeat = this.lastCheck = performance.now();
-    worker.onmessage = (ev: MessageEvent<WorkerToHost>) => {
-      if (worker !== this.worker) return;
-      const msg = ev.data;
-      switch (msg.type) {
-        case 'ready':
-          this.ready = true;
-          this.lastBeat = performance.now();
-          break;
-        case 'heartbeat':
-          this.lastBeat = performance.now();
-          break;
-        case 'busy':
-          this.lastBusy = msg.id;
-          break;
-        case 'status':
-          if (this.recs.has(msg.id)) this.setStatus(msg.id, msg.status);
-          break;
-      }
-    };
-    worker.onerror = (ev) => {
-      if (worker !== this.worker) return;
-      ev.preventDefault();
-      if (!this.ready) {
-        // The script itself failed to load or start: nothing will run.
-        for (const id of this.recs.keys()) this.setStatus(id, 'error: sandbox could not start');
-      }
-    };
-    this.timer = setInterval(() => this.watchdog(), WATCHDOG_TICK_MS);
-    if (typeof document !== 'undefined') {
-      document.addEventListener('visibilitychange', this.onVisibility);
-      this.hidden = document.hidden;
-      if (this.hidden) this.send(worker, { type: 'pause' });
-    }
-    return worker;
-  }
-
-  private stopWorker(): void {
-    if (this.worker) this.worker.terminate();
-    this.worker = null;
-    this.ready = false;
-    if (this.timer) clearInterval(this.timer);
-    this.timer = null;
-    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.onVisibility);
-  }
-
-  private onVisibility = (): void => {
-    this.hidden = document.hidden;
-    this.lastBeat = this.lastCheck = performance.now();
-    if (this.worker) this.send(this.worker, { type: this.hidden ? 'pause' : 'resume' });
-  };
-
-  private watchdog(): void {
-    const now = performance.now();
-    const late = now - this.lastCheck > WATCHDOG_TICK_MS * 3; // the main thread itself was blocked: not the worker's fault
-    this.lastCheck = now;
-    if (late) this.lastBeat = now;
-    if (!this.worker || !this.ready || this.hidden || this.recs.size === 0) return;
-    if (now - this.lastBeat <= SANDBOX.watchdogMs) return;
-    this.restartAfterHang();
-  }
-
-  private restartAfterHang(): void {
-    const now = performance.now();
-    this.restarts = this.restarts.filter((t) => now - t < 10_000);
-    this.restarts.push(now);
-    const culprit = this.lastBusy && this.recs.has(this.lastBusy) ? this.lastBusy : null;
-    const repeated = this.restarts.length >= 3; // hangs again and again and we cannot tell who: give up on everything
-    this.stopWorker();
-    this.lastBusy = null;
-    const reattach: string[] = [];
-    for (const [id, rec] of this.recs) {
-      const guilty = culprit ? id === culprit : rec.item.kind === 'code' || repeated;
-      if (guilty) {
-        this.hung.set(id, rec.sig);
-        this.setStatus(id, STATUS_ENDLESS_LOOP);
-      } else {
-        rec.status = null;
-        reattach.push(id);
-      }
-    }
-    // The canvases of the dead worker are gone. Ask the owners for fresh ones.
-    for (const id of reattach) this.emitReattach(id);
+  private resize(rec: Rec, q: Quality): void {
+    const { pixelW, pixelH } = pixelsFor(rec.item, rec.reqCap, q);
+    if (pixelW === rec.pixelW && pixelH === rec.pixelH) return;
+    rec.pixelW = pixelW;
+    rec.pixelH = pixelH;
+    if (rec.att) getSandboxPool().send(rec.att, { type: 'resize', id: rec.att.id, pixelW, pixelH });
   }
 
   private setStatus(id: string, status: string): void {
