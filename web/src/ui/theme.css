@@ -105,8 +105,10 @@ button {
 a {
   color: var(--navy);
 }
-a:hover {
-  color: var(--navy-dark);
+@media (hover: hover) and (pointer: fine) {
+  a:hover {
+    color: var(--navy-dark);
+  }
 }
 h1,
 h2,

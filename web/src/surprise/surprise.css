@@ -461,8 +461,10 @@
     box-shadow 0.08s ease,
     background-color 0.15s;
 }
-.cert-bar__tool:hover:not(:disabled) {
-  background: #dff0fb;
+@media (hover: hover) and (pointer: fine) {
+  .cert-bar__tool:hover:not(:disabled) {
+    background: #dff0fb;
+  }
 }
 .cert-bar__tool:active:not(:disabled),
 .cert-bar__call:active {

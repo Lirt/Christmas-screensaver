@@ -1,4 +1,4 @@
-// Edit tab (TECH-PLAN §10): selected item's name and layer, effect chips, Size and Turn sliders, flip, order, undo.
+// Edit tab (TECH-PLAN §10): selected item's name and layer, effect chips, Size and Turn sliders, flip, order.
 import { useEffect, useRef } from 'react';
 import { LAYERS, MAX_ITEM_SIZE, type Effect, type Item, type ItemPatch } from '@shared';
 import { setDragPreview, useSceneStore } from '../../sync';
@@ -17,7 +17,6 @@ import {
   sendBackward,
   sizeFor,
   toggleEffect,
-  undo,
   updateItem,
 } from '../actions';
 import { LAYER_NAMES, itemName } from '../stickers';
@@ -73,7 +72,6 @@ function useLiveEdit(item: Item | undefined) {
 export function EditTab() {
   const id = useEditor((s) => s.selectedId);
   const readOnly = useEditor((s) => s.readOnly);
-  const undoCount = useEditor((s) => s.undoCount);
   const item = useSceneStore((s) => (id ? s.items[id] : undefined));
   const live = useLiveEdit(item);
 
@@ -85,11 +83,6 @@ export function EditTab() {
         </svg>
         <div className="ed-empty-title">Nothing selected</div>
         <div className="ed-empty-text">Tap something in the scene to give it effects, resize or turn it.</div>
-        {undoCount > 0 && !readOnly ? (
-          <button className="ed-soft-btn" onClick={() => void undo()}>
-            <UndoIcon /> Undo
-          </button>
-        ) : null}
       </div>
     );
   }
@@ -216,11 +209,6 @@ export function EditTab() {
           </svg>
           Delete
         </button>
-        {undoCount > 0 ? (
-          <button className="ed-soft-btn" onClick={() => void undo()} disabled={readOnly}>
-            <UndoIcon /> Undo
-          </button>
-        ) : null}
       </div>
     </div>
   );
