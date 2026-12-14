@@ -21,5 +21,14 @@ export default defineConfig({
       '/sandbox.js': server,
     },
   },
-  build: { outDir: 'dist', emptyOutDir: true, sourcemap: false },
+  build: {
+    outDir: 'dist',
+    emptyOutDir: true,
+    sourcemap: false,
+    // shared/schemas.ts (zod, server-side validation) builds its schemas at module level; the web app uses none of
+    // them, so let the bundler drop it (and zod) instead of keeping it for "side effects".
+    rolldownOptions: {
+      treeshake: { moduleSideEffects: (id: string) => !/[\\/]shared[\\/]schemas\.ts$/.test(id) },
+    },
+  },
 });
