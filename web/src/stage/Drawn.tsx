@@ -290,10 +290,10 @@ export function LightsView({ item, twinkle = true, lite = false }: { item: Light
 }
 
 export function SketchView({ item }: { item: SketchItem }) {
-  const { points, strokes, box, hint } = item.data;
+  const { points, strokes, box } = item.data;
   const bw = box?.[0] || item.w;
   const bh = box?.[1] || item.h;
-  const fs = Math.max(22, Math.min(40, Math.min(item.w, item.h) * 0.075));
+  const fs = Math.max(14, Math.min(26, Math.min(item.w, item.h) * 0.048));
   return (
     <div className="stage-sketch">
       <div className="stage-sketch-box" />
@@ -302,7 +302,6 @@ export function SketchView({ item }: { item: SketchItem }) {
       </DrawnSvg>
       <div className="stage-sketch-label" style={{ fontSize: fs }}>
         <span>Ask your AI to make it nice</span>
-        {hint ? <span className="stage-sketch-hint">“{hint}”</span> : null}
       </div>
     </div>
   );

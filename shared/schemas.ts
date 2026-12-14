@@ -10,6 +10,7 @@ import {
   MAX_ITEM_SIZE,
   MAX_STROKES_PER_SKETCH,
   MAX_NAME_CHARS,
+  MAX_SKETCH_HINT_CHARS,
   MAX_OPS_PER_REQUEST,
   MAX_SVG_BYTES,
   MAX_POINTS_PER_STROKE,
@@ -60,7 +61,7 @@ export const SketchDataSchema = z
   .object({
     points,
     strokes: z.array(points).max(MAX_STROKES_PER_SKETCH).optional(),
-    hint: z.string().max(300).optional(),
+    hint: z.string().max(MAX_SKETCH_HINT_CHARS).optional(),
     box,
   })
   .refine((d) => d.points.length + (d.strokes?.reduce((n, s) => n + s.length, 0) ?? 0) <= MAX_POINTS_PER_SKETCH, {
