@@ -2,7 +2,7 @@
   {
     "id": "village",
     "name": "Snowy village",
-    "blurb": "Roofs and chimneys"
+    "blurb": "Cottages under the Tatras"
   },
   {
     "id": "forest",
@@ -13,6 +13,16 @@
     "id": "snowfield",
     "name": "Snowfield",
     "blurb": "Draw everything yourself"
+  },
+  {
+    "id": "tatras",
+    "name": "High Tatras · Rainer's hut",
+    "blurb": "Stone hut below Tatra peaks"
+  },
+  {
+    "id": "telgart",
+    "name": "Telgárt viaduct",
+    "blurb": "Stone viaduct, little red train"
   },
   {
     "id": "workshop",
