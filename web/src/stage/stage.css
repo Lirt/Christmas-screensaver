@@ -50,6 +50,16 @@
 .stage--3d .stage-layer.is-dimmed {
   opacity: 0.22;
 }
+.stage--3d .stage-layer.is-dimmed * {
+  pointer-events: none !important;
+}
+/* Editor eye buttons: a plane at the same depth as its layer, above it, not faded with it. */
+.stage-layer-ui {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: transform 0.7s var(--ease-pop, cubic-bezier(0.2, 0.8, 0.2, 1));
+}
 .stage--3d .stage-layer--sky {
   box-shadow: 0 30px 0 #8cc8ea;
 }

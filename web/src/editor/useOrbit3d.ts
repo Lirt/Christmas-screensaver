@@ -22,6 +22,7 @@ export function useOrbit3d(hostRef: RefObject<HTMLElement | null>) {
     el.style.cursor = 'grab';
     const down = (e: PointerEvent) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if ((e.target as Element | null)?.closest?.('[data-no-orbit]')) return; // the layer eye buttons
       e.stopPropagation();
       if (e.isPrimary) pts.clear();
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });

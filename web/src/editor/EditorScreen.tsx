@@ -16,7 +16,7 @@ import { Panel } from './Panel';
 import { ToolBadge } from './ToolBadge';
 import { AddFx } from './AddFx';
 import { AiButton } from './AiButton';
-import { Layers3dLegend, LayersMenu } from './LayerControls';
+import { LayersMenu } from './LayerControls';
 import { UndoIcon } from './tabs/EditTab';
 import { useShortcuts } from './useShortcuts';
 import { loadStickers } from './stickers';
@@ -216,13 +216,6 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
         </div>
       ) : null}
 
-      <Layers3dLegend
-        style={
-          layout === 'portrait'
-            ? { left: 0, right: 0, bottom: bottom - 2, justifyContent: 'center' }
-            : { left: 10, top: '50%', transform: 'translateY(-50%)' }
-        }
-      />
       <Minimap baseId={baseId} style={{ left: 10, bottom }} />
       {phone ? null : <ZoomPill style={{ right, bottom }} />}
 

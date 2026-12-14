@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, type DragEvent, type PointerEvent as Re
 import { STAGE_H, STAGE_W, clamp, type Item } from '@shared';
 import { Stage } from '../stage';
 import { api, setDragPreview, useItems, useSceneStore, useSvgResolver } from '../sync';
+import { layerEyes } from './Layer3dEyes';
 import { clientToStagePoint, selectVisibleLayers, setSceneHost, useEditor, type EditorTab } from './editorStore';
 import { useOrbit3d } from './useOrbit3d';
 import { normRot, pickItem, sizeFor, updateItem } from './actions';
@@ -64,7 +65,6 @@ export function SceneView({ baseId }: { baseId: string | null }) {
   const view3d = useEditor((s) => s.view3d);
   const activeLayer = useEditor((s) => s.activeLayer);
   const orbit = useEditor((s) => s.orbit);
-  const dimmedLayers = useEditor((s) => s.dimmedLayers);
   const visibleLayers = useEditor(selectVisibleLayers);
   const animate = useEditor((s) => s.gesture == null && s.base.scale > 0);
   const tool = useEditor((s) => s.sceneTool);
@@ -435,7 +435,7 @@ export function SceneView({ baseId }: { baseId: string | null }) {
         view3d={view3d}
         activeLayer={activeLayer}
         orbit={orbit}
-        dimmedLayers={dimmedLayers}
+        layerExtra={layerEyes}
         visibleLayers={visibleLayers}
         viewTransform={view}
         viewTransition={animate ? 'transform .3s cubic-bezier(.2,.8,.2,1)' : 'none'}

@@ -1,4 +1,5 @@
 import {
+  Fragment,
   memo,
   useCallback,
   useEffect,
@@ -38,6 +39,8 @@ export interface StageProps {
   visibleLayers?: Layer[] | null;
   /** Layers drawn see-through (3D, so you can look through them). */
   dimmedLayers?: Layer[] | null;
+  /** Editor only: extra UI at each layer's plane in 3D (e.g. the eye buttons). `k` = screen px per stage px. Not drawn in flat view. */
+  layerExtra?: (layer: Layer, k: number) => ReactNode;
   /** How the stage fits its container when no viewTransform is given. Default contain. */
   fit?: StageFit;
   /** Overrides the fit: stage px -> container px (the editor's zoom/pan). */
@@ -159,6 +162,7 @@ export function Stage({
   orbit = null,
   visibleLayers = null,
   dimmedLayers = null,
+  layerExtra,
   fit = 'contain',
   viewTransform,
   viewTransition,
@@ -218,22 +222,32 @@ export function Stage({
           className={`stage-tilt${styles3d ? ' is-3d' : ''}${tilted && orbit?.live ? ' is-live' : ''}`}
           style={{ transform: !styles3d ? undefined : tilted ? tilt3d(orbit ?? DEFAULT_ORBIT) : TILT_FLAT }}
         >
-          {LAYERS.map((layer, i) => (
-            <LayerView
-              key={layer}
-              layer={layer}
-              baseId={baseId}
-              items={byLayer[layer]}
-              z={styles3d ? (tilted ? (i - (LAYERS.length - 1) / 2) * LAYER_GAP_Z : 0) : null}
-              hidden={visibleLayers != null && !visibleLayers.includes(layer)}
-              dimmed={view3d && dimmedLayers != null && dimmedLayers.includes(layer)}
-              active={view3d && activeLayer === layer}
-              fps={fps}
-              scale={t.scale}
-              onItemPointerDown={onItemPointerDown}
-              resolveSvgSrc={resolveSvgSrc}
-            />
-          ))}
+          {LAYERS.map((layer, i) => {
+            const z = styles3d ? (tilted ? (i - (LAYERS.length - 1) / 2) * LAYER_GAP_Z : 0) : null;
+            const off = visibleLayers != null && !visibleLayers.includes(layer);
+            return (
+              <Fragment key={layer}>
+                <LayerView
+                  layer={layer}
+                  baseId={baseId}
+                  items={byLayer[layer]}
+                  z={z}
+                  hidden={off && !view3d}
+                  dimmed={view3d && (off || (dimmedLayers != null && dimmedLayers.includes(layer)))}
+                  active={view3d && activeLayer === layer}
+                  fps={fps}
+                  scale={t.scale}
+                  onItemPointerDown={onItemPointerDown}
+                  resolveSvgSrc={resolveSvgSrc}
+                />
+                {view3d && layerExtra ? (
+                  <div className="stage-layer-ui" style={z == null ? undefined : { transform: `translateZ(${z + 2}px)` }}>
+                    {layerExtra(layer, t.scale * FIT_3D * (orbit?.zoom ?? 1))}
+                  </div>
+                ) : null}
+              </Fragment>
+            );
+          })}
         </div>
         {children != null ? <div className="stage-overlay">{children}</div> : null}
       </div>

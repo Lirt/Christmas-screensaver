@@ -12,7 +12,6 @@
  *     activeLayer             always null now (no layer picking); SceneView still passes it to the Stage's 3D highlight
  *     view3d                  layers pulled apart in 3D (view only: drag orbits, no editing on the scene)
  *     orbit                   3D pose {yaw, pitch, zoom, live}; reset when 3D is left
- *     dimmedLayers            layers shown see-through in 3D (the eye buttons); reset when 3D is left
  *     visibleLayers           layer filter (the Layers popover in the top row): layers drawn and hit-testable (all four by default)
  *     readOnly                true while voting (voteState != 'closed'); actions refuse and toast
  *     zoom, view, viewport    zoom factor (1 = whole scene), Stage viewTransform, visible free area (host px)
@@ -105,7 +104,6 @@ export interface EditorState {
   activeLayer: Layer | null;
   view3d: boolean;
   orbit: Orbit3d;
-  dimmedLayers: Layer[];
   visibleLayers: Layer[];
   readOnly: boolean;
   zoom: number;
@@ -137,7 +135,6 @@ export interface EditorState {
   setView3d: (on: boolean) => void;
   /** Turns/tips/zooms the 3D stack (clamped). `live` = a drag is running (no easing). */
   setOrbit: (o: Partial<Orbit3d>) => void;
-  toggleDimmed: (layer: Layer) => void;
   /** Laptop layer filter. One visible layer also becomes the active layer for new items. */
   setVisibleLayers: (layers: Layer[]) => void;
   zoomTo: (z: number, anchor?: { x: number; y: number }) => void;
@@ -209,7 +206,6 @@ const initial = {
   activeLayer: null as Layer | null,
   view3d: false,
   orbit: DEFAULT_ORBIT,
-  dimmedLayers: [] as Layer[],
   visibleLayers: [...LAYERS] as Layer[],
   readOnly: false,
   zoom: 1,
@@ -227,7 +223,7 @@ const initial = {
 };
 
 /** What leaving the 3D view resets. */
-const LEAVE_3D = { view3d: false, orbit: DEFAULT_ORBIT, dimmedLayers: [] as Layer[] };
+const LEAVE_3D = { view3d: false, orbit: DEFAULT_ORBIT };
 
 let toastId = 0;
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
@@ -269,10 +265,6 @@ export const useEditor = create<EditorState>()((set, get) => ({
         live: o.live ?? c.live,
       },
     });
-  },
-  toggleDimmed: (layer) => {
-    const d = get().dimmedLayers;
-    set({ dimmedLayers: d.includes(layer) ? d.filter((l) => l !== layer) : [...d, layer] });
   },
   setVisibleLayers: (layers) => {
     const next = LAYERS.filter((l) => layers.includes(l));
