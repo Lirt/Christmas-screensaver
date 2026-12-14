@@ -59,7 +59,7 @@ function Body({ children }: { children: ReactNode }) {
   return (
     <div className="ed-panel-body" data-tab={tab}>
       {readOnly && tab !== 'ai' && tab !== 'layers' ? (
-        <div className="ed-paused-note">Editing is paused while voting is open.</div>
+        <div className="ed-paused-note">Editing is paused for voting.</div>
       ) : null}
       {children}
     </div>
