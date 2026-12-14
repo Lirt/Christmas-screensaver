@@ -20,13 +20,13 @@ const apiAvailable = () => !!(document.fullscreenEnabled || fsDoc().webkitFullsc
 const isFullscreen = () => !!(document.fullscreenElement || fsDoc().webkitFullscreenElement);
 const mq = (q: string) => typeof matchMedia === 'function' && matchMedia(q).matches;
 
-const isIPhone = () => /iPhone|iPod/.test(navigator.userAgent);
+export const isIPhone = () => /iPhone|iPod/.test(navigator.userAgent);
 const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 /** Opened from the home screen (iOS `navigator.standalone`, or an installed PWA on Android). */
-const isInstalled = () =>
+export const isInstalled = () =>
   (navigator as Navigator & { standalone?: boolean }).standalone === true || mq('(display-mode: standalone)') || mq('(display-mode: fullscreen)');
 /** Touch phone or small tablet; laptops do not need the button. */
-const isPhone = () => mq('(pointer: coarse)') && Math.min(screen.width, screen.height) <= 820;
+export const isPhone = () => mq('(pointer: coarse)') && Math.min(screen.width, screen.height) <= 820;
 
 type Mode = 'toggle' | 'ios-help' | null;
 function currentMode(): Mode {

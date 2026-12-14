@@ -4,7 +4,7 @@ import { useSession } from '../session';
 import { api, ApiError } from '../sync/api';
 import { forgetSceneLocal } from '../sync/store';
 import { Stage } from '../stage';
-import { Icon, Sheet, ToyButton, AddToHomeScreenDialog, canShowIosHint, openAddToHomeScreenHelp } from '../ui';
+import { Icon, Sheet, ToyButton, InstallOffer } from '../ui';
 import { randomNickname } from './nicknames';
 import { Logo } from './Logo';
 import './join.css';
@@ -222,9 +222,8 @@ function NicknameStep() {
   };
 
   const showProblem = touched && problem;
-  const [iosTip] = useState(canShowIosHint); // iPhone Safari, not installed: offer the full-screen how-to
   return (
-    <main className={`bg-phone join-screen join-screen--nick${iosTip ? ' join-screen--tip' : ''}`}>
+    <main className={`bg-phone join-screen join-screen--nick`}>
       <div className="join-body join-body--nick">
         <div className="join-col">
           <Header />
@@ -287,19 +286,11 @@ function NicknameStep() {
             {busy ? 'One moment...' : "Let's go"}
             {!busy && <Icon name="chevron-right" size={24} strokeWidth={3} />}
           </ToyButton>
-          {iosTip ? (
-            <p className="join-foot join-foot--tip">
-              Tip:{' '}
-              <button type="button" className="join-linkbtn" onClick={openAddToHomeScreenHelp}>
-                add to Home Screen for full screen
-              </button>
-            </p>
-          ) : null}
         </form>
       </div>
       <Hill />
 
-      {iosTip ? <AddToHomeScreenDialog /> : null}
+      <InstallOffer idle={() => name === '' && document.activeElement !== inputRef.current} />
       <Sheet open={!!team} onClose={pickAnother}>
         {team && (
           <div className="join-team">
