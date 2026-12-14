@@ -336,7 +336,6 @@ export function SceneView({ baseId }: { baseId: string | null }) {
     <div
       ref={onHost}
       className="ed-scene"
-      data-tip="scene"
       style={{ cursor }}
       aria-label="Scene. Tap something to select it, drag to move. Drag empty space to move around when zoomed in, double-tap to zoom."
       onPointerDown={onPointerDown}

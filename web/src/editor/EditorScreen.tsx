@@ -1,5 +1,6 @@
 // The phone/laptop editor (TECH-PLAN §10, steps 8-9). Prototypes: PhonePortrait.dc.html, PhoneLandscape.dc.html.
 import { useEffect, useLayoutEffect, useState } from 'react';
+import { STAGE_H, STAGE_W } from '@shared';
 import type { PhoneSession } from '../session';
 import { StatusPill, closeScene, openScene, saveNow, useScene, useSceneStore } from '../sync';
 import { NotYouLink, useReplayTips } from '../join';
@@ -103,6 +104,7 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
   return (
     <div className="ed-root bg-phone" data-layout={layout}>
       <SceneView baseId={baseId} />
+      <SceneTipTarget fit={fitInRect(fr)} />
       <SelectionGuard />
       <FloatingToolbar minTop={topMsg ? 124 : 62} />
 
@@ -177,6 +179,17 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
       <LoadingVeil />
       {tips.element}
     </div>
+  );
+}
+
+/** Invisible box over the fitted (whole) scene: the first-visit tip spotlights it (SceneView itself covers the screen). */
+function SceneTipTarget({ fit }: { fit: { scale: number; tx: number; ty: number } }) {
+  return (
+    <div
+      data-tip="scene"
+      aria-hidden="true"
+      style={{ position: 'absolute', left: fit.tx, top: fit.ty, width: STAGE_W * fit.scale, height: STAGE_H * fit.scale, pointerEvents: 'none' }}
+    />
   );
 }
 
