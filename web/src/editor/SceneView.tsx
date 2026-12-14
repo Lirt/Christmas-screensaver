@@ -61,6 +61,8 @@ export function SceneView({ baseId }: { baseId: string | null }) {
   const g = useRef<Gesture>({ kind: 'idle' });
   const itemHit = useRef<Item | null>(null);
   const lastTap = useRef<{ t: number; p: Pt } | null>(null);
+  /** Every finger on the page (not only on the scene), so a finger on the sheet or a button still counts as "two fingers". */
+  const touchIds = useRef(new Set<number>());
 
   // Sandbox runtime status of code/tixy items -> server (so agents see their errors). Deduped per item.
   const sentStatus = useRef(new Map<string, string>());
@@ -98,15 +100,52 @@ export function SceneView({ baseId }: { baseId: string | null }) {
     if (cur.kind === 'tool') useEditor.getState().sceneTool?.onCancel();
   };
 
-  const startTwoFinger = () => {
-    // A drag that selected its item on the way: the second finger undoes that, the view pinch is not about the item.
+  /** A drag that selected its item on the way: a second finger undoes that, the gesture is not about the item. */
+  const undoDragSelect = () => {
     const mv = g.current;
     if (mv.kind === 'move' && mv.restore && mv.restore.sel !== mv.item0.id) {
       const r = mv.restore;
-      const e0 = useEditor.getState();
-      e0.select(r.sel);
+      useEditor.getState().select(r.sel);
       useEditor.setState({ tab: r.tab, panelOpen: r.panelOpen });
     }
+  };
+
+  // A second finger that lands outside the scene (on the sheet, a button, the minimap) never reaches the scene's own
+  // pointerdown, so the first finger would still look like a lone tap or drag. Track all touches on the page: any
+  // second finger in the sequence ends the select/move gesture, and nothing in that sequence may select or drag.
+  useEffect(() => {
+    const ids = touchIds.current;
+    const down = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') return;
+      if (e.isPrimary) ids.clear(); // a new first finger: forget fingers whose pointerup got lost
+      ids.add(e.pointerId);
+      const host = hostRef.current;
+      if (ids.size < 2 || (host && e.target instanceof Node && host.contains(e.target))) return; // the scene handles its own
+      const cur = g.current;
+      if (cur.kind !== 'pending' && cur.kind !== 'move') return;
+      undoDragSelect();
+      if (cur.kind === 'move') setDragPreview(cur.item0.id, null);
+      g.current = { kind: 'dead' };
+      useEditor.getState().setGesture(null);
+    };
+    const up = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') ids.delete(e.pointerId);
+    };
+    const clear = () => ids.clear();
+    window.addEventListener('pointerdown', down, true);
+    window.addEventListener('pointerup', up, true);
+    window.addEventListener('pointercancel', up, true);
+    window.addEventListener('blur', clear);
+    return () => {
+      window.removeEventListener('pointerdown', down, true);
+      window.removeEventListener('pointerup', up, true);
+      window.removeEventListener('pointercancel', up, true);
+      window.removeEventListener('blur', clear);
+    };
+  }, []);
+
+  const startTwoFinger = () => {
+    undoDragSelect();
     const ed = useEditor.getState();
     const ids = [...pointers.current.keys()].slice(0, 2) as [number, number];
     const a = pointers.current.get(ids[0])!;
@@ -179,6 +218,11 @@ export function SceneView({ baseId }: { baseId: string | null }) {
       return;
     }
     const item = hit && !ed.readOnly ? hit : null;
+    // A finger lands while another finger is already down elsewhere on the page: this is a multi-finger sequence.
+    if (e.pointerType === 'touch' && [...touchIds.current].some((id) => !pointers.current.has(id))) {
+      g.current = { kind: 'dead' };
+      return;
+    }
     // Mouse and pen select on press; a finger only arms the gesture (two fingers or a long hold must not select).
     const deferred = !!item && e.pointerType === 'touch';
     if (item && !deferred) pickItem(item.id);
