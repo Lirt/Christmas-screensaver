@@ -5,6 +5,13 @@
 // LRU with a byte budget per device tier; entries in use in the last second are never dropped.
 import { createTexture, deleteTexture, getGl, upload, uploadSub } from './context';
 import { getQuality } from '../quality';
+import { clockCount } from './svgAnim';
+
+/** Live SVG clocks at most (each one ticks its SVG document every display frame); more animated pictures stay still. */
+function clockCap(): number {
+  const q = getQuality();
+  return q === 'high' ? (coarse ? 6 : 12) : q === 'medium' ? 4 : 3;
+}
 
 export interface AnimSource {
   /** The live <img> whose current frame is re-rasterised (svgAnim.ts). */
@@ -14,6 +21,8 @@ export interface AnimSource {
   /** The SVG's own size (user units of `rects`). */
   vw: number;
   vh: number;
+  /** Done with the live source (its <img> may stop ticking). */
+  release?: () => void;
 }
 
 export interface TexReq {
@@ -234,7 +243,11 @@ function remove(e: TexEntry) {
     totalBytes -= e.bytes;
   }
   e.tex = null;
-  if (e.anim) e.anim.canvas = null;
+  if (e.anim) {
+    e.anim.src?.release?.();
+    e.anim.src = null;
+    e.anim.canvas = null;
+  }
 }
 
 function evict() {
@@ -290,10 +303,19 @@ export function tickAnims(now: number, budgetMs: number): boolean {
     for (const e of fam.values()) {
       const a = e.anim;
       if (!a || a.failed || e.state !== 'ready' || !e.tex) continue;
-      if (now - a.wantAt > 600 || a.wantFps <= 0) continue;
+      if (now - a.wantAt > 600 || a.wantFps <= 0) {
+        // nobody showed it for 3 s (scrolled away, other view): let its clock stop
+        if (a.src && now - a.wantAt > 3000) {
+          a.src.release?.();
+          a.src = null;
+          a.canvas = null;
+          a.region = null;
+        }
+        continue;
+      }
       if (now - a.last < 1000 / a.wantFps - 4) continue;
       if (!a.src) {
-        if (!a.loading) {
+        if (!a.loading && clockCount() < clockCap()) {
           a.loading = true;
           void e.req.anim!().then((s) => {
             a.src = s;
@@ -311,7 +333,28 @@ export function tickAnims(now: number, budgetMs: number): boolean {
   return changed;
 }
 
+/** Measuring: time and count of animated re-rasters, per texture family. */
+export const animStats = { ms: 0, n: 0, px: 0, byFamily: new Map<string, { ms: number; n: number; px: number }>() };
+
+const NORASTER = typeof location !== 'undefined' && /noraster/.test(location.search);
+
 function rasterAnim(e: TexEntry, a: AnimState): boolean {
+  if (NORASTER) return false;
+  const t0 = performance.now();
+  const r = rasterAnimInner(e, a);
+  const dt = performance.now() - t0;
+  animStats.ms += dt;
+  animStats.n++;
+  const px = a.region ? a.region[2] * a.region[3] : 0;
+  animStats.px += px;
+  const f = animStats.byFamily.get(e.family) ?? { ms: 0, n: 0, px };
+  f.ms += dt;
+  f.n++;
+  animStats.byFamily.set(e.family, f);
+  return r;
+}
+
+function rasterAnimInner(e: TexEntry, a: AnimState): boolean {
   const s = a.src!;
   if (!a.region) {
     if (!s.rects) a.region = [0, 0, e.w, e.h];

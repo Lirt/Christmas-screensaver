@@ -8,11 +8,12 @@ import { SPRITE_RES, SPRITE_RES_LITE } from '../Sprite';
 import { getQuality, type Quality } from '../quality';
 import { loadSvgInfo, peekSvgInfo, stillSrc } from '../svgInfo';
 import { defaultSvgSrc } from '../ItemView';
-import { begin, createTexture, drawQuad, getGl, present, stageContext, upload, deleteTexture, type PresentTarget } from './context';
+import { begin, beginSolo, createTexture, drawQuad, getGl, glCanvasElement, present, upload, uploadPixels, deleteTexture, type PresentTarget } from './context';
 import { addFxBounce, around, effectPose, haloOpacity, itemMatrix, itemPhase, mul, scale as scaleM, translate, type Mat } from './effects';
-import { rasterGlowLight, rasterMissing, rasterPicture, rasterShadow, rasterSketch, rasterSky, rasterSprite, rasterSvgBody } from './raster';
+import { loadImage, rasterGlowLight, rasterMissing, rasterPicture, rasterShadow, rasterSketch, rasterSky, rasterSprite, rasterSvgBody } from './raster';
 import { animSource } from './svgAnim';
-import { lookup, setTextureReadyHandler, sweep, tickAnims, wantAnim, type TexEntry, type TexReq } from './textures';
+import { evalTiming, peekBasePlan, type BasePlan } from './baseAnim';
+import { animStats, lookup, setTextureReadyHandler, sweep, textureStats, tickAnims, wantAnim, type TexEntry, type TexReq } from './textures';
 import { itemFxState, subscribeItemFx } from './itemFx';
 
 export type GlMode = 'full' | 'grid' | 'edit';
@@ -29,6 +30,10 @@ const ANIM_FPS: Record<'live' | 'grid', Record<Quality, number>> = {
   live: { high: 30, medium: 20, low: 12 },
   grid: { high: 10, medium: 8, low: 6 },
 };
+
+/** Debug switches for measuring (?gldebug=nocode,noanim,nofx). */
+const DEBUG = new Set(typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('gldebug') ?? '').split(',') : []);
+export const debugFlag = (f: string) => DEBUG.has(f);
 
 const reducedMotion = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -66,6 +71,8 @@ interface Part {
   res?: number;
   /** Animated SVG texture. */
   anim?: boolean;
+  /** Animated SVG picture: drawn natively (baseAnim.ts) when its SMIL is simple; `req` is then the still picture. */
+  native?: { src0: string; still: string };
 }
 
 interface Entry {
@@ -172,13 +179,13 @@ function contentParts(item: Item, svgSrc: string | null, c: BuildCtx, onInfo: ()
       }
       const req: TexReq = {
         family: `pic:${src0}`,
-        content: still,
+        content: animated ? `${still}|live` : still,
         aspect: svg && ratio ? 1 / ratio : svg ? item.w / Math.max(1, item.h) : null,
         prio: 1,
         make: (w, h) => rasterPicture(still, w, h),
         anim: animated ? () => animSource(src0, false) : undefined,
       };
-      return [{ req, rect, level: 'inner', anim: animated }];
+      return [{ req, rect, level: 'inner', anim: animated, native: animated ? { src0, still } : undefined }];
     }
     case 'brush': {
       const p = brushParts(item);
@@ -344,13 +351,45 @@ export class GlScene {
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'stage-gl-canvas';
     this.canvas.setAttribute('aria-hidden', 'true');
-    this.target = { canvas: this.canvas, ctx: stageContext(this.canvas) };
+    this.target = { canvas: this.canvas, ctx: null };
     scenes.add(this);
+    arrangeSolo();
+  }
+
+  /** The element the scene's picture goes into (GlView mounts it). */
+  holder: HTMLElement | null = null;
+  /** This scene shows the shared GL canvas itself (the only GL stage on the page). */
+  solo = false;
+
+  setHolder(el: HTMLElement | null) {
+    this.holder = el;
+    if (el && !this.canvas.parentNode) el.appendChild(this.canvas);
+    arrangeSolo();
+  }
+
+  /** Solo on/off: show the shared canvas instead of our own (or back). */
+  setSolo(on: boolean) {
+    const gc = glCanvasElement();
+    if (!gc || !this.holder) on = false;
+    if (on === this.solo && (!on || gc?.parentNode === this.holder)) return;
+    this.solo = on;
+    if (on && gc && this.holder) {
+      gc.className = 'stage-gl-canvas';
+      this.canvas.style.display = 'none';
+      this.holder.appendChild(gc);
+    } else {
+      if (gc && gc.parentNode === this.holder) gc.remove();
+      this.canvas.style.display = '';
+    }
+    this.invalidate();
   }
 
   dispose() {
     this.disposed = true;
     scenes.delete(this);
+    this.setSolo(false);
+    this.holder = null;
+    arrangeSolo();
     for (const c of this.code.values()) deleteTexture(c.tex);
     this.code.clear();
     if (this.settleTimer) clearTimeout(this.settleTimer);
@@ -460,6 +499,22 @@ export class GlScene {
     }
   }
 
+  /** A code/tixy frame as raw RGBA (sandbox pixels mode): upload (the buffer is only valid during the call). */
+  codePixels(id: string, data: Uint8Array, w: number, h: number) {
+    if (this.disposed || !getGl() || w <= 0 || h <= 0) return;
+    let c = this.code.get(id);
+    if (!c) {
+      const tex = createTexture();
+      if (!tex) return;
+      c = { tex, w: 0, h: 0 };
+      this.code.set(id, c);
+    }
+    uploadPixels(c.tex, w, h, data, c.w === w && c.h === h);
+    c.w = w;
+    c.h = h;
+    this.invalidate();
+  }
+
   invalidate() {
     this.dirty = true;
     wake();
@@ -517,7 +572,7 @@ export class GlScene {
     const k = s * pr;
     const V: Mat = [k, 0, 0, k, tx * pr, ty * pr];
     const clip: [number, number, number, number] = [tx * pr, ty * pr, (tx + STAGE_W * s) * pr, (ty + STAGE_H * s) * pr];
-    if (!begin(W, H, clip)) return;
+    if (!(this.solo ? beginSolo(W, H, clip) : begin(W, H, clip))) return;
     const settled = !live && now - this.lastScaleChange > 250;
     const grid = p.mode === 'grid';
     const frozen = grid && q !== 'high';
@@ -526,6 +581,7 @@ export class GlScene {
     const fxFps = FPS[grid ? 'grid' : 'live'][q];
     let needFx = false;
     let usesAnim = false;
+    let usesNative = false;
     const bctx: BuildCtx = { mode: p.mode, quality: q, lite: p.lite };
     const fx = itemFxState();
 
@@ -554,8 +610,16 @@ export class GlScene {
         if (!info) void loadSvgInfo(src0).then(() => this.invalidate());
         else {
           const still = stillSrc(src0);
-          const req = baseReq(src0, still, info.animated);
-          drawTex(req, V, [0, 0, STAGE_W, STAGE_H], 1, 1, info.animated);
+          // animated base art: natively in GL when its SMIL is simple (baseAnim.ts), else the live capture
+          const plan = info.animated && !DEBUG.has('noanim') ? peekBasePlan(src0) : null;
+          if (plan === undefined) {
+            drawTex(baseReq(src0, still, false), V, [0, 0, STAGE_W, STAGE_H], 1);
+            this.later(300);
+          } else if (plan) {
+            if (this.drawNative(baseReq(src0, still, false), src0, still, plan, V, [0, 0, STAGE_W, STAGE_H], 1, settled, now, t)) usesNative = true;
+          } else {
+            drawTex(baseReq(src0, still, info.animated), V, [0, 0, STAGE_W, STAGE_H], 1, 1, info.animated);
+          }
         }
       }
       for (const e of entries) {
@@ -610,14 +674,144 @@ export class GlScene {
               if (!frozen) needFx = true;
             }
           }
+          if (part.native && !DEBUG.has('noanim')) {
+            const plan = peekBasePlan(part.native.src0);
+            if (plan === undefined) {
+              drawTex(stillOf(part.req), M, part.rect, alpha);
+              this.later(300);
+              continue;
+            }
+            if (plan) {
+              if (this.drawNative(stillOf(part.req), part.native.src0, part.native.still, plan, M, part.rect, alpha, settled, now, t)) usesNative = true;
+              continue;
+            }
+          }
           drawTex(part.req, M, part.rect, alpha, part.res ?? 1, part.anim);
         }
       }
     }
-    present(this.target);
+    if (!this.solo) present(this.target);
     this.usesAnim = usesAnim;
-    this.needFps = Math.max(needFx ? fxFps : 0, usesAnim ? animFps : 0);
+    this.needFps = Math.max(needFx ? fxFps : 0, usesAnim || (usesNative && t !== null) ? animFps : 0);
   }
+
+  private laterTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Redraw in a while (something is loading that has no ready callback). */
+  private later(ms: number) {
+    if (this.laterTimer) return;
+    this.laterTimer = setTimeout(() => {
+      this.laterTimer = null;
+      this.invalidate();
+    }, ms);
+  }
+
+  /**
+   * Animated SVG drawn natively (baseAnim.ts): holes texture + per region mix of two state rasters, in the picture
+   * rect `rect` (item px, M: item px -> canvas px). False = not ready yet (the still picture is drawn instead).
+   */
+  private drawNative(stillReq: TexReq, src0: string, still: string, plan: BasePlan, M: Mat, rect: Rect, alpha: number, settled: boolean, now: number, t: number | null): boolean {
+    const [rw0, rh0] = rectSize(rect);
+    const kx = Math.hypot(M[0], M[1]);
+    const ky = Math.hypot(M[2], M[3]);
+    const ux = rw0 / plan.vw; // item px per SVG unit
+    const uy = rh0 / plan.vh;
+    const [cx, cy, cw, ch] = plan.crop;
+    const states: WebGLTexture[] = [];
+    for (let i = 0; i < plan.stateUrls.length; i++) {
+      const e = lookup(stateReq(src0, plan, i), cw * ux * kx, ch * uy * ky, settled, now);
+      if (!e?.tex) break;
+      states.push(e.tex);
+    }
+    const holes = states.length === plan.stateUrls.length ? lookup(holesReq(src0, still, plan), rw0 * kx, rh0 * ky, settled, now) : null;
+    if (!holes?.tex || holes.content !== 'holes') {
+      const e = lookup(stillReq, rw0 * kx, rh0 * ky, settled, now);
+      if (e?.tex) drawQuad(e.tex, mul(M, [rw0, 0, 0, rh0, rect[0], rect[1]]), alpha);
+      return false;
+    }
+    drawQuad(holes.tex, mul(M, [rw0, 0, 0, rh0, rect[0], rect[1]]), alpha);
+    const tt = t ?? 0;
+    for (const r of plan.regions) {
+      let [a, b, f] = evalTiming(r.timing, tt);
+      if (a < 0) a = b = 0;
+      const [rx, ry, rw, rh] = r.rect;
+      const uv: [number, number, number, number] = [(rx - cx) / cw, (ry - cy) / ch, rw / cw, rh / ch];
+      const m = mul(M, [rw * ux, 0, 0, rh * uy, rect[0] + rx * ux, rect[1] + ry * uy]);
+      drawQuad(states[a], m, alpha, uv, states[b], a === b ? 0 : f);
+    }
+    return true;
+  }
+}
+
+const nativeReqs = new Map<string, TexReq>();
+function stateReq(src0: string, plan: BasePlan, i: number): TexReq {
+  const key = `${src0}|state|${i}`;
+  let r = nativeReqs.get(key);
+  if (!r) {
+    const [cx, cy, cw, ch] = plan.crop;
+    const url = plan.stateUrls[i];
+    r = {
+      family: `bstate:${src0}:${i}`,
+      content: 'state',
+      aspect: cw / ch,
+      prio: BASE_ORDER,
+      make: async (w, h) => {
+        const img = await loadImage(url);
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d');
+        if (!ctx) return null;
+        const kx = w / cw;
+        const ky = h / ch;
+        ctx.drawImage(img, -cx * kx, -cy * ky, plan.vw * kx, plan.vh * ky);
+        return c;
+      },
+    };
+    nativeReqs.set(key, r);
+  }
+  return r;
+}
+function holesReq(src0: string, still: string, plan: BasePlan): TexReq {
+  const key = `${src0}|holes`;
+  let r = nativeReqs.get(key);
+  if (!r) {
+    r = {
+      family: `pic:${src0}`,
+      content: 'holes',
+      aspect: plan.vw / plan.vh,
+      prio: BASE_ORDER,
+      make: async (w, h) => {
+        const c = await rasterPicture(still, w, h);
+        const ctx = c.getContext('2d');
+        if (!ctx) return null;
+        const kx = w / plan.vw;
+        const ky = h / plan.vh;
+        // inward by a pixel: the region quads cover the hole and a thin ring (no seam from filtering)
+        for (const { rect: [x, y, rw, rh] } of plan.regions) {
+          const x0 = Math.ceil(x * kx) + 1;
+          const y0 = Math.ceil(y * ky) + 1;
+          const x1 = Math.floor((x + rw) * kx) - 1;
+          const y1 = Math.floor((y + rh) * ky) - 1;
+          if (x1 > x0 && y1 > y0) ctx.clearRect(x0, y0, x1 - x0, y1 - y0);
+        }
+        return c;
+      },
+    };
+    nativeReqs.set(key, r);
+  }
+  return r;
+}
+
+/** The same picture request without the live animation (for drawing the still while a native plan loads). */
+const stills = new WeakMap<TexReq, TexReq>();
+function stillOf(req: TexReq): TexReq {
+  if (!req.anim) return req;
+  let r = stills.get(req);
+  if (!r) {
+    r = { ...req, anim: undefined, content: req.content.replace(/\|live$/, '') };
+    stills.set(req, r);
+  }
+  return r;
 }
 
 const baseReqs = new Map<string, TexReq>();
@@ -627,7 +821,7 @@ function baseReq(src0: string, still: string, animated: boolean): TexReq {
   if (!r) {
     r = {
       family: `pic:${src0}`,
-      content: still,
+      content: animated ? `${still}|live` : still,
       aspect: STAGE_W / STAGE_H,
       prio: BASE_ORDER,
       make: (w, h) => rasterPicture(still, w, h),
@@ -644,6 +838,14 @@ const scenes = new Set<GlScene>();
 let raf = 0;
 let lastSweep = 0;
 
+/** Exactly one GL stage with a holder: it shows the shared canvas itself (no copy). Otherwise nobody does. */
+function arrangeSolo() {
+  const live = [...scenes].filter((s) => s.holder);
+  const solo = live.length === 1 ? live[0] : null;
+  for (const s of scenes) if (s !== solo) s.setSolo(false);
+  solo?.setSolo(true);
+}
+
 function wake() {
   if (raf || typeof requestAnimationFrame === 'undefined') return;
   raf = requestAnimationFrame(loop);
@@ -659,11 +861,19 @@ setTextureReadyHandler(() => {
   wake();
 });
 
+if (typeof window !== 'undefined') {
+  (window as unknown as { __xmasGlStats: unknown }).__xmasGlStats = () => ({
+    ...textureStats(),
+    scenes: scenes.size,
+    anim: { ms: Math.round(animStats.ms), n: animStats.n, fam: [...animStats.byFamily].map(([k, v]) => `${k.slice(-40)} ${v.n}x ${(v.ms / Math.max(1, v.n)).toFixed(1)}ms ${v.px}px`) },
+  });
+}
+
 function loop(now: number) {
   raf = 0;
   if (typeof document !== 'undefined' && document.hidden) return; // visibilitychange wakes us
   // animated SVG textures first (they are drawn by the stages below)
-  if (tickAnims(now, 10)) for (const s of scenes) if (s.usesAnimTextures) s.dirty = true;
+  if (!DEBUG.has('noanim') && tickAnims(now, 10)) for (const s of scenes) if (s.usesAnimTextures) s.dirty = true;
   let again = false;
   for (const s of scenes) {
     s.frame(now);

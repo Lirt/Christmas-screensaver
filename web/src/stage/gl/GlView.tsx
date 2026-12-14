@@ -3,10 +3,10 @@
 // sandbox frames (useSandboxFrames) and reports statuses to the stage.
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { CodeItem, Item, Layer, SvgItem, TixyItem } from '@shared';
-import { useSandboxFrames, useSandboxPaused } from '../../sandbox';
+import { SandboxHost, useSandboxFrames, useSandboxPaused, type SandboxFramesOptions } from '../../sandbox';
 import type { Quality } from '../quality';
 import type { ViewTransform } from '../geometry';
-import { GlScene, canvasRatio, type GlMode } from './scene';
+import { GlScene, canvasRatio, debugFlag, type GlMode } from './scene';
 
 export interface GlViewProps {
   baseId: string | null;
@@ -51,7 +51,7 @@ export const GlView = memo(function GlView(p: GlViewProps) {
 
   useLayoutEffect(() => {
     const s = new GlScene();
-    holder.current?.appendChild(s.canvas);
+    s.setHolder(holder.current);
     const stop = holder.current ? observe(holder.current, s) : () => {};
     setScene(s);
     return () => {
@@ -85,12 +85,14 @@ export const GlView = memo(function GlView(p: GlViewProps) {
 
   return (
     <div className="stage-gl" ref={holder}>
-      {scene
+      {scene && !debugFlag('nocode')
         ? codeItems.map((it) => <CodeFeed key={it.id} item={it} scene={scene} fps={p.fps} scale={p.view.scale} quality={p.quality} onStatus={p.onStatus} />)
         : null}
     </div>
   );
 });
+
+const PIXELS = !!(SandboxHost as unknown as { pixelsSupported?: boolean }).pixelsSupported;
 
 /** Quantised canvas px per stage px for a code item (like CodeCanvas), so a smooth zoom does not resize it every frame. */
 function pixelRatioFor(scale: number, q: Quality): number {
@@ -99,13 +101,16 @@ function pixelRatioFor(scale: number, q: Quality): number {
 
 function CodeFeed({ item, scene, fps, scale, quality, onStatus }: { item: CodeItem | TixyItem; scene: GlScene; fps: number; scale: number; quality: Quality; onStatus: (id: string, s: string) => void }) {
   const active = useSyncExternalStore(scene.subscribeActive, () => scene.active);
-  useSandboxFrames(item, {
+  const opts: SandboxFramesOptions & { onPixels?: (pixels: Uint8Array, width: number, height: number) => void } = {
     fps,
     pixelRatioCap: pixelRatioFor(scale, quality),
     active,
     onFrame: (bm) => scene.codeFrame(item.id, bm),
     onStatus: (s) => onStatus(item.id, s),
-  });
+  };
+  // Pixels mode (CPU canvas in the worker, raw RGBA): no GPU shared image per frame, much cheaper on phone GPUs.
+  if (PIXELS) opts.onPixels = (px, w, h) => scene.codePixels(item.id, px, w, h);
+  useSandboxFrames(item, opts);
   useEffect(() => () => onStatus(item.id, 'ok'), [item.id, onStatus]);
   return null;
 }

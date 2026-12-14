@@ -22,6 +22,7 @@ function container(): HTMLDivElement {
 interface Clock {
   img: HTMLImageElement;
   ready: Promise<boolean>;
+  refs: number;
 }
 const clocks = new Map<string, Clock>();
 
@@ -38,18 +39,24 @@ function clockImg(url: string): Clock {
       .decode()
       .then(() => true)
       .catch(() => false);
-    c = { img, ready };
+    c = { img, ready, refs: 0 };
     clocks.set(url, c);
   }
+  c.refs++;
   return c;
 }
 
-/** Drops the clock <img> of a URL nobody draws any more (textures.ts sweep). */
-export function dropClock(url: string) {
+/** One user of the clock of `url` is done: the last one removes the <img> (it stops ticking). */
+function releaseClock(url: string) {
   const c = clocks.get(url);
-  if (!c) return;
+  if (!c || --c.refs > 0) return;
   c.img.remove();
   clocks.delete(url);
+}
+
+/** Live clocks right now (each ticks its SVG document at the display rate: they cost main-thread time). */
+export function clockCount(): number {
+  return clocks.size;
 }
 
 const ANIM_TAGS = 'animate,animateTransform,animateMotion,animateColor,set';
@@ -134,7 +141,19 @@ export function animSource(url: string, regions: boolean): Promise<AnimSource | 
       : Promise.resolve({ rects: null, vw: 1, vh: 1 });
     rectCache.set(url + (regions ? '|r' : ''), rp);
   }
-  return Promise.all([c.ready, rp]).then(([ok, r]) => (ok ? { img: c.img, rects: r.rects, vw: r.rects ? r.vw : 1, vh: r.rects ? r.vh : 1 } : null));
+  let released = false;
+  const release = () => {
+    if (released) return;
+    released = true;
+    releaseClock(url);
+  };
+  return Promise.all([c.ready, rp]).then(([ok, r]) => {
+    if (!ok) {
+      release();
+      return null;
+    }
+    return { img: c.img, rects: r.rects, vw: r.rects ? r.vw : 1, vh: r.rects ? r.vh : 1, release };
+  });
 }
 
 // ---------- startup probe ----------
