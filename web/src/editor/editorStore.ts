@@ -16,13 +16,14 @@
  *     visibleLayers           layer filter (laptop combo, Layers tab solo toggle): layers drawn and hit-testable (all four by default)
  *     readOnly                true while voting (voteState != 'closed'); actions refuse and toast
  *     zoom, view, viewport    zoom factor (1 = whole scene), Stage viewTransform, visible free area (host px)
+ *     homeZoom, viewMode      zoom of the default view (phones: fill the height) and 'home' | 'whole' | 'free'
  *     gesture                 non-null while a pointer gesture runs on the scene (toolbar hides)
  *     sceneTool               the active one-finger tool (see below) or null
  *     undoCount               entries on the undo stack
  *
  *   Store actions (call `useEditor.getState().x(...)`):
  *     setTab(tab)  toggleTab(tab)  toggleAi()  setPanelOpen(open)  select(id | null)  setActiveLayer(layer)
- *     setView3d(on)  zoomTo(z, anchor?)  zoomBy(f, anchor?)  panBy(dx, dy)  resetView()  centerOn(stageX, stageY)
+ *     setView3d(on)  zoomTo(z, anchor?)  zoomBy(f, anchor?)  panBy(dx, dy)  resetView() (whole)  goHome()  centerOn(stageX, stageY)
  *     setSceneTool(tool | null)  showToast(text)
  *
  *   Helpers (exported functions): clientToStagePoint(clientX, clientY), viewCenterStage(), defaultLayerForNew(hint?)
@@ -58,6 +59,12 @@ import { api, useSceneStore } from '../sync';
 /** 'ai' (AI & code) has no tab-bar button: the top-row "AI & code" button opens it. */
 export type EditorTab = 'add' | 'brushes' | 'pen' | 'edit' | 'layers' | 'ai';
 export type LayoutMode = 'portrait' | 'landscape' | 'laptop';
+/**
+ * Which view the user is in: 'home' = the default (phones: the scene fills the free height, wider than the screen,
+ * drag sideways; laptop: the whole scene), 'whole' = the whole scene letterboxed (zoom 1), 'free' = zoomed/panned by hand.
+ * 'home' and 'whole' follow screen changes (rotation, panel open/close); 'free' keeps what the user set.
+ */
+export type ViewMode = 'home' | 'whole' | 'free';
 export type GestureKind = 'pan' | 'pinch' | 'move' | 'resize' | 'rotate' | 'tool';
 
 /** A rectangle in host (editor screen) px. */
@@ -103,6 +110,9 @@ export interface EditorState {
   visibleLayers: Layer[];
   readOnly: boolean;
   zoom: number;
+  /** Zoom of the home view (1 = whole; > 1 on phones: the scene fills the free height). Set by the shell. */
+  homeZoom: number;
+  viewMode: ViewMode;
   /** Offset (host px) added to the fit position; 0,0 at zoom 1. */
   pan: { x: number; y: number };
   /** Fit transform at zoom 1 (set by the shell). */
@@ -137,7 +147,10 @@ export interface EditorState {
   panBy: (dx: number, dy: number) => void;
   /** Sets zoom and pan together (pinch), clamped. */
   setZoomPan: (z: number, pan: { x: number; y: number }) => void;
+  /** The whole scene (zoom 1); also leaves 3D. */
   resetView: () => void;
+  /** The home view (phones: fill the height, centred; elsewhere = whole); also leaves 3D. */
+  goHome: () => void;
   /** Pans so the stage point is in the middle of the viewport (keeps zoom). */
   centerOn: (x: number, y: number) => void;
   setSceneTool: (tool: SceneTool | null) => void;
@@ -145,7 +158,7 @@ export interface EditorState {
   setGesture: (g: GestureKind | null) => void;
   /** Shell only. */
   setLayout: (layout: LayoutMode) => void;
-  setViewGeometry: (base: ViewTransform, viewport: Rect) => void;
+  setViewGeometry: (base: ViewTransform, viewport: Rect, homeZoom?: number) => void;
   setReadOnly: (ro: boolean) => void;
   reset: () => void;
 }
@@ -153,12 +166,12 @@ export interface EditorState {
 export const MIN_ZOOM = 1;
 export const MAX_ZOOM = 5;
 
-function clampAxis(p: number, base: number, size: number, v0: number, v1: number): number {
+/** Keeps one axis of the scene in (or covering) the viewport. A scene smaller than the viewport stays centred on the fit. */
+function clampAxis(p: number, base: number, baseSize: number, size: number, v0: number, v1: number): number {
   const vs = v1 - v0;
+  if (size <= vs) return (baseSize - size) / 2;
   const s = base + p;
-  const lo = size <= vs ? v0 : v1 - size;
-  const hi = size <= vs ? v1 - size : v0;
-  return Math.min(hi, Math.max(lo, s)) - base;
+  return Math.min(v0, Math.max(v1 - size, s)) - base;
 }
 
 /** Clamps zoom/pan so the scene stays in (or covers) the viewport, and derives the Stage transform. */
@@ -170,14 +183,21 @@ function settle(base: ViewTransform, viewport: Rect, zoom: number, pan: { x: num
     px = 0;
     py = 0;
   } else {
-    px = clampAxis(px, base.tx, STAGE_W * base.scale * z, viewport.x0, viewport.x1);
-    py = clampAxis(py, base.ty, STAGE_H * base.scale * z, viewport.y0, viewport.y1);
+    px = clampAxis(px, base.tx, STAGE_W * base.scale, STAGE_W * base.scale * z, viewport.x0, viewport.x1);
+    py = clampAxis(py, base.ty, STAGE_H * base.scale, STAGE_H * base.scale * z, viewport.y0, viewport.y1);
   }
   return {
     zoom: z,
     pan: { x: px, y: py },
     view: { scale: base.scale * z, tx: base.tx + px, ty: base.ty + py },
   };
+}
+
+/** The home view: `homeZoom`, centred on the fit (so the scene's middle stays where the whole scene's middle is). */
+function homeState(base: ViewTransform, viewport: Rect, homeZoom: number) {
+  const z = clamp(homeZoom, MIN_ZOOM, MAX_ZOOM);
+  const pan = { x: (-(z - 1) * STAGE_W * base.scale) / 2, y: (-(z - 1) * STAGE_H * base.scale) / 2 };
+  return { viewMode: 'home' as ViewMode, ...settle(base, viewport, z, pan) };
 }
 
 const initialView = { scale: 0, tx: 0, ty: 0 };
@@ -196,6 +216,8 @@ const initial = {
   visibleLayers: [...LAYERS] as Layer[],
   readOnly: false,
   zoom: 1,
+  homeZoom: 1,
+  viewMode: 'home' as ViewMode,
   pan: { x: 0, y: 0 },
   base: initialView,
   viewport: { x0: 0, y0: 0, x1: 0, y1: 0 },
@@ -238,8 +260,8 @@ export const useEditor = create<EditorState>()((set, get) => ({
   setActiveLayer: (layer) => set({ activeLayer: layer, layerPicked: true }),
   clearLayerPick: () => set({ layerPicked: false }),
   setView3d: (on) => {
-    if (on) set({ ...settle(get().base, get().viewport, 1, { x: 0, y: 0 }), view3d: true, orbit: DEFAULT_ORBIT, selectedId: null });
-    else set(LEAVE_3D);
+    if (on) set({ ...settle(get().base, get().viewport, 1, { x: 0, y: 0 }), viewMode: 'whole', view3d: true, orbit: DEFAULT_ORBIT, selectedId: null });
+    else set({ ...LEAVE_3D, ...homeState(get().base, get().viewport, get().homeZoom) });
   },
   setOrbit: (o) => {
     const c = get().orbit;
@@ -275,28 +297,32 @@ export const useEditor = create<EditorState>()((set, get) => ({
     const z = clamp(nz, MIN_ZOOM, MAX_ZOOM);
     const lx = (a.x - s.base.tx - s.pan.x) / s.zoom;
     const ly = (a.y - s.base.ty - s.pan.y) / s.zoom;
-    set(settle(s.base, s.viewport, z, { x: a.x - s.base.tx - lx * z, y: a.y - s.base.ty - ly * z }));
+    set({ viewMode: 'free', ...settle(s.base, s.viewport, z, { x: a.x - s.base.tx - lx * z, y: a.y - s.base.ty - ly * z }) });
   },
   zoomBy: (f, anchor) => get().zoomTo(get().zoom * f, anchor),
   panBy: (dx, dy) => {
     const s = get();
     if (s.zoom <= 1.001) return;
-    set(settle(s.base, s.viewport, s.zoom, { x: s.pan.x + dx, y: s.pan.y + dy }));
+    set({ viewMode: 'free', ...settle(s.base, s.viewport, s.zoom, { x: s.pan.x + dx, y: s.pan.y + dy }) });
   },
   setZoomPan: (z, pan) => {
     const s = get();
-    set(settle(s.base, s.viewport, z, pan));
+    set({ viewMode: 'free', ...settle(s.base, s.viewport, z, pan) });
   },
   resetView: () => {
     const s = get();
-    set({ ...settle(s.base, s.viewport, 1, { x: 0, y: 0 }), ...LEAVE_3D });
+    set({ ...settle(s.base, s.viewport, 1, { x: 0, y: 0 }), viewMode: 'whole', ...LEAVE_3D });
+  },
+  goHome: () => {
+    const s = get();
+    set({ ...homeState(s.base, s.viewport, s.homeZoom), ...LEAVE_3D });
   },
   centerOn: (x, y) => {
     const s = get();
     const cx = (s.viewport.x0 + s.viewport.x1) / 2;
     const cy = (s.viewport.y0 + s.viewport.y1) / 2;
     const k = s.base.scale * s.zoom;
-    set(settle(s.base, s.viewport, s.zoom, { x: cx - s.base.tx - x * k, y: cy - s.base.ty - y * k }));
+    set({ viewMode: 'free', ...settle(s.base, s.viewport, s.zoom, { x: cx - s.base.tx - x * k, y: cy - s.base.ty - y * k }) });
   },
   setSceneTool: (tool) => {
     const prev = get().sceneTool;
@@ -316,9 +342,11 @@ export const useEditor = create<EditorState>()((set, get) => ({
     if (get().layout === layout) return;
     set({ layout, panelOpen: layout === 'laptop' ? true : get().panelOpen });
   },
-  setViewGeometry: (base, viewport) => {
+  setViewGeometry: (base, viewport, homeZoom = 1) => {
     const s = get();
-    set({ base, viewport, ...settle(base, viewport, s.zoom, s.pan) });
+    const view =
+      s.viewMode === 'home' ? homeState(base, viewport, homeZoom) : s.viewMode === 'whole' ? settle(base, viewport, 1, { x: 0, y: 0 }) : settle(base, viewport, s.zoom, s.pan);
+    set({ base, viewport, homeZoom, ...view });
   },
   setReadOnly: (ro) => {
     if (get().readOnly === ro) return;
@@ -327,7 +355,7 @@ export const useEditor = create<EditorState>()((set, get) => ({
   /** Back to defaults for a new scene; keeps the screen geometry (set by the shell's layout effects). */
   reset: () => {
     const s = get();
-    set({ ...initial, layout: s.layout, panelOpen: true, base: s.base, viewport: s.viewport, ...settle(s.base, s.viewport, 1, { x: 0, y: 0 }) });
+    set({ ...initial, layout: s.layout, panelOpen: true, base: s.base, viewport: s.viewport, homeZoom: s.homeZoom, ...homeState(s.base, s.viewport, s.homeZoom) });
   },
 }));
 
