@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { BASES_INDEX_URL, NICKNAME_MAX, NICKNAME_MIN, NICKNAME_RE, cleanNickname, type Item, type JoinResponse } from '@shared';
 import { useSession } from '../session';
 import { api, ApiError } from '../sync/api';
@@ -182,7 +182,7 @@ function NicknameStep() {
 
   const showProblem = touched && problem;
   return (
-    <main className="bg-phone join-screen">
+    <main className="bg-phone join-screen join-screen--nick">
       <div className="join-body join-body--nick">
         <div className="join-col">
           <Header />
@@ -309,6 +309,43 @@ function BasePicker() {
   const current = useMemo(() => bases.find((b) => b.id === picked) ?? bases[0], [bases, picked]);
   const oldBase = useMemo(() => (switchFrom ? bases.find((b) => b.id === switchFrom) : undefined), [bases, switchFrom]);
 
+  // Phones: the cards are one horizontal row. Arrows scroll it by about two cards and hide at the ends.
+  const rowRef = useRef<HTMLDivElement>(null);
+  const touchedRow = useRef(false);
+  const [canLeft, setCanLeft] = useState(false);
+  const [canRight, setCanRight] = useState(false);
+  const updateArrows = useCallback(() => {
+    const el = rowRef.current;
+    if (!el) return;
+    setCanLeft(el.scrollLeft > 4);
+    setCanRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+  useEffect(() => {
+    const el = rowRef.current;
+    if (!el) return;
+    updateArrows();
+    const ro = new ResizeObserver(updateArrows);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [updateArrows, bases]);
+  // Change-background mode: the current card starts in view (until the user scrolls the row themselves).
+  useEffect(() => {
+    const el = rowRef.current;
+    if (!el || !switchFrom || touchedRow.current) return;
+    const card = el.querySelector<HTMLElement>(`[data-base="${switchFrom}"]`);
+    if (!card) return;
+    const box = el.getBoundingClientRect();
+    const c = card.getBoundingClientRect();
+    el.scrollLeft += c.left - box.left - (box.width - c.width) / 2;
+    updateArrows();
+  }, [bases, switchFrom, updateArrows]);
+  const scrollRow = (dir: -1 | 1) => {
+    const el = rowRef.current;
+    if (!el) return;
+    touchedRow.current = true;
+    el.scrollTo({ left: el.scrollLeft + dir * el.clientWidth * 0.85, behavior: 'smooth' });
+  };
+
   useEffect(() => {
     if (!switchFrom) return;
     const ctrl = new AbortController();
@@ -349,7 +386,7 @@ function BasePicker() {
   };
 
   return (
-    <main className="bg-phone join-screen">
+    <main className="bg-phone join-screen join-screen--base">
       <div className="join-body join-body--base">
         <div className="join-col">
           <div className="join-topbar">
@@ -371,10 +408,13 @@ function BasePicker() {
                 <button type="button" className="join-backbtn" aria-label="Back to nickname" onClick={signOut}>
                   Back
                 </button>
-                <div className="toy-pill join-namepill">
+                <div className="toy-pill join-namepill join-namepill--grow" title={session.nickname}>
                   <span className="join-avatar">{session.nickname.charAt(0).toUpperCase()}</span>
                   <span>Hi, {session.nickname}!</span>
                 </div>
+                <button type="button" className="join-backbtn" onClick={signOut}>
+                  Log out
+                </button>
               </>
             )}
           </div>
@@ -382,45 +422,54 @@ function BasePicker() {
           <p className="join-sub">
             {switchFrom
               ? 'Pick a new background. Your current scene will be erased.'
-              : 'This is your background. Add stickers, lights and code on top. You can switch it later.'}
+              : "This is your background. Add stickers, lights and code on top. You can't switch later without destroying your scene."}
           </p>
           <ScenePreview baseId={current?.id ?? null} label={current?.name} className="join-bigpreview" />
         </div>
         <div className="join-col">
-          <div className="join-cards-scroll">
-          <div className="join-cards" role="radiogroup" aria-label="Base scene">
-            {bases.map((b) => {
-              const on = b.id === current?.id;
-              return (
-                <button key={b.id} type="button" role="radio" aria-checked={on} className={`join-basecard${on ? ' is-on' : ''}`} onClick={() => setPicked(b.id)}>
-                  <ScenePreview baseId={b.id} className="join-basecard__thumb" />
-                  <span className="join-basecard__name">{b.name}</span>
-                  {(b.blurb ?? BASE_BLURB[b.id]) && <span className="join-basecard__desc">{b.blurb ?? BASE_BLURB[b.id]}</span>}
-                  {switchFrom === b.id && <span className="join-basecard__current">Current</span>}
-                  {on && (
-                    <span className="join-basecard__tick">
-                      <Icon name="check" size={16} strokeWidth={3.4} />
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-          </div>
-          <div className="join-msg join-msg--center" role="status" aria-live="polite">
-            {error && !confirming && <span className="join-msg__bad">{error}</span>}
-          </div>
-          <ToyButton variant={busy ? 'disabled' : 'red'} size="lg" block className="join-go" onClick={start} disabled={busy}>
-            {busy ? 'One moment...' : switchFrom ? 'Use this background' : 'Start decorating'}
-            {!busy && <Icon name="chevron-right" size={24} strokeWidth={3} />}
-          </ToyButton>
-          {!switchFrom && (
-            <div className="join-foot">
-              <button type="button" className="join-logout" onClick={signOut}>
-                Log out
-              </button>
+          <div className="join-carousel">
+            <div
+              ref={rowRef}
+              className="join-cards"
+              role="radiogroup"
+              aria-label="Base scene"
+              onScroll={updateArrows}
+              onPointerDown={() => (touchedRow.current = true)}
+              onWheel={() => (touchedRow.current = true)}
+            >
+              {bases.map((b) => {
+                const on = b.id === current?.id;
+                return (
+                  <button key={b.id} type="button" role="radio" aria-checked={on} data-base={b.id} className={`join-basecard${on ? ' is-on' : ''}`} onClick={() => setPicked(b.id)}>
+                    <ScenePreview baseId={b.id} className="join-basecard__thumb" />
+                    <span className="join-basecard__name">{b.name}</span>
+                    {(b.blurb ?? BASE_BLURB[b.id]) && <span className="join-basecard__desc">{b.blurb ?? BASE_BLURB[b.id]}</span>}
+                    {switchFrom === b.id && <span className="join-basecard__current">Current</span>}
+                    {on && (
+                      <span className="join-basecard__tick">
+                        <Icon name="check" size={16} strokeWidth={3.4} />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
-          )}
+            <button type="button" className="join-arrow join-arrow--left" aria-label="Show earlier scenes" disabled={!canLeft} tabIndex={canLeft ? 0 : -1} onClick={() => scrollRow(-1)}>
+              <Icon name="chevron-left" size={20} strokeWidth={3.4} />
+            </button>
+            <button type="button" className="join-arrow join-arrow--right" aria-label="Show more scenes" disabled={!canRight} tabIndex={canRight ? 0 : -1} onClick={() => scrollRow(1)}>
+              <Icon name="chevron-right" size={20} strokeWidth={3.4} />
+            </button>
+          </div>
+          <div className="join-cta">
+            <div className="join-msg join-msg--center" role="status" aria-live="polite">
+              {error && !confirming && <span className="join-msg__bad">{error}</span>}
+            </div>
+            <ToyButton variant={busy ? 'disabled' : 'red'} size="lg" block className="join-go" onClick={start} disabled={busy}>
+              {busy ? 'One moment...' : switchFrom ? 'Use this background' : 'Start decorating'}
+              {!busy && <Icon name="chevron-right" size={24} strokeWidth={3} />}
+            </ToyButton>
+          </div>
         </div>
       </div>
       <Hill />

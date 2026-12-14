@@ -1,7 +1,8 @@
 /* Join flow (style A, prototype JoinFlow.dc.html). Phones first; two columns in landscape and on laptops. */
 
 .join-screen {
-  min-height: 100dvh;
+  min-height: 100vh;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
   overflow-x: hidden;
@@ -16,6 +17,45 @@
   flex-direction: column;
   gap: 14px;
   justify-content: center;
+}
+/* nickname screen, short phones: the artwork shrinks and the hill goes, so "Let's go" is never under the browser bar */
+@media (max-width: 699px) {
+  .join-screen--nick .join-art {
+    align-self: center;
+    width: min(100%, max(150px, calc((100svh - var(--nick-chrome, 495px)) * 16 / 9)));
+  }
+}
+@media (max-width: 699px) and (max-height: 790px) {
+  .join-screen--nick .join-hill {
+    display: none;
+  }
+  .join-screen--nick {
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .join-screen--nick .join-body {
+    padding-bottom: 0;
+  }
+}
+/* base picker, phones: everything fits the always-visible area; the preview shrinks, the button stays */
+.join-screen--base {
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+.join-screen--base .join-hill {
+  display: none;
+}
+.join-screen--base .join-body {
+  justify-content: flex-start;
+  padding-bottom: 0;
+}
+.join-screen--base .join-body > .join-col:last-child {
+  flex: 1;
+}
+.join-screen--base .join-carousel {
+  margin-block: auto; /* tall phones: the row floats between the preview and the button */
+}
+.join-preview.join-bigpreview {
+  align-self: center;
+  width: min(100%, max(150px, calc((100svh - var(--pick-chrome, 520px)) * 16 / 9)));
 }
 .join-col {
   display: flex;
@@ -228,6 +268,19 @@
 .join-topbar .join-backbtn {
   flex: none;
 }
+@media (max-width: 400px) {
+  /* 360px phones: Back + name chip + Log out must fit one row (the chip shortens with an ellipsis) */
+  .join-topbar {
+    gap: 8px;
+  }
+  .join-topbar .join-backbtn {
+    padding: 0 13px;
+    font-size: 14px;
+  }
+  .join-namepill {
+    padding-right: 10px;
+  }
+}
 .join-namepill span:last-child {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -246,22 +299,83 @@
   align-items: center;
   justify-content: center;
 }
-.join-cards-scroll {
-  /* 13+ base scenes: the cards scroll, "Start decorating" stays on screen */
-  max-height: 40dvh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  margin: 0 -12px;
-  padding: 10px 12px 8px;
-  -webkit-overflow-scrolling: touch;
-  mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 14px), transparent 100%);
+/* Phones: the base cards are ONE horizontal row (native swipe, scroll-snap); the next card peeks in. */
+.join-carousel {
+  position: relative;
+  margin: 0 -20px;
 }
 .join-cards {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 10px;
-  padding-top: 6px;
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 20px;
+  padding: 14px 20px 10px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
 }
+.join-cards::-webkit-scrollbar {
+  display: none;
+}
+.join-cards > .join-basecard {
+  flex: 0 0 42%;
+  scroll-snap-align: start;
+}
+/* small round arrows at the row's edges: the row visibly scrolls */
+.join-arrow {
+  position: absolute;
+  top: 40px;
+  z-index: 2;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--navy);
+  box-shadow: 0 3px 0 var(--card-shadow-color), 0 4px 10px rgba(23, 50, 92, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+}
+.join-arrow::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+.join-arrow--left {
+  left: 6px;
+}
+.join-arrow--right {
+  right: 6px;
+}
+.join-arrow:active {
+  transform: scale(0.92);
+}
+.join-arrow:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+.join-screen .join-arrow {
+  transition: transform 120ms ease, opacity 160ms ease, filter 120ms ease;
+}
+
+/* "Start decorating" stays reachable: it sticks to the bottom if a tiny screen has to scroll */
+.join-cta {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin: 0 -20px;
+  padding: 10px 20px 4px;
+  background: linear-gradient(to top, var(--phone-bg) 70%, rgba(191, 230, 251, 0));
+}
+.join-cta .join-msg:not(:empty) {
+  margin-bottom: 6px;
+}
+
 .join-basecard {
   position: relative;
   display: flex;
@@ -344,11 +458,8 @@
   font-weight: 800;
 }
 
-/* two columns: phone landscape and laptops */
+/* two columns: phone landscape, tablets and laptops */
 @media (min-width: 700px) {
-  .join-cards-scroll {
-    max-height: min(62dvh, 560px);
-  }
   .join-body {
     max-width: 1000px;
     flex-direction: row;
@@ -361,12 +472,59 @@
   .join-body--nick > .join-col:last-child {
     max-width: 440px;
   }
+  .join-screen--base .join-body {
+    justify-content: center;
+    padding-bottom: 16px;
+  }
+  .join-preview.join-bigpreview {
+    align-self: stretch;
+    width: auto;
+  }
+  .join-carousel {
+    margin: 0 -12px;
+  }
+  .join-cards {
+    padding: 14px 12px 10px;
+    scroll-padding-inline: 12px;
+  }
+  .join-arrow--left {
+    left: 2px;
+  }
+  .join-arrow--right {
+    right: 2px;
+  }
+  .join-screen--base .join-carousel {
+    margin-block: 0;
+  }
+  .join-cta {
+    position: static;
+    margin: 0;
+    padding: 0;
+    background: none;
+  }
+}
+/* tablets and laptops: a grid that fits without a page scroll (the grid scrolls inside if there are many) */
+@media (min-width: 700px) and (min-height: 521px) {
+  .join-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 10px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scroll-snap-type: none;
+    max-height: min(56svh, 560px);
+    padding: 16px 12px 8px;
+    mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 14px), transparent 100%);
+  }
+  .join-cards > .join-basecard {
+    flex: none;
+  }
+  .join-arrow {
+    display: none;
+  }
 }
 @media (min-width: 700px) and (max-height: 520px) {
-  /* phone landscape: tighten */
-  .join-cards-scroll {
-    max-height: calc(100dvh - 150px);
-  }
+  /* phone landscape: tighten; the card row sits in the right column */
   .join-body {
     padding-top: 10px;
     padding-bottom: 10px;
@@ -384,6 +542,12 @@
   .join-hill {
     display: none;
   }
+  .join-screen--base {
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .join-screen--base .join-body {
+    padding-bottom: 0;
+  }
   .join-basecard__desc {
     display: none;
   }
@@ -394,13 +558,15 @@
   .join-sub {
     display: none;
   }
-  .join-bigpreview {
-    width: min(100%, calc((100dvh - 150px) * 16 / 9));
+  .join-preview.join-bigpreview {
+    align-self: center;
+    width: min(100%, calc((100svh - 150px) * 16 / 9));
   }
-  .join-cards {
-    max-width: 320px;
-    gap: 10px 8px;
-    padding-top: 4px;
+  .join-cards > .join-basecard {
+    flex-basis: 44%;
+  }
+  .join-arrow {
+    top: 24px;
   }
   .join-basecard__name {
     font-size: 14px;
@@ -545,25 +711,6 @@
   outline-color: #fff;
 }
 
-/* ---------- log out (picker) ---------- */
-.join-foot .join-logout {
-  min-height: 44px;
-  padding: 0 22px;
-  border: 0;
-  border-radius: 999px;
-  background: #fff;
-  color: var(--navy);
-  font-family: inherit;
-  font-size: 15px;
-  font-weight: 800;
-  box-shadow: 0 3px 0 var(--card-shadow-color);
-  touch-action: manipulation;
-}
-.join-foot .join-logout:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 var(--card-shadow-color);
-}
-
 /* "Current" badge on the base card that is the scene's background now */
 .join-basecard__current {
   position: absolute;
@@ -690,13 +837,17 @@
   }
   /* white pills and outline buttons */
   .join-screen .join-backbtn:not(:active):hover,
-  .join-screen .join-logout:not(:active):hover,
   .join-screen .join-outline:not(:disabled):hover {
     transform: translateY(-2px);
     filter: brightness(1.04);
   }
   .join-screen .join-outline:not(:disabled):hover {
     background: var(--field);
+  }
+  /* carousel arrows */
+  .join-screen .join-arrow:not(:disabled):not(:active):hover {
+    transform: translateY(-2px);
+    filter: brightness(1.04);
   }
   /* base cards: lift; the selected card keeps its yellow frame */
   .join-basecard:hover {
