@@ -7,7 +7,7 @@ import { moveToLayer } from '../actions';
 import { LAYER_NAMES, itemName } from '../stickers';
 
 export function LayersTab() {
-  const active = useEditor((s) => s.activeLayer);
+  const active = useEditor((s) => (s.layerPicked ? s.activeLayer : null));
   const readOnly = useEditor((s) => s.readOnly);
   const id = useEditor((s) => s.selectedId);
   const sel = useSceneStore((s) => (id ? s.items[id] : undefined));
@@ -37,7 +37,18 @@ export function LayersTab() {
           </button>
         ))}
       </div>
-      <div className="ed-note">New items go on the active layer.</div>
+      <div className="ed-note">
+        {active ? (
+          <>
+            New things go on the {LAYER_NAMES[active]} layer, also from your AI.{' '}
+            <button className="ed-link" onClick={() => ed().clearLayerPick()}>
+              Auto
+            </button>
+          </>
+        ) : (
+          'Auto: each new thing picks its own layer (brushes go in front). Tap a layer to put new things there.'
+        )}
+      </div>
       {sel && !readOnly ? (
         <div className="ed-move">
           <div className="ed-move-title">

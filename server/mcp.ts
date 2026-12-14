@@ -36,7 +36,7 @@ import {
 import type { PromptType } from './agent-text';
 import { getBase, getSticker, searchStickers, listStickers, stickerAspect, svgAspect } from './content';
 import { RateLimitedError, applyOps, getScene, getSceneByKey, getSceneItems, newItemId, nextZ, touchAgent } from './ops';
-import { editingOpen, getVoteState, requireSceneKey } from './state';
+import { editingOpen, getPickedLayer, getVoteState, requireSceneKey } from './state';
 import { sanitizeSvg } from './svg-sanitize';
 
 // ---------- small helpers ----------
@@ -79,7 +79,7 @@ const effectsField = z
 const layerField = z
   .enum(LAYERS)
   .optional()
-  .describe('Layer, back to front: sky, back, middle, front. Default: the layer of the anchor, else middle.');
+  .describe('Layer, back to front: sky, back, middle, front. Default: the layer the user picked in the Layers tab (get_my_scene -> userPickedLayer) if they picked one, else the layer of the anchor, else middle. Pass it to override.');
 const nameField = z.string().min(1).max(MAX_NAME_CHARS).describe('Short name of the item, e.g. "Twinkling bauble"');
 const sizeField = (what: string) => z.number().min(4).max(MAX_ITEM_SIZE).describe(what);
 
@@ -179,6 +179,7 @@ function place(
   layer?: Layer,
   ignoreId?: string,
 ): { x: number; y: number; layer: Layer; anchor?: string } {
+  // Explicit layer > the layer the user picked in the Layers tab > the anchor's layer > middle.
   const at = normaliseAt(atIn);
   const base = c.base ?? { anchors: [] };
   const anchorName = typeof at === 'string' ? at : 'anchor' in at ? at.anchor : undefined;
@@ -194,7 +195,7 @@ function place(
     const extra = c.base ? '' : ' (the user has not picked a base scene yet, so there are no anchors: use {x, y})';
     return bad(`${(e as Error).message}${extra}`);
   }
-  return { ...pos, layer: layer ?? defaultLayerFor(at, base), ...(anchor ? { anchor: anchor.name } : {}) };
+  return { ...pos, layer: layer ?? getPickedLayer(c.scene.id) ?? defaultLayerFor(at, base), ...(anchor ? { anchor: anchor.name } : {}) };
 }
 
 function fitSize(w: number, h: number): { w: number; h: number } {
@@ -319,7 +320,7 @@ export function buildServer(sceneId: string): McpServer {
 
   tool(
     'get_my_scene',
-    'CALL THIS FIRST. Returns the user\'s nickname, the base scene (description, palette), the named anchors you can place things at (name, kind surface|area, geometry, layer, note), the layers, every item already in the scene (id, kind, name, layer, box, effects, runtime status such as "error: ..." for code/tixy) and whether editing is open (it is paused while voting is open). Stage: 1920x1080 px, origin top-left, item x,y = centre. A snapshot image is not available.',
+    'CALL THIS FIRST. Returns the user\'s nickname, the base scene (description, palette), the named anchors you can place things at (name, kind surface|area, geometry, layer, note), the layers (and userPickedLayer: the layer the user picked in the editor, used as the default for new items), every item already in the scene (id, kind, name, layer, box, effects, runtime status such as "error: ..." for code/tixy) and whether editing is open (it is paused while voting is open). Stage: 1920x1080 px, origin top-left, item x,y = centre. A snapshot image is not available.',
     { include_snapshot: z.boolean().optional().describe('Not supported (no snapshot image is available); ignored.') },
     true,
     (_a, c) => {
@@ -328,6 +329,7 @@ export function buildServer(sceneId: string): McpServer {
         nickname: c.scene.nickname,
         stage: { w: STAGE_W, h: STAGE_H, origin: 'top-left', itemXY: 'centre' },
         layers: [...LAYERS],
+        userPickedLayer: getPickedLayer(c.scene.id),
         base: c.base ? { id: c.base.id, name: c.base.name, description: c.base.description, palette: c.base.palette } : null,
         anchors: (c.base?.anchors ?? []).map((a) => ({ name: a.name, kind: a.kind, x: a.x, y: a.y, w: a.w, h: a.h, layer: a.layer, note: a.note })),
         anchorSemantics: 'surface: (x,y) is where the item\'s bottom centre sits, w = usable width, h = suggested max item height. area: (x,y) is the centre of a w x h box.',
@@ -676,7 +678,7 @@ export function buildServer(sceneId: string): McpServer {
             h: cur.h,
             rot: cur.rot,
             flip: cur.flip,
-            effects: [],
+            effects: cur.effects,
             data: { name, svgRev: 0, svg: a.svg },
           },
         },

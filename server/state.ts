@@ -2,7 +2,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import { HEADER_SCENE_KEY } from '@shared';
-import type { VoteState } from '@shared';
+import type { Layer, VoteState } from '@shared';
 import { db, getSetting, putSetting } from './db';
 
 // ---------- vote state (the voting step owns the admin route that changes it) ----------
@@ -41,6 +41,19 @@ export function countEditors(sceneId: string): number {
   for (const [cid, at] of m) if (at < cutoff) m.delete(cid);
   if (!m.size) presence.delete(sceneId);
   return m.size;
+}
+
+// ---------- the layer the user picked in the Layers tab (in memory) ----------
+
+const pickedLayers = new Map<string, Layer>();
+
+/** The layer the user picked in the editor's Layers tab, or null while they have not picked one. */
+export function getPickedLayer(sceneId: string): Layer | null {
+  return pickedLayers.get(sceneId) ?? null;
+}
+export function setPickedLayer(sceneId: string, layer: Layer | null): void {
+  if (layer) pickedLayers.set(sceneId, layer);
+  else pickedLayers.delete(sceneId);
 }
 
 // ---------- scene key auth ----------

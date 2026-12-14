@@ -1047,6 +1047,15 @@ button.ed-menu-item:focus-visible {
   font-weight: 700;
   color: var(--ink-2);
 }
+.ed-link {
+  border: 0;
+  background: none;
+  padding: 2px 4px;
+  font: inherit;
+  color: var(--navy, #17325c);
+  text-decoration: underline;
+  cursor: pointer;
+}
 .ed-move {
   display: flex;
   flex-direction: column;

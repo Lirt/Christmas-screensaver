@@ -53,6 +53,7 @@ import {
   type Orbit3d,
   type ViewTransform,
 } from '../stage';
+import { api, useSceneStore } from '../sync';
 
 export type EditorTab = 'add' | 'brushes' | 'edit' | 'layers' | 'ai';
 export type LayoutMode = 'portrait' | 'landscape' | 'laptop';
@@ -118,6 +119,8 @@ export interface EditorState {
   setPanelOpen: (open: boolean) => void;
   select: (id: string | null) => void;
   setActiveLayer: (layer: Layer) => void;
+  /** Back to automatic: each new thing goes on its natural layer (brushes/magic pen: front). */
+  clearLayerPick: () => void;
   setView3d: (on: boolean) => void;
   /** Turns/tips/zooms the 3D stack (clamped). `live` = a drag is running (no easing). */
   setOrbit: (o: Partial<Orbit3d>) => void;
@@ -217,6 +220,7 @@ export const useEditor = create<EditorState>()((set, get) => ({
     if (get().selectedId !== id) set({ selectedId: id });
   },
   setActiveLayer: (layer) => set({ activeLayer: layer, layerPicked: true }),
+  clearLayerPick: () => set({ layerPicked: false }),
   setView3d: (on) => {
     if (on) set({ ...settle(get().base, get().viewport, 1, { x: 0, y: 0 }), view3d: true, orbit: DEFAULT_ORBIT, selectedId: null });
     else set(LEAVE_3D);
@@ -360,3 +364,13 @@ export function defaultLayerForNew(hint?: Layer | null): Layer {
   if (s.layerPicked) return s.activeLayer;
   return hint ?? s.activeLayer;
 }
+
+/**
+ * Tells the server which layer the user picked, so the user's AI (MCP) puts new things there too (an explicit
+ * `layer` from the agent still wins). Best effort: a failed call is ignored, the next pick sends it again.
+ */
+useEditor.subscribe((s, prev) => {
+  if (s.layerPicked === prev.layerPicked && (!s.layerPicked || s.activeLayer === prev.activeLayer)) return;
+  const { sceneId, key } = useSceneStore.getState();
+  if (sceneId && key) void api.setPickedLayer(sceneId, key, s.layerPicked ? s.activeLayer : null).catch(() => {});
+});
