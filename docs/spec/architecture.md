@@ -60,7 +60,7 @@ frame, even a composited one, times every tile on the wall; (3) filters over ani
 - **Governor** (`startQualityGovernor()`, started once in `main.tsx` for the phone app and the wall): a
   requestAnimationFrame sampler, only while the page is visible. It ignores the first 3 s and 3 s after a tier change
   or becoming visible, and intervals over 1 s. A 2.5 s window is bad when its median frame interval is over 26 ms or
-  more than 25% of its frames take over 34 ms; two bad windows in a row step the tier down one level. It never steps
+  more than 25% of its frames take over 34 ms; two bad windows in a row step the tier down one level. It is paused while a hold is open (`holdQualityGovernor()`, the wall's Christmas surprise). It never steps
   back up (no oscillation), is off when the tier is forced, and logs every change to the console (`[quality] ...`).
 - **Static art:** the server serves any base layer, sticker or stored svg item with `?static=1` without its
   animations (`server/svg-static.ts`: SMIL elements and CSS `animation` declarations removed; an opacity twinkle is
@@ -98,6 +98,21 @@ frame, even a composited one, times every tile on the wall; (3) filters over ani
   throttling (main thread busy, 10 s): phone editor at 6x 15% before, 14% / 3% / 2% on high / medium / low; base picker
   9% -> 1%; wall with 15 heavy scenes at 2x 72% -> 24-29% on high, 2% on medium. Forced to 40x, the wall ran at 3 fps;
   the governor stepped it to medium and it ran at 45 fps.
+- **Long wall runs (2026-12-15, 30 heavy scenes, M4 Mac, headed Chrome, 12 min soak: grid, tour, focus, vote,
+  surprise, an edit every 4 s):** no leaks (JS heap back to 13-25 MB, documents ~300, workers 3, blob URLs ~250
+  bounded by the sprite cache, GL textures held at the 256 MB budget, server RSS ~100 MB, wall poll 0.5 KB idle /
+  ~15 KB per changed scene). What made the wall drop to `low` for the rest of the evening was not the steady state:
+  - the tile "Updated" pulse animated `box-shadow`, which repainted the whole tile every frame: with 2-5 glowing tiles
+    the grid went 59 -> 42 fps (main thread 98%). Now a steady ring plus two pre-drawn glows cross-faded by opacity
+    (compositor only); the scene clip moved from `.wall-tile` to `.wall-tile__stage` so the glow sits outside the tile.
+    Grid with edits: 42 -> 59 fps at 1x.
+  - Čert over the grid: his animated SVG parts repaint every frame and each repaint re-layerizes the whole page;
+    with ~640 decoration animations in 30 tiles (paused ones keep their layers too, so the lower tiers do not help)
+    he ran at 21-25 fps. While the surprise is on, grid tiles' item effects and light halos are `animation: none`
+    (decided 2026-12-15: a minute of still tiles beats a stuttering show; damage effects are WAAPI and keep
+    running): 57 fps at 1x, ~26 fps at 2x CPU.
+  - The governor is held during the surprise (`holdQualityGovernor()`, `WallSurpriseSlot`), then settles 3 s.
+  After the fixes the soak stays on `high` through grid, tour (60 fps), focus (57-58) and vote (60).
 
 ### Load performance
 
