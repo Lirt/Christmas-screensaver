@@ -340,7 +340,8 @@ inside the stage. Layer order of choice: explicit `layer`, the user's picked lay
 
 Numbers are in `shared/limits.ts`. Limits are per scene or global, **never per IP**, because the whole meetup shares one Wi-Fi address.
 
-- **App CSP:** `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self'; frame-ancestors 'none'` (plus fonts from self and data),
+- **App CSP:** `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob:; worker-src 'self'; frame-ancestors 'none'` (plus fonts from self and data;
+  `blob:` in connect-src because the editor reads the markup of a not-yet-uploaded SVG from its own blob: preview URL),
   on every HTML response (the SPA fallback and `/index.html` from disk).
 - **Headers on every response:** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`,
   no `X-Powered-By`; in production over https also `Strict-Transport-Security` (180 days). `trust proxy` is 1: Fly's
