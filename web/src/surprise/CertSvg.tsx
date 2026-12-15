@@ -163,6 +163,8 @@ export function CertSvg() {
               <ellipse cx="151" cy="135" rx="8" ry="4.5" fill="#FFE27A" />
               <path d="M128 120 L133 128 L138 120 Z M156 120 L161 128 L166 120 Z" fill="#fff" />
             </g>
+            {/* where the flames come out (read by the controller; follows the head pose and the flip) */}
+            <circle className="cert-mouth-pt" cx="168" cy="131" r="1.5" />
           </g>
         </g>
       </g>
