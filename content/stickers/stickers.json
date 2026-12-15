@@ -1675,6 +1675,86 @@
     "defaultWidth": 130
   },
   {
+    "id": "sausage",
+    "name": "Sausage",
+    "tags": [
+      "sausage",
+      "bratwurst",
+      "hot dog",
+      "grill",
+      "mustard",
+      "bun",
+      "street food",
+      "market"
+    ],
+    "category": "Food",
+    "defaultWidth": 190
+  },
+  {
+    "id": "pretzel",
+    "name": "Pretzel",
+    "tags": [
+      "pretzel",
+      "brezel",
+      "salt",
+      "bread",
+      "baked",
+      "bavarian",
+      "snack",
+      "market"
+    ],
+    "category": "Food",
+    "defaultWidth": 150
+  },
+  {
+    "id": "ciganska",
+    "name": "Cigánska pečienka",
+    "tags": [
+      "cigánska",
+      "ciganska",
+      "pečienka",
+      "burger",
+      "pork",
+      "sandwich",
+      "street food",
+      "slovak"
+    ],
+    "category": "Food",
+    "defaultWidth": 170
+  },
+  {
+    "id": "leberkase",
+    "name": "Leberkäse",
+    "tags": [
+      "leberkäse",
+      "leberkase",
+      "meatloaf",
+      "sandwich",
+      "burger",
+      "bavarian",
+      "mustard",
+      "street food"
+    ],
+    "category": "Food",
+    "defaultWidth": 170
+  },
+  {
+    "id": "popcorn",
+    "name": "Popcorn",
+    "tags": [
+      "popcorn",
+      "bucket",
+      "snack",
+      "movie",
+      "striped",
+      "corn",
+      "treat",
+      "fair"
+    ],
+    "category": "Food",
+    "defaultWidth": 140
+  },
+  {
     "id": "rubber-duck",
     "name": "Rubber debugging duck",
     "tags": [
