@@ -14,7 +14,8 @@ are small and grouped in tabs.
 3. **Base scene picker.** A big preview plus a scrolling list of 15 base scenes with short captions. Picking
    one starts the scene.
 4. **Editor with 3 first-visit tips** (spotlight): this is your scene, add your first sticker, got an AI agent?
-   The editor menu has "Help" to replay them.
+   The editor menu has "Help" to replay them. The tips show once per browser (flag `xmas.tipsSeen` in localStorage,
+   kept when signing out or joining another nickname), not once per scene.
 
 **Change background** (editor menu) reopens the picker. A person has one background, so a real change erases
 the scene. If the scene has items, a red "Erase your scene?" dialog asks to type `DELETE`. "Cancel" restores the
@@ -62,7 +63,9 @@ Adding something never selects it. Tapping an item on the scene selects it and o
   the Layers menu (or move something), new things go there.
 - **Zoom and pan:** pinch or double-tap on phones, 1x to 5x. Home view, Whole view and free view are three modes;
   "Whole" is disabled when already whole. A minimap shows where you are while zoomed. There is no zoom pill on phones. On a
-  laptop the mouse wheel zooms around the cursor, trackpad pinch zooms, and right-drag or middle-drag pans. Two-finger
+  laptop the mouse wheel zooms around the cursor, trackpad pinch zooms, and right-drag or middle-drag pans. A right-click (no drag) on the
+  scene turns the active tool (brush, magic pen) off, or deselects the selected item when no tool is active; the browser
+  context menu is suppressed on the scene. Two-finger
   gestures never select or move items by accident.
 - **Layers menu:** a popover with an eye and an "Only" button per layer, "All layers", and a 3D switch.
 - **3D view:** the four layers pull apart in 3D. Drag to orbit, pinch or wheel to zoom. Eye buttons float at each

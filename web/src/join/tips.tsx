@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { useSession } from '../session';
+import { markTipsSeen, tipsSeenInBrowser, useSession } from '../session';
 
 export interface TipStep {
   /** CSS selector of the element to spotlight. Falls back to a centred bubble if it is not found. */
@@ -183,8 +183,8 @@ export function FirstVisitTips({ steps, onDone, doneLabel = "Let's build!" }: Fi
 }
 
 /**
- * Mount-and-forget tips for the editor: shows them on the first visit (session.tipsSeen is false), and again
- * whenever `replay()` is called (Help in the nickname menu). Finishing or skipping sets `tipsSeen` in the session.
+ * Mount-and-forget tips for the editor: shows them on the first visit (neither session.tipsSeen nor the browser flag is set), and again
+ * whenever `replay()` is called (Help in the nickname menu). Finishing or skipping sets `tipsSeen` in the session and the browser-wide flag `xmas.tipsSeen`, so they show once per browser.
  *
  *   const tips = useReplayTips();
  *   ... <button onClick={tips.replay}>Help</button> ... {tips.element}
@@ -194,13 +194,19 @@ export function useReplayTips(steps: TipStep[] = DEFAULT_TIPS): {
   replay: () => void;
   open: boolean;
 } {
-  const tipsSeen = useSession((s) => s.session?.tipsSeen ?? true);
+  const sessionSeen = useSession((s) => s.session?.tipsSeen ?? true);
+  const tipsSeen = sessionSeen || tipsSeenInBrowser();
   const hasSession = useSession((s) => s.session != null);
   const updateSession = useSession((s) => s.updateSession);
   const [replaying, setReplaying] = useState(false);
   const open = replaying || (hasSession && !tipsSeen);
+  // An existing session that already saw the tips counts for the whole browser.
+  useEffect(() => {
+    if (hasSession && sessionSeen) markTipsSeen();
+  }, [hasSession, sessionSeen]);
   const onDone = useCallback(() => {
     setReplaying(false);
+    markTipsSeen();
     updateSession({ tipsSeen: true });
   }, [updateSession]);
   const replay = useCallback(() => setReplaying(true), []);
