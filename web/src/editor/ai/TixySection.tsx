@@ -22,9 +22,9 @@ function useDebounced<T>(value: T, ms: number): T {
 }
 
 /** One colour: a button showing the colour; the palette grid opens below the pair (see ColourPair). */
-function ColourButton({ label, value, open, onToggle }: { label: string; value: string; open: boolean; onToggle: () => void }) {
+function ColourButton({ label, hint, value, open, onToggle }: { label: string; hint: string; value: string; open: boolean; onToggle: () => void }) {
   return (
-    <button className={`ai-colour-btn${open ? ' is-open' : ''}`} onClick={onToggle} aria-expanded={open} aria-label={`${label} colour ${value}`}>
+    <button className={`ai-colour-btn${open ? ' is-open' : ''}`} onClick={onToggle} aria-expanded={open} aria-label={`${label} colour ${value}`} title={hint}>
       <span className="ai-colour-dot" style={{ background: value }} />
       <span className="ai-colour-name">{label}</span>
       <Icon name="chevron-down" size={14} />
@@ -32,7 +32,15 @@ function ColourButton({ label, value, open, onToggle }: { label: string; value: 
   );
 }
 
-/** Compact colour pickers for "plus" and "minus" values: tap one to open the palette grid (plus a custom colour). */
+// The formula's value per cell picks the colour (above 0: first colour, below 0: second) and the size (how far from 0).
+// Many formulas never go below 0: then the second colour is simply not used. The hints say so (title, and in the palette).
+const COLOUR_NAMES = ['Above 0', 'Below 0'] as const;
+const COLOUR_HINTS = [
+  'Cells where the formula is above 0. The bigger the number (up to 1), the bigger the cell.',
+  'Cells where the formula is below 0. Many formulas never go below 0: then this colour is not used. Try sin(t + x) to see it.',
+] as const;
+
+/** Compact colour pickers for values above 0 and below 0: tap one to open the palette grid (plus a custom colour). */
 function ColourPair({ colors, onChange }: { colors: [string, string]; onChange: (c: [string, string]) => void }) {
   const [which, setWhich] = useState<0 | 1 | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -62,11 +70,12 @@ function ColourPair({ colors, onChange }: { colors: [string, string]; onChange: 
   return (
     <div className="ai-colours" ref={rootRef}>
       <div className="ai-colour-row">
-        <ColourButton label="Plus" value={colors[0]} open={which === 0} onToggle={() => setWhich(which === 0 ? null : 0)} />
-        <ColourButton label="Minus" value={colors[1]} open={which === 1} onToggle={() => setWhich(which === 1 ? null : 1)} />
+        <ColourButton label={COLOUR_NAMES[0]} hint={COLOUR_HINTS[0]} value={colors[0]} open={which === 0} onToggle={() => setWhich(which === 0 ? null : 0)} />
+        <ColourButton label={COLOUR_NAMES[1]} hint={COLOUR_HINTS[1]} value={colors[1]} open={which === 1} onToggle={() => setWhich(which === 1 ? null : 1)} />
       </div>
       {which != null ? (
-        <div className="ai-palette" role="group" aria-label={`${which === 0 ? 'Plus' : 'Minus'} colour`}>
+        <div className="ai-palette" role="group" aria-label={`${COLOUR_NAMES[which]} colour`}>
+          <div className="ai-palette-note">{COLOUR_HINTS[which]}</div>
           {SWATCHES.map((c) => (
             <button
               key={c}
@@ -184,7 +193,7 @@ export function TixySection() {
           <ColourPair colors={draft.colors} onChange={(colors) => set({ colors })} />
         </div>
       </div>
-      {target ? <ItemProblem status={target.status} what={`"${target.data.name}" in the scene`} /> : null}
+      {target ? <ItemProblem status={target.status} what={`"${target.data.name}" in the scene`} action="Update" /> : null}
 
       <textarea
         className="ai-text ai-text--code"
