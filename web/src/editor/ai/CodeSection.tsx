@@ -44,9 +44,12 @@ export function CodeSection() {
       onSrc={(v) => useAi.getState().setCode({ src: v })}
       onRunNow={setRunning}
       side={
-        <button className="ai-go" onClick={add} disabled={readOnly || tooBig || broken || empty} data-testid="code-add">
-          <Icon name="plus" size={16} /> Add to scene
-        </button>
+        <>
+          <button className="ai-go" onClick={add} disabled={readOnly || tooBig || broken || empty} data-testid="code-add">
+            <Icon name="plus" size={16} /> Add to scene
+          </button>
+          <div className="ai-tip">Updates as you type.</div>
+        </>
       }
     />
   );

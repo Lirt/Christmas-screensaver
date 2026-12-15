@@ -22,7 +22,7 @@ export interface CodeControlsProps {
   /** Preview box (the item's size; the default size for a draft). */
   box?: { w: number; h: number };
   disabled?: boolean;
-  /** Right of the preview (Gizmos: "Add to scene"; Edit: a note). */
+  /** Right of the preview: the top edge lines up with the preview's (Gizmos: "Add to scene" and a note; Edit: a note). */
   side?: ReactNode;
   /** Under the text box. */
   notice?: ReactNode;
@@ -53,7 +53,7 @@ export function CodeControls(p: CodeControlsProps) {
 
   return (
     <div className="ai-sec">
-      <div className="ai-top">
+      <div className="ai-top ai-top--code">
         <div className="ai-top-left">
           <SandboxPreview spec={{ kind: 'code', code: p.running, name: p.name, ...box }} onStatus={p.onStatus} />
         </div>
