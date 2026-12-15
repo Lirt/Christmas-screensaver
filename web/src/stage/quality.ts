@@ -89,6 +89,26 @@ const GOV_BAD_WINDOWS = 2;
 const GOV_GAP_MS = 1000;
 
 let governorStarted = false;
+/** Open holds (holdQualityGovernor): the governor does not judge while any is open, and settles after the last. */
+let holds = 0;
+let onHoldsChanged: (() => void) | null = null;
+
+/**
+ * A short show that is heavy on purpose (the wall's Christmas surprise): while held, the governor does not judge
+ * frames, so a minute of Čert does not lower the tier for the rest of the evening (a lower tier would not make him
+ * faster anyway). Returns the release function.
+ */
+export function holdQualityGovernor(): () => void {
+  holds++;
+  onHoldsChanged?.();
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    holds--;
+    onHoldsChanged?.();
+  };
+}
 
 /**
  * Starts the frame-time governor (once per page; later calls do nothing). A light requestAnimationFrame sampler,
@@ -133,7 +153,7 @@ export function startQualityGovernor(): void {
     raf = requestAnimationFrame(frame);
     const d = last ? t - last : 0;
     last = t;
-    if (t < ignoreUntil || !d || d > GOV_GAP_MS) {
+    if (t < ignoreUntil || holds > 0 || !d || d > GOV_GAP_MS) {
       windowStart = t;
       samples = [];
       return;
@@ -160,6 +180,11 @@ export function startQualityGovernor(): void {
     raf = requestAnimationFrame(frame);
   };
   document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+  // After a hold: settle again before judging (the show's last frames and the views coming back).
+  onHoldsChanged = () => {
+    if (holds === 0) ignoreUntil = performance.now() + GOV_SETTLE_MS;
+    badRun = 0;
+  };
   // Forced later (not possible today, but cheap to honour): stop judging.
   subscribeQuality(() => {
     if (forced || current === 'low') stop();

@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useState, type RefObject } from 'react';
 import { forceDom } from '../stage/gl/renderer';
+import { holdQualityGovernor } from '../stage/quality';
 import { ChristmasSurprise } from '../surprise';
 import { useWallStore } from './wallStore';
 
@@ -34,6 +35,8 @@ export function WallSurpriseSlot() {
     if (surprise) setRunning(true);
   }, [surprise]);
   useLayoutEffect(() => (dom ? forceDom() : undefined), [dom]);
+  // The show is heavy on purpose and short: it must not lower the wall's quality for the rest of the evening.
+  useLayoutEffect(() => (dom ? holdQualityGovernor() : undefined), [dom]);
   return (
     <ChristmasSurprise
       active={surprise}
