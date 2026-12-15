@@ -112,7 +112,7 @@ unless the agent names a layer. Code errors show up in the scene state so the ag
   is the live scene with a nickname pill and an eye button. The last tile is the **QR tile** "Join the wall". Hidden
   scenes and scenes without a base leave the grid.
 - **Updated:** a tile whose scene changed glows with an "Updated" badge for 20 seconds. The admin's own hide/unhide does not count.
-- **Side menu** "Elves N" (foldable): every nickname. Click to focus (click again to go back), the eye hides or shows,
+- **Side menu** "Elves N" (foldable, 260 to 320 px wide so nicknames fit; at most 46% of a narrow screen): every nickname. Click to focus (click again to go back), the eye hides or shows,
   the bin removes the scene for good. Hidden scenes are dimmed, scenes without a base say "picking...".
 - **Focus view:** one scene big, with a big nickname. Esc or "Back to all tiles" returns.
 - **Auto-tour:** full screen, 8 seconds per scene with a crossfade, a big nickname, a corner QR and a small round
