@@ -1,0 +1,9 @@
+[
+  {"id": "santa", "name": "Santa Claus", "tags": ["santa", "claus", "father christmas", "st nick", "beard", "sack", "ho ho ho"], "category": "Characters", "defaultWidth": 170},
+  {"id": "mrs-claus", "name": "Mrs Claus", "tags": ["mrs claus", "santa", "grandma", "cookies", "baking", "glasses", "apron"], "category": "Characters", "defaultWidth": 150},
+  {"id": "elf", "name": "Elf", "tags": ["elf", "helper", "pointy ears", "hat", "bell", "workshop", "green"], "category": "Characters", "defaultWidth": 140},
+  {"id": "gnome", "name": "Gnome", "tags": ["gnome", "tomte", "nisse", "dwarf", "beard", "scandinavian", "red hat"], "category": "Characters", "defaultWidth": 120},
+  {"id": "gnomes", "name": "Gnome family", "tags": ["gnomes", "tomte", "nisse", "group", "family", "trio", "beard"], "category": "Characters", "defaultWidth": 200},
+  {"id": "krampus", "name": "Krampus", "tags": ["krampus", "devil", "monster", "horns", "furry", "naughty", "switch"], "category": "Characters", "defaultWidth": 160},
+  {"id": "nutcracker", "name": "Nutcracker", "tags": ["nutcracker", "soldier", "toy", "ballet", "wooden", "guard", "hat"], "category": "Characters", "defaultWidth": 110}
+]
