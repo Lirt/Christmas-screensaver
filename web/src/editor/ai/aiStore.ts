@@ -2,7 +2,7 @@
 // Gizmos only adds new things; items already in the scene are edited live in the Edit tab (Tixy / Code sub-tab).
 import { create } from 'zustand';
 import type { TixyShape } from '@shared';
-import { CODE_STARTER, TIXY_EXAMPLES } from './examples';
+import { CODE_EXAMPLES, TIXY_EXAMPLES } from './examples';
 
 export type AiSub = 'tixy' | 'code' | 'paste';
 export type AgentId = 'claude-code' | 'codex' | 'gemini' | 'cursor' | 'vscode' | 'claude-app' | 'other';
@@ -12,6 +12,10 @@ export type PromptKind = 'svg' | 'code' | 'tixy';
 export interface CodeDraft {
   /** What is in the textarea. */
   src: string;
+  /** Id of the example the code comes from, or null once edited ("Custom code"). */
+  example: string | null;
+  /** Item box for "Add to scene" and the preview (the picked example's size). */
+  box: { w: number; h: number };
 }
 
 export interface TixyDraft {
@@ -39,6 +43,7 @@ export interface AiState {
 }
 
 const first = TIXY_EXAMPLES[0];
+const firstCode = CODE_EXAMPLES[0];
 
 export const useAi = create<AiState>()((set) => ({
   sub: 'tixy',
@@ -46,7 +51,7 @@ export const useAi = create<AiState>()((set) => ({
   promptKind: 'svg',
   pasteText: '',
   pasteName: '',
-  code: { src: CODE_STARTER },
+  code: { src: firstCode.code, example: firstCode.id, box: { w: firstCode.w, h: firstCode.h } },
   tixy: {
     name: first.name,
     expr: first.expr,
