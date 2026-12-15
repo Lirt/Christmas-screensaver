@@ -11,7 +11,7 @@ are small and grouped in tabs.
    one-time "install the app / add to home screen" offer appears here.
 2. **Team sheet.** If the nickname already has a scene, a sheet shows it ("already has a scene") with a preview
    and a "Join the team" button. Anyone who types a nickname edits that scene. That is the team feature, on purpose.
-3. **Base scene picker.** A big preview plus a scrolling list of 15 base scenes with short captions. Picking
+3. **Base scene picker.** A big preview plus a scrolling list of 16 base scenes with short captions. Picking
    one starts the scene.
 4. **Editor with 3 first-visit tips** (spotlight): this is your scene, add your first sticker, got an AI agent?
    The editor menu has "Help" to replay them. The tips show once per browser (flag `xmas.tipsSeen` in localStorage,
