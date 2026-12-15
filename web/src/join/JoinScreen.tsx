@@ -224,7 +224,7 @@ function NicknameStep() {
 
   const submit = async (e?: FormEvent) => {
     e?.preventDefault();
-    if (!valid || busy) return;
+    if (!valid || busy || team) return; // Enter behind the open team sheet must not re-submit
     setBusy(true);
     setError(null);
     try {
@@ -339,7 +339,7 @@ function NicknameStep() {
             <ScenePreview baseId={team.res.scene.baseId} items={team.items ?? []} label={team.res.scene.nickname} />
             <h2 className="join-team__title">“{team.res.scene.nickname}” already has a scene</h2>
             <p className="join-team__meta">{teamMeta(team.res, team.items)}</p>
-            <ToyButton variant="green-dark" size="lg" block onClick={joinTeam}>
+            <ToyButton variant="green-dark" size="lg" block autoFocus onClick={joinTeam}>
               <TeamIcon white />
               Join the team
             </ToyButton>

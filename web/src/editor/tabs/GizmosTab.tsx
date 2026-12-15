@@ -1,7 +1,7 @@
 // Gizmos tab (docs/spec/product.md): code and animated things. Three sub-tabs, one at a time: Tixy (default), Code and Paste.
-// Drafts live in ../ai/aiStore.ts and survive switching editor tabs. "Edit code / Edit tixy" in the Edit tab opens this
-// tab on the right sub-tab; Code and Tixy load the selected item when they mount. The MCP instructions are not here:
-// the top-row AI button opens them in a dialog (../ai/AiDialog.tsx).
+// Drafts live in ../ai/aiStore.ts and survive switching editor tabs. Add-only: nothing here binds to the selection; a
+// tixy or code item in the scene is edited live in the Edit tab's Tixy / Code sub-tab (the controls are shared). The MCP
+// instructions are not here: the top-row AI button opens them in a dialog (../ai/AiDialog.tsx).
 import { useEffect, useRef } from 'react';
 import { useAi, type AiSub } from '../ai/aiStore';
 import { PasteSection } from '../ai/PasteSection';
@@ -28,7 +28,7 @@ export function GizmosTab() {
   }, [sub]);
   return (
     <div className="ai" ref={ref}>
-      <div className="ed-seg ai-subs" role="tablist" aria-label={GIZMOS_NAME}>
+      <div className="ai-subs" role="tablist" aria-label={GIZMOS_NAME}>
         {SUBS.map((s) => (
           <button
             key={s.id}
@@ -41,7 +41,9 @@ export function GizmosTab() {
           </button>
         ))}
       </div>
-      {sub === 'paste' ? <PasteSection /> : sub === 'code' ? <CodeSection /> : <TixySection />}
+      <div className="ai-card" role="tabpanel">
+        {sub === 'paste' ? <PasteSection /> : sub === 'code' ? <CodeSection /> : <TixySection />}
+      </div>
     </div>
   );
 }

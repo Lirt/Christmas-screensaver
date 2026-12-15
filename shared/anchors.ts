@@ -32,7 +32,7 @@ export interface BaseScene {
   anchors: Anchor[];
 }
 
-export const STICKER_CATEGORIES = ['Popular', 'Decor', 'Weather', 'Characters'] as const;
+export const STICKER_CATEGORIES = ['Characters', 'People', 'Animals', 'Decor', 'Food', 'Scenery', 'Geeky', 'Weather'] as const;
 export type StickerCategory = (typeof STICKER_CATEGORIES)[number];
 /** The editor adds a fifth tab, "My creations", client-side (svg/code/tixy items of the scene). */
 
@@ -41,6 +41,8 @@ export interface Sticker {
   id: string;
   name: string;
   tags: string[];
+  /** Slovak search words (with diacritics; search ignores them). Not displayed. */
+  sk?: string[];
   category: StickerCategory;
   /** Width in stage px when first placed; height follows the SVG's aspect ratio. */
   defaultWidth: number;

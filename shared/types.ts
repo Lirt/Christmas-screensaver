@@ -9,8 +9,11 @@ export type Layer = (typeof LAYERS)[number];
 export const EFFECTS = ['sway', 'bob', 'spin', 'blink', 'glow', 'pulse'] as const;
 export type Effect = (typeof EFFECTS)[number];
 
-export const BRUSHES = ['snow', 'grass', 'neon', 'garland'] as const;
+export const BRUSHES = ['snow', 'grass', 'neon', 'garland', 'poop', 'ice', 'sand', 'gravel', 'rock'] as const;
 export type BrushName = (typeof BRUSHES)[number];
+/** Looks of a `lights` item: the classic string with sockets (default), cable-less fairy lights, dense LED points. */
+export const LIGHT_STYLES = ['string', 'fairy', 'led'] as const;
+export type LightStyle = (typeof LIGHT_STYLES)[number];
 
 export const TIXY_SHAPES = ['dot', 'square', 'star', 'flake', 'bulb'] as const;
 export type TixyShape = (typeof TIXY_SHAPES)[number];
@@ -35,6 +38,15 @@ export interface ItemBase {
   h: number;
   rot: number;
   flip: boolean;
+  /**
+   * 3D lean, degrees, -MAX_TILT..MAX_TILT (absent = 0 = flat, exactly as without it). tiltX turns the item around its
+   * horizontal centre line: positive tips the top edge back (away from the viewer), like a sign leaning back.
+   * tiltY turns it around its vertical centre line: positive swings the right edge back, like a door opening.
+   * Drawn with perspective (the far edge gets smaller), around the item's centre, before `rot` (which stays a turn in
+   * the picture plane) and after `flip` (which only mirrors the picture). docs/spec/architecture.md "Item tilt".
+   */
+  tiltX?: number;
+  tiltY?: number;
   effects: Effect[];
   /** code/tixy runtime status: 'ok' | 'error: ...' | 'paused: ...'. */
   status?: string | null;
@@ -59,7 +71,7 @@ export interface SvgData { name: string; svgRev: number; svg?: string }
  * (uniformly, centred) without rewriting the points.
  */
 export interface BrushData { brush: BrushName; color: string; size: number; points: Point[]; box?: [number, number] }
-export interface LightsData { points: Point[]; colors: string[]; twinkle: boolean; box?: [number, number] }
+export interface LightsData { points: Point[]; colors: string[]; twinkle: boolean; style?: LightStyle; box?: [number, number] }
 /**
  * Magic-pen sketch. `strokes` holds every stroke (multi-stroke sketches); `points` is the first stroke (or empty), kept
  * for older clients and agents. Renderers use `strokes` when present, else `points`.

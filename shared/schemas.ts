@@ -16,12 +16,13 @@ import {
   MAX_POINTS_PER_STROKE,
   MAX_STATUS_CHARS,
   MAX_TIXY_EXPR_CHARS,
+  MAX_TILT,
   NICKNAME_MAX,
   NICKNAME_MIN,
   NICKNAME_RE,
   cleanNickname,
 } from './limits';
-import { BRUSHES, EFFECTS, LAYERS, TIXY_SHAPES } from './types';
+import { BRUSHES, EFFECTS, LAYERS, LIGHT_STYLES, TIXY_SHAPES } from './types';
 import type { Item, Op, OpsRequest, Ballot, JoinRequest } from './types';
 
 /** Finite number (zod rejects NaN and +-Infinity) within a sane range. */
@@ -55,6 +56,7 @@ export const LightsDataSchema = z.object({
   points,
   colors: z.array(colour).max(16),
   twinkle: z.boolean(),
+  style: z.enum(LIGHT_STYLES).optional(),
   box,
 });
 export const SketchDataSchema = z
@@ -120,6 +122,8 @@ const baseShape = {
   h: num(0, MAX_ITEM_SIZE),
   rot: num(-3600, 3600),
   flip: z.boolean(),
+  tiltX: num(-MAX_TILT, MAX_TILT).optional(),
+  tiltY: num(-MAX_TILT, MAX_TILT).optional(),
   effects: z.array(EffectSchema).max(MAX_EFFECTS),
   status: z.string().max(MAX_STATUS_CHARS).nullable().optional(),
   rev: z.number().int().min(0).optional(),
@@ -147,6 +151,8 @@ export const ItemPatchSchema = z
     h: baseShape.h,
     rot: baseShape.rot,
     flip: baseShape.flip,
+    tiltX: baseShape.tiltX,
+    tiltY: baseShape.tiltY,
     effects: baseShape.effects,
     status: baseShape.status,
     data: AnyItemDataSchema,

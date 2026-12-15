@@ -4,6 +4,7 @@ import { BrushView, LightsView, SketchView } from './Drawn';
 import { CodeCanvas } from './CodeCanvas';
 import { Picture } from './Picture';
 import { hashString } from './geometry';
+import { itemTransform } from './tilt';
 
 export interface ItemViewProps {
   item: Item;
@@ -52,7 +53,7 @@ function ItemViewImpl({ item, svgSrc, fps, scale, lite, still, onPointerDown }: 
   const style: CSSProperties = {
     width: item.w,
     height: item.h,
-    transform: `translate(${item.x - item.w / 2}px, ${item.y - item.h / 2}px) rotate(${item.rot || 0}deg)${item.flip ? ' scaleX(-1)' : ''}`,
+    transform: itemTransform(item),
   };
   if (onPointerDown) style.pointerEvents = 'auto';
 

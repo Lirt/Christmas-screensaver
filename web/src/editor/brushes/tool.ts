@@ -6,7 +6,7 @@ import { addItem, updateItem, canEdit, type ItemDraft } from '../actions';
 import type { SceneTool, StagePoint } from '../editorStore';
 import { clampToStage, layoutStrokes, pathLength, simplifyStroke, type Pad } from './geometry';
 import { LiveStroke } from './LiveStroke';
-import { paintBrush, resolvePrefs, useBrushPrefs, useLiveStroke, type BrushId } from './brushStore';
+import { lightStyle, paintBrush, resolvePrefs, useBrushPrefs, useLiveStroke, type BrushId } from './brushStore';
 
 /** A new point is taken when the finger moved at least this far (stage px). */
 const MIN_STEP = 4;
@@ -110,8 +110,11 @@ function finishBrush(brush: BrushId, stroke: Point[]) {
   const box: [number, number] = [lay.w, lay.h];
   const frame = { x: lay.x, y: lay.y, w: lay.w, h: lay.h };
   let draft: ItemDraft;
-  if (brush === 'lights') {
-    draft = { kind: 'lights', ...frame, data: { points: lay.strokes[0], colors: swatch.bulbs ?? [swatch.color], twinkle: true, box } } as ItemDraft;
+  const style = lightStyle(brush);
+  if (style) {
+    // The classic string stores no style (as before); fairy and LED lights name theirs.
+    const data = { points: lay.strokes[0], colors: swatch.bulbs ?? [swatch.color], twinkle: true, ...(style === 'string' ? {} : { style }), box };
+    draft = { kind: 'lights', ...frame, data } as ItemDraft;
   } else {
     draft = {
       kind: 'brush',

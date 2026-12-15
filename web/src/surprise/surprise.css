@@ -99,33 +99,33 @@
   animation: cert-sack-bump 0.35s ease-out;
 }
 
-/* ---- walking ---- */
+/* ---- walking: --cert-step (one leg swing) is set by the controller from his speed and size, so feet keep up ---- */
 .cert-actor.is-walking .cert-bob {
-  animation: cert-bob 0.5s ease-in-out infinite;
+  animation: cert-bob var(--cert-step, 280ms) ease-in-out infinite;
 }
 .cert-actor.is-walking .cert-leg-a {
-  animation: cert-swing 0.5s ease-in-out infinite alternate;
+  animation: cert-swing var(--cert-step, 280ms) ease-in-out infinite alternate;
 }
 .cert-actor.is-walking .cert-leg-b {
-  animation: cert-swing 0.5s ease-in-out infinite alternate-reverse;
+  animation: cert-swing var(--cert-step, 280ms) ease-in-out infinite alternate-reverse;
 }
 .cert-actor.is-walking .cert-arm-front {
-  animation: cert-arm 0.5s ease-in-out infinite alternate-reverse;
+  animation: cert-arm var(--cert-step, 280ms) ease-in-out infinite alternate-reverse;
 }
 .cert-actor.is-walking .cert-arm-back {
-  animation: cert-arm-small 0.5s ease-in-out infinite alternate;
+  animation: cert-arm-small var(--cert-step, 280ms) ease-in-out infinite alternate;
 }
 .cert-actor.is-walking .cert-tail {
-  animation: cert-wag 0.28s ease-in-out infinite alternate;
+  animation: cert-wag calc(var(--cert-step, 280ms) * 0.56) ease-in-out infinite alternate;
 }
 .cert-actor.is-walking .cert-chain {
-  animation: cert-jingle 0.25s ease-in-out infinite alternate;
+  animation: cert-jingle calc(var(--cert-step, 280ms) * 0.5) ease-in-out infinite alternate;
 }
 .cert-actor.is-walking .cert-sack {
-  animation: cert-sack-sway 0.5s ease-in-out infinite alternate;
+  animation: cert-sack-sway var(--cert-step, 280ms) ease-in-out infinite alternate;
 }
 .cert-actor.is-walking .cert-head {
-  animation: cert-head-walk 0.5s ease-in-out infinite alternate;
+  animation: cert-head-walk var(--cert-step, 280ms) ease-in-out infinite alternate;
 }
 
 /* ---- waving goodbye (chain jingles with the arm) ---- */
@@ -158,10 +158,10 @@
 }
 @keyframes cert-swing {
   from {
-    transform: rotate(-26deg);
+    transform: rotate(-30deg);
   }
   to {
-    transform: rotate(26deg);
+    transform: rotate(30deg);
   }
 }
 @keyframes cert-arm {
@@ -301,17 +301,17 @@
 .cert-actor.is-throwing .cert-arm-front .cert-hand {
   fill: #ffc531;
 }
+.cert-actor.is-coal.is-throwing .cert-arm-front .cert-hand {
+  fill: #22222a;
+}
+.cert-mouth-pt {
+  fill: none;
+}
 .cert-mouth-open {
   opacity: 0;
 }
 
 /* ---- attack poses (timings match controller.ts) ---- */
-.cert-actor.is-punching .cert-arm-front {
-  animation: cert-punch 0.56s cubic-bezier(0.3, 0.1, 0.3, 1) both;
-}
-.cert-actor.is-punching .cert-bob {
-  animation: cert-lean 0.56s ease-in-out both;
-}
 .cert-actor.is-throwing .cert-arm-front {
   animation: cert-throw 0.62s cubic-bezier(0.3, 0.1, 0.3, 1) both;
 }
@@ -327,21 +327,20 @@
 .cert-actor.is-breathing .cert-bob {
   animation: cert-lean-soft 0.98s ease-in-out both;
 }
-@keyframes cert-punch {
-  0% {
-    transform: rotate(0deg);
+/* holding fire: mouth wide open, head pushed forward and shaking a little (flames come from fx.ts) */
+.cert-actor.is-blasting .cert-mouth-open {
+  opacity: 1;
+  animation: none;
+}
+.cert-actor.is-blasting .cert-head {
+  animation: cert-blast-head 0.14s ease-in-out infinite alternate;
+}
+@keyframes cert-blast-head {
+  from {
+    transform: rotate(5deg) translateX(1px);
   }
-  40% {
-    transform: rotate(42deg);
-  }
-  54% {
-    transform: rotate(-62deg);
-  }
-  78% {
-    transform: rotate(-54deg);
-  }
-  100% {
-    transform: rotate(0deg);
+  to {
+    transform: rotate(7deg) translateX(-1px);
   }
 }
 @keyframes cert-throw {
@@ -540,42 +539,15 @@
   cursor: crosshair !important;
 }
 
-/* ---- overlay particles (fx.ts); invisible until their animation runs ---- */
-.cert-p {
+/* ---- particle canvas over the whole overlay (fx.ts): above Čert, below the bar ---- */
+.cert-fx {
   position: absolute;
   left: 0;
   top: 0;
-  border-radius: 50%;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
   pointer-events: none;
-  opacity: 0;
-  will-change: transform, opacity;
-}
-.cert-fireball {
-  background: radial-gradient(circle at 42% 40%, #fff6c2 0 16%, #ffc531 30%, #ff7a1a 52%, #d7322a 70%, rgba(215, 50, 42, 0) 72%);
-  box-shadow: 0 0 calc(var(--u, 1px) * 26) calc(var(--u, 1px) * 8) rgba(255, 140, 30, 0.55);
-}
-.cert-flame--0 {
-  background: radial-gradient(circle, #fff2a8 0 24%, #ffc531 44%, rgba(255, 122, 26, 0) 70%);
-}
-.cert-flame--1 {
-  background: radial-gradient(circle, #ffc531 0 20%, #ff7a1a 46%, rgba(215, 50, 42, 0) 70%);
-}
-.cert-flame--2 {
-  background: radial-gradient(circle, #ff7a1a 0 20%, #d7322a 48%, rgba(158, 31, 25, 0) 72%);
-}
-.cert-burst {
-  background: radial-gradient(circle, rgba(255, 246, 194, 0.95) 0 18%, rgba(255, 197, 49, 0.8) 38%, rgba(255, 122, 26, 0.45) 56%, rgba(255, 122, 26, 0) 70%);
-}
-.cert-slam {
-  border: calc(6 * var(--u, 1px)) solid rgba(34, 34, 42, 0.7);
-  background: rgba(34, 34, 42, 0.18);
-}
-.cert-ember {
-  background: #ffc531;
-  box-shadow: 0 0 6px 2px rgba(255, 122, 26, 0.8);
-}
-.cert-ember--hot {
-  background: #fff2a8;
 }
 
 /* ---- marks inside a scene's .stage-box (stage px, scale with the stage; damage.ts) ---- */
@@ -598,6 +570,24 @@
   border-radius: 50%;
   background: radial-gradient(closest-side, rgba(25, 25, 32, 0.55), rgba(25, 25, 32, 0.28) 55%, rgba(25, 25, 32, 0));
 }
+.cert-crater {
+  position: absolute;
+  pointer-events: none;
+}
+.cert-crater svg {
+  display: block;
+  overflow: visible;
+}
+.cert-crack {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: cert-crack 0.32s ease-out forwards;
+}
+@keyframes cert-crack {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
 .cert-scorch {
   position: absolute;
   border-radius: 50%;
@@ -613,32 +603,36 @@
 
 /* ---- scene shake on a coal slam (individual transform properties: the element's own transform is untouched) ---- */
 .cert-shake {
-  animation: cert-tile-shake 0.6s ease-out;
+  animation: cert-tile-shake 0.7s ease-out;
 }
 @keyframes cert-tile-shake {
   0% {
     translate: 0 0;
     rotate: 0deg;
   }
-  12% {
-    translate: -9px 3px;
-    rotate: -0.8deg;
+  8% {
+    translate: -14px 6px;
+    rotate: -1deg;
   }
-  26% {
-    translate: 8px -3px;
-    rotate: 0.7deg;
+  18% {
+    translate: 13px -5px;
+    rotate: 0.9deg;
   }
-  40% {
-    translate: -6px 2px;
-    rotate: -0.5deg;
+  30% {
+    translate: -10px 4px;
+    rotate: -0.6deg;
   }
-  56% {
-    translate: 5px -1px;
-    rotate: 0.3deg;
+  44% {
+    translate: 7px -2px;
+    rotate: 0.4deg;
   }
-  74% {
-    translate: -2px 1px;
-    rotate: -0.1deg;
+  60% {
+    translate: -4px 1px;
+    rotate: -0.2deg;
+  }
+  78% {
+    translate: 2px 0;
+    rotate: 0.1deg;
   }
   100% {
     translate: 0 0;
@@ -657,5 +651,9 @@
   }
   .cert-shake {
     animation: none !important;
+  }
+  .cert-crack {
+    animation: none;
+    stroke-dashoffset: 0;
   }
 }

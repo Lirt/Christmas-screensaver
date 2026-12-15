@@ -2,18 +2,71 @@
 .ai {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0;
   min-width: 0;
+  margin: 0 -6px; /* the folder reaches nearly to the panel edge: more room for the controls */
 }
+/* Folder tabs: the type row (Tixy | Code | Paste) is the top level, the card below holds its controls.
+   The active tab is white with a yellow cap and sits over the strip's bottom line, so it joins the card. */
 .ai-subs {
   flex: none;
   position: sticky;
   top: -2px;
   z-index: 3;
-  box-shadow: 0 0 0 4px #fff;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 2px 8px 0;
+  background: #fff;
+  border-bottom: 2px solid var(--card-shadow-color);
+  border-radius: 0;
 }
 .ai-subs button {
   position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  margin-bottom: 0;
+  border: 2px solid transparent;
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  background: #d4e9f8;
+  color: var(--ink-2);
+  font-family: var(--font-head);
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  box-shadow: inset 0 -3px 0 rgba(23, 50, 92, 0.1);
+}
+.ai-subs button.is-on {
+  height: 42px;
+  margin-bottom: -2px;
+  z-index: 1;
+  background: #fff;
+  border-color: var(--card-shadow-color);
+  color: var(--navy);
+  box-shadow: inset 0 4px 0 var(--yellow);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ai-subs button:not(.is-on):hover {
+    background: #c3e0f4;
+    color: var(--navy);
+  }
+}
+/* the controls of the selected type */
+.ai-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px;
+  container-type: inline-size;
+  border: 2px solid var(--card-shadow-color);
+  border-top: 0;
+  border-radius: 0 0 14px 14px;
+  background: #fff;
+  box-shadow: 0 3px 0 #cbe3f3;
+  margin-bottom: 3px;
 }
 .ai-dot {
   position: absolute;
@@ -180,7 +233,6 @@
   gap: 6px;
 }
 .ai-go,
-.ai-run,
 .ai-soft,
 .ai-prompt-btn {
   height: 40px;
@@ -200,10 +252,6 @@
   color: #fff;
   box-shadow: 0 4px 0 var(--green-2-shadow);
 }
-.ai-run {
-  background: var(--yellow);
-  box-shadow: 0 4px 0 var(--yellow-shadow);
-}
 .ai-soft {
   background: var(--field);
   box-shadow: 0 3px 0 #cbe3f3;
@@ -216,7 +264,6 @@
   padding: 0 8px;
 }
 .ai-go:active:not(:disabled),
-.ai-run:active:not(:disabled),
 .ai-prompt-btn:active:not(:disabled) {
   transform: translateY(4px);
   box-shadow: none;
@@ -226,7 +273,6 @@
   box-shadow: none;
 }
 .ai-go:disabled,
-.ai-run:disabled,
 .ai-soft:disabled,
 .ai-prompt-btn:disabled {
   background: var(--disabled);
@@ -391,6 +437,17 @@
   user-select: text;
   -webkit-user-select: text;
 }
+.ai-problem .ai-problem-fix {
+  align-self: flex-start;
+  height: 32px;
+  margin-top: 4px;
+  background: #fff;
+  box-shadow: 0 3px 0 #f2b8b3;
+}
+/* Edit tab of a tixy / code item: the sub-tab folder sits flush under the item's panel title */
+.ed-edit-subs .ai-card > .ed-edit {
+  padding: 4px 2px 2px;
+}
 
 /* tixy */
 .ai-slider-label {
@@ -473,7 +530,19 @@
 }
 .ai-colour-name {
   flex: 1;
+  min-width: 0;
   text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The compact pair in the Tixy top row: no chevron, so "Above 0" / "Below 0" fit on one line on phones. */
+.ai-top .ai-colour-btn {
+  padding: 0 8px;
+  gap: 6px;
+}
+.ai-top .ai-colour-btn > svg {
+  display: none;
 }
 .ai-colour-dot {
   flex: none;
@@ -492,6 +561,13 @@
   background: #fff;
   box-shadow: 0 0 0 2px #e3eef7, 0 4px 0 #cbe3f3;
   animation: toy-fade 0.15s ease-out;
+}
+.ai-palette-note {
+  flex: 0 0 100%;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink-2);
 }
 .ai-palette .ai-swatch {
   width: 26px;
@@ -625,20 +701,43 @@
 .ai-top .ai-select,
 .ai-top .ai-colour-btn,
 .ai-top .ai-go,
-.ai-top .ai-run,
 .ai-top .ai-soft,
 .ai-top .ai-input {
   height: 36px;
 }
 .ai-top .ai-go,
-.ai-top .ai-run,
 .ai-top .ai-soft {
   padding: 0 10px;
 }
-.ai-soft--icon {
-  flex: none;
-  width: 36px;
-  padding: 0 !important;
+/* the narrow landscape side panel: the preview goes on top of the controls instead of beside them */
+@container (max-width: 200px) {
+  .ai-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Code: a wider preview, and the right column is as tall as the preview: the button sits on the preview's top edge,
+   the note on its bottom edge (a lone note, in the Edit tab, is centred). Narrow panels stack them (the note under the button is dropped). */
+.ai-top--code {
+  grid-template-columns: 120px minmax(0, 1fr);
+  align-items: stretch;
+}
+.ai-top--code .ai-top-right {
+  justify-content: space-between;
+}
+.ai-top--code .ai-top-right > .ai-tip:only-child {
+  margin: auto 0;
+}
+@container (max-width: 250px) {
+  .ai-top--code {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ai-top--code .ai-go ~ .ai-tip {
+    display: none;
+  }
+  /* the preview as wide as the button under it (16:9 at the narrow side panel's width) */
+  .ai-top--code .ai-preview {
+    --pv-h: 108px;
+  }
 }
 .ai-colours {
   position: relative;

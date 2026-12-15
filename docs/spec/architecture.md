@@ -16,7 +16,8 @@
 
 - The stage is a fixed **1920x1080** box scaled with CSS into its container. The same `<Stage>` shows the editor,
   wall tiles, focus view, tour, vote cards and the podium.
-- An item's `x, y` is its **centre**, `w, h` its size, `rot` in degrees, `flip` mirrors it sideways.
+- An item's `x, y` is its **centre**, `w, h` its size, `rot` in degrees, `flip` mirrors it sideways, and the
+  optional `tiltX`, `tiltY` lean it in 3D (see Item tilt).
 - **4 layers**, back to front: sky, back, middle, front. Each layer first draws the base scene's SVG for that
   layer, then the items sorted by `z` (then id).
 - **sticker, svg:** `<img>`. SVG animation runs only where the quality tier allows it (see Performance); scripts never run.
@@ -25,6 +26,21 @@
 - **code, tixy:** a `<canvas>` drawn by a sandbox worker (below).
 - **Effects:** sway, bob, spin, blink, glow, pulse. CSS animations on the item wrapper.
 - **3D view:** the same layers with CSS perspective and a depth per layer.
+- **Item tilt** (`web/src/stage/tilt.ts`): `tiltX` / `tiltY` are degrees, -70..70 (`MAX_TILT`), absent = 0 = flat.
+  `tiltX > 0` tips the top edge back (a sign leaning back, a rug on the floor), `tiltY > 0` swings the right edge
+  back (a door opening). CSS: `translate(x - w/2, y - h/2) rotate(rot) perspective(P) rotateX(tiltX) rotateY(tiltY)
+  [scaleX(-1)]`, origin at the centre, so the picture is mirrored first, then tilted around its own centre lines and
+  seen in perspective, and `rot` stays a turn in the picture plane. P = 2 x the item's larger side: the look does
+  not depend on the item's size and the nearest corner stays well in front of the eye (at 70 deg on both axes the
+  far edge is ~0.8x, the near one ~1.3x). Flat items get exactly the old transform (no 3D layer). Effects run inside
+  the tilted plane. Every kind tilts. GL draws the same as a projective 3x3 matrix (`gl/effects.ts` `Mat` = 6
+  affine or 9 projective numbers; the vertex shader passes the matrix's third row as clip-space w, so the GPU does
+  the divide and perspective-correct texture lookup); texture size for a tilted quad comes from its longest projected
+  edge. GL redraws the whole stage on change, so there is no per-item dirty box to grow. Hit-testing: the DOM / GL
+  hit boxes carry the same CSS transform, so the browser hit-tests the projected quad. Flip upside down of a tilted
+  item also negates both tilts (rotate(180) moved in front of the tilt flips their sign), so it keeps leaning the
+  same way. Stored in `items.tilt_x`, `tilt_y` (NULL = flat; added by a startup migration); items read back carry the
+  fields only when non-zero.
 - **Grid mode** (wall tiles, picker cards, vote cards) is cheaper: static art, static glow, lighter lights and neon
   sprites, code and tixy at 10 fps; below the high tier its decorations also hold still.
 
@@ -61,6 +77,14 @@ frame, even a composited one, times every tile on the wall; (3) filters over ani
   | Code, tixy | see the sandbox section | | |
 
 - Menus (base picker, sticker library, …) show static images only. The picker cards are 4 stacked `?static=1` layer `<img>`s over the sky gradient (`StaticBase` in `JoinScreen.tsx`), mounted only near the visible part of the row; no `<Stage>`, no looping decorative animation.
+- **Add tab (sticker library) must switch instantly** (decided 2026-12-15). All sticker tiles are mounted once (memoised
+  `StickerTile`) and the category select or search only toggles `display:none`, so a switch never creates, fetches or
+  re-parses an `<img>` (remounting up to 131 SVG `<img>`s per switch re-parsed them on the main thread and, with a cold
+  or evicted cache, re-requested them: 4 cycles at 20x CPU cold: p90 795 ms, max 1.4 s, 601 requests -> p90 91 ms,
+  max 293 ms). Hidden `loading="lazy"` images do not load until first shown. When the editor opens, `warmStickerThumbs()`
+  (`editor/stickers.ts`) fetches and decodes every `?static=1` thumbnail in idle time (6 per idle callback) and keeps the
+  `Image`s alive so the browser does not drop the parsed SVGs. `/content` is cached for 1 h in production (5 min in dev)
+  with `stale-while-revalidate=86400` (`CONTENT_MAX_AGE` in `server/svg-static.ts`).
 - **Offscreen stages** (one shared IntersectionObserver in `Stage.tsx`) get `stage-off`, which pauses their CSS
   animations. The editor pauses decorations during a gesture (`stage-busy`) and makes the stage one layer while the
   view moves (`stage-moving`).
@@ -129,7 +153,7 @@ The scene picture can be drawn with WebGL (`web/src/stage/gl/`); the DOM rendere
 | Table | What |
 |---|---|
 | `scenes` | id, nickname (as first typed), `name_key` (lower-case, the identity), secret `key`, `base_id`, `hidden`, `rev`, `agent_at`, `created_at` |
-| `items` | id, scene, layer, z, kind, x, y, w, h, rot, flip, effects (JSON), data (JSON), status, rev, deleted (tombstone) |
+| `items` | id, scene, layer, z, kind, x, y, w, h, rot, flip, tilt_x, tilt_y (NULL = flat), effects (JSON), data (JSON), status, rev, deleted (tombstone) |
 | `svgs` | sanitised SVG markup per item and revision |
 | `ops_seen` | op ids already applied (so a resend does nothing) |
 | `ballots` | one row per scene: first, second, third |
@@ -144,8 +168,8 @@ indexed query for both the editor and the wall.
 |---|---|
 | `sticker` | `{ sticker }` id from the library |
 | `svg` | `{ name, svgRev }`. The markup is in `svgs` and served as a file |
-| `brush` | `{ brush: snow / grass / neon / garland, color, size, points, box }` |
-| `lights` | `{ points, colors, twinkle, box }` a string of bulbs along a path (the Light string brush) |
+| `brush` | `{ brush: snow / grass / neon / garland / poop / ice / sand / gravel / rock, color, size, points, box }`. Renderers (`stage/Drawn.tsx`, `stage/brushArt.tsx`) pick stamps by the index of the sample along the stroke (`hash01`), many small things share one `<path>`, and the sample count is capped (poop 90, rock 100, pebbles about 1500) |
+| `lights` | `{ points, colors, twinkle, style?, box }` bulbs along a path. `style`: `string` (default, the Light string brush), `fairy` (Fairy lights, no cable), `led` (LED lights, dense points). Halo reach and bulb spacing depend on the style |
 | `sketch` | `{ points, strokes, hint, box }` a magic-pen scribble (`points` is the first stroke, `strokes` all of them, `hint` the free-text description) |
 | `code` | `{ name, code }` (max 20 KB) |
 | `tixy` | `{ name, expr, cols, rows, shape: dot / square / star / flake / bulb, colors: [positive, negative] }` |
@@ -203,9 +227,9 @@ Every call updates `agent_at`, which lights "Agent connected".
 |---|---|
 | `get_my_scene` | Base description, anchors, layers, items with status, vote state, the layer the user picked |
 | `get_guide` | Longer how-to: style, svg, code, tixy, placement |
-| `list_stickers` | Search the library |
+| `list_stickers` | Search the library (same matcher as the Add tab: `stickerMatches` in `shared/search.ts`, case- and diacritics-insensitive, also over the Slovak `sk` words) |
 | `add_sticker`, `add_svg`, `add_code`, `add_tixy` | Add things. Code and tixy are compiled (never run) first, so syntax errors come back |
-| `update_item`, `delete_item` | Fix or remove |
+| `update_item`, `delete_item` | Fix or remove. `update_item` and the `add_*` tools take `tiltX` / `tiltY` (degrees, clamped to +-70) |
 | `get_sketches` | Each sketch: box, nearest anchor, description, strokes as one SVG path |
 | `replace_sketch` | Turn a sketch into an `svg` item in the same box and layer |
 
@@ -283,12 +307,41 @@ Files in `content/`, served at `/content/...`.
 
 - **Base scenes:** `content/bases/<id>/` has `sky.svg`, `back.svg`, `middle.svg`, `front.svg` (1920x1080) and `base.json`:
   `{ id, name, description (for agents), palette, anchors }`. `content/bases/index.json` lists the bases in order with a
-  short `blurb` for the picker. Generated art uses no filters, text or animation and stays under about 30 KB a layer. Currently 15 bases:
-  village, forest, workshop, snowfield, tatras, telgart, stiavnica, bratislava, prague, hackerden, hackerlab, arctic, moon, underwater, beach.
+  short `blurb` for the picker. Generated art uses no filters or text and stays under about 30 KB a layer. Animation is
+  light: opacity / fill twinkles (cheap, see "Animated SVG") and at most one layer with a few small `animateTransform`
+  movers. Currently 24 bases:
+  - `village`: Cottages under the Tatras
+  - `valley`: A village seen from the hill
+  - `room`: Fireplace, tree and a sleepy cat
+  - `forest`: Night pines, frozen lake
+  - `snowfield`: Draw everything yourself
+  - `tatras`: Stone hut below Tatra peaks
+  - `strbske-pleso`: Frozen tarn under the Tatras
+  - `telgart`: Stone viaduct, little red train
+  - `stiavnica`: Calvary hill, snowy forest
+  - `cicmany`: Painted log houses in snow
+  - `bojnice`: Fairy-tale castle, snowy park
+  - `bratislava`: Blue church, castle, UFO bridge
+  - `prague`: Týn towers, stalls, big tree
+  - `rink`: Free skating under the lights
+  - `workshop`: The North Pole factory
+  - `inventor-lab`: Cookie machine, ice angel, gears
+  - `hackerden`: Coder attic, cat, bare tree
+  - `hackerlab`: Neon monitors, server racks
+  - `arctic`: Aurora, igloo and husky
+  - `domica`: Underground river and dripstones
+  - `moon`: Lilac craters, toy rocket
+  - `underwater`: Coral tree, treasure chest
+  - `beach`: Sunset palms, Santa chair
+  - `halloween`: Crooked houses, Santa pumpkin
+- **Movers in base art** (workshop elves, rink skaters): the GL renderer re-rasters only the resting bounding box of
+  each animated element plus a margin, so a mover must stay inside it. The rink skaters glide back and forth (a short
+  `translate` loop with a discrete `scale(-1 1)` turn at each end) and each mover group holds a `fill="none"` rect
+  that spans its whole glide, which makes the measured box cover the path. The `?static=1` still is the resting pose.
 - **Anchors:** `{ name, kind: surface | area, x, y, w, h, layer, note }`. For a surface anchor `x, y` is where an item's bottom centre sits and
   `w` the usable width; for an area it is the centre of a `w` x `h` box. `resolveAt()` in `shared/anchors.ts` is the one
   placement code, used by both MCP and the editor.
-- **Stickers:** `content/stickers/<id>.svg` plus `stickers.json`, a list of `{ id, name, tags, category, defaultWidth }`.
-  31 stickers in the categories Popular, Decor, Weather and Characters (the editor adds "My creations").
+- **Stickers:** `content/stickers/<id>.svg` plus `stickers.json`, a list of `{ id, name, tags, sk, category, defaultWidth }`
+  (`sk`: Slovak search words with diacritics, never displayed). 137 stickers in the categories Characters, People, Animals, Decor, Food, Scenery, Geeky and Weather (the editor adds "All", the default, and "My creations"). The first eight entries are the headline stickers (tree, star, gift, snowman, reindeer, sleigh, gingerbread, laptop-santa-hat) so they show first under "All".
 - **Preview tool:** `content/preview.html` (open `/content/preview.html`) shows any base with its anchors drawn over it, and all stickers. Use it after changing content.
 - To swap or add a base: add the folder, add it to `index.json`. No code change.

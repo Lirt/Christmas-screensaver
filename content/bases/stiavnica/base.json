@@ -1,7 +1,7 @@
 {
   "id": "stiavnica",
   "name": "Banská Štiavnica calvary",
-  "description": "A snowy forest clearing on a starry Christmas evening, looking at the Calvary of Banska Stiavnica. Back: a steep snowy cone-shaped hill in the centre (x 360-1760, summit x 1060, y 312). The old-red (faded Pompeian red, #A8473B) Upper Church with cream trim and two dark slate onion-roofed towers sits on the summit (x 990-1130, y 160-322); the old-red Lower Church with cream trim and two onion towers stands at the foot (x 800-1000, y 540-730); small old-red chapels with cream trim, dark roofs and a domed chapel climb the zig-zag path between them (x 920-1160, y 330-690). Far snowy ridges and small spruces sit behind. Middle: the clearing (y 800-1000) with a wooden bench on the left (seat x 560-740, y 838) and a wooden deer feeding rack full of hay with a snowy roof on the right (x 1190-1460, roof top y 642). Big snowy spruces and bare grey beech trees frame both sides (x 0-520 and x 1480-1920). A moon is at the top left (x 300, y 170) and a snowy spruce branch hangs into the top right corner. Free: the sky left and right of the hill (y 0-450) and the snowy clearing in the middle (x 560-1460, y 900-1000).",
+  "description": "A snowy forest clearing on a starry Christmas evening, looking at the Calvary of Banska Stiavnica. Back: a steep snowy cone-shaped hill in the centre (x 360-1760, summit x 1060, y 312). The coral-red (#D9533F) Upper Church with white pilasters and trim, a small white centre facade with a red gable, a red roof and two towers with red onion domes and gold crosses sits on the summit on a grey-blue stone terrace (x 990-1130, y 160-322); halfway up the Holy Stairs church has white walls, a red roof and a small white lantern tower (x 1004-1080, y 430-526); the coral-red (#DC5A45) Lower Church with white pilasters and trim, two towers with verdigris teal-green onion domes and a central teal dome stands at the foot (x 800-1000, y 530-730); small white chapels with grey-blue roofs climb the white zig-zag path between them (x 920-1160, y 335-690). Far snowy ridges and small spruces sit behind. Middle: the clearing (y 800-1000) with a wooden bench on the left (seat x 560-740, y 838) and a wooden deer feeding rack full of hay with a snowy roof on the right (x 1190-1460, roof top y 642). Big snowy spruces and bare grey beech trees frame both sides (x 0-520 and x 1480-1920). A moon is at the top left (x 300, y 170) and a snowy spruce branch hangs into the top right corner. Free: the sky left and right of the hill (y 0-450) and the snowy clearing in the middle (x 560-1460, y 900-1000).",
   "palette": [
     "#1B2F6E",
     "#3466C6",
@@ -15,10 +15,11 @@
     "#8A5A2B",
     "#9A97A8",
     "#D7322A",
-    "#A8473B",
-    "#8A3731",
-    "#F4EBDD",
-    "#38464F"
+    "#D9533F",
+    "#DC5A45",
+    "#5E9C9A",
+    "#7FB5B0",
+    "#7F93B3"
   ],
   "anchors": [
     {
@@ -49,7 +50,7 @@
       "w": 180,
       "h": 170,
       "layer": "back",
-      "note": "the old-red Upper Church with cream trim and two onion-roofed towers on the hill summit"
+      "note": "the coral-red Upper Church with white trim, a red roof and two red onion-domed towers on the hill summit"
     },
     {
       "name": "lower_church",
@@ -59,7 +60,7 @@
       "w": 220,
       "h": 190,
       "layer": "back",
-      "note": "the old-red Lower Church with cream trim and two onion towers at the foot of the hill"
+      "note": "the coral-red Lower Church with white trim and two teal-green onion-domed towers at the foot of the hill"
     },
     {
       "name": "chapels",
@@ -69,7 +70,7 @@
       "w": 260,
       "h": 340,
       "layer": "back",
-      "note": "small old-red chapels with dark roofs along the zig-zag pilgrim path up the hill"
+      "note": "small white chapels with grey-blue roofs and the red-roofed Holy Stairs church along the zig-zag pilgrim path up the hill"
     },
     {
       "name": "clearing",

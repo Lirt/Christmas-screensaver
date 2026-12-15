@@ -1,0 +1,261 @@
+{
+  "id": "room",
+  "name": "Cozy room",
+  "description": "A cosy Christmas living room on a winter night, seen at an angle as an interior corner. The back wall faces the viewer (x 0-1260, cream striped wallpaper with little gold stars, a green wainscot below a cream rail at y 550-700); the right wall recedes in perspective from the corner at x 1260 to the right edge, and the wooden plank floor starts at y 700. A green garland with red bows and coloured bulbs swags along the top of the back wall (y 40-170). In the back wall a big window (glass x 470-890, y 120-490, white cross frame, sill at y 495-520 with a candle and a snow globe) shows a snowy night: stars, a yellow moon at (800, 196), snowy hills with pines and a little red cottage, and gently falling snow; red curtains with gold tie-backs hang at both sides (x 400-520 and 840-960). Below the window a blue sofa (x 366-954, back top y 546, seat at y 650) holds a yellow and a red cushion, a red and white knitted blanket over the left arm and a sleeping ginger cat curled on the right seat (x 720-880, y 600-660). Left of the sofa a low wooden bookshelf (x 250-440, top at y 510, with a framed photo, a poinsettia and a candle) and a big mustard armchair with a green plaid cushion at the far left (x 0-250, y 556-862, seat at y 742). Right of the sofa a round side table (top y 655, x 975-1090) with a glowing lamp and a mug of cocoa; above it on the wall a landscape picture (x 934-1074, y 164-268) and a gold oval frame with a heart (1004, 336). A decorated Christmas tree with lights, tinsel and baubles stands in the corner (x 1088-1356, star at (1222, 286), red pot at y 680-728) with three presents under it. On the right wall a red brick chimney breast (front face x 1450-1715, near side x 1715-1896) with a wreath at (1560, 136), a wooden mantel (top y about 490, x 1363-1920) with two candles and a garland, three stockings (red, green, blue at x 1400, 1480, 1575, y 530-690) and an arched stone fireplace with a crackling fire (opening x 1490-1640, y 650-960); a stone hearth lies on the floor in front of it (x 1250-1750, y 820-1000) next to a log basket. A round patterned carpet (cream, red, green and blue rings with a gold star in the middle) lies in the middle of the floor at (868, 830), x 590-1160, y 750-965. Front: the edge of a wooden coffee table at the bottom left (top y about 1010, x 60-700) with a plate of gingerbread cookies and a red candle, a knitted rug corner at the bottom (x 1010-1440, y 1030-1080) and a pile of presents at the bottom right (x 1614-1920, y 880-1080). Free: the wallpaper left of the window (x 30-390, y 130-430), the bricks between the wreath and the mantel (x 1500-1690, y 275-405), and the open floor on and around the carpet (x 480-1200, y 780-1000); stand things on the floor at y 900.",
+  "palette": [
+    "#F6DDB5",
+    "#2F7A55",
+    "#C98A4A",
+    "#B9533A",
+    "#2A5DB5",
+    "#E8A93A",
+    "#F2A24A",
+    "#D7322A",
+    "#FFC531",
+    "#22A45D",
+    "#0E1F55",
+    "#FFE27A"
+  ],
+  "anchors": [
+    {
+      "name": "sky",
+      "kind": "area",
+      "x": 680,
+      "y": 215,
+      "w": 400,
+      "h": 180,
+      "layer": "sky",
+      "note": "the snowy night sky seen through the big window; small stars, a sleigh or reindeer flying past (they show behind the window frame)"
+    },
+    {
+      "name": "window",
+      "kind": "area",
+      "x": 680,
+      "y": 305,
+      "w": 420,
+      "h": 370,
+      "layer": "sky",
+      "note": "the whole window view: night sky, moon, snowy hills and a little cottage; things here sit outside behind the glass"
+    },
+    {
+      "name": "moon",
+      "kind": "area",
+      "x": 800,
+      "y": 196,
+      "w": 80,
+      "h": 80,
+      "layer": "sky",
+      "note": "the yellow moon in the window"
+    },
+    {
+      "name": "wall",
+      "kind": "area",
+      "x": 210,
+      "y": 280,
+      "w": 360,
+      "h": 300,
+      "layer": "sky",
+      "note": "free cream wallpaper left of the window; posters, a clock, pictures, a banner or stockings"
+    },
+    {
+      "name": "garland",
+      "kind": "area",
+      "x": 630,
+      "y": 105,
+      "w": 1240,
+      "h": 110,
+      "layer": "back",
+      "note": "the green garland with bows and coloured bulbs along the top of the back wall; add more lights, stars or ornaments"
+    },
+    {
+      "name": "chimney",
+      "kind": "area",
+      "x": 1590,
+      "y": 340,
+      "w": 190,
+      "h": 130,
+      "layer": "back",
+      "note": "free red bricks of the chimney breast between the wreath and the mantel; a picture, a sign or a clock"
+    },
+    {
+      "name": "wreath",
+      "kind": "area",
+      "x": 1560,
+      "y": 136,
+      "w": 120,
+      "h": 160,
+      "layer": "back",
+      "note": "the round green wreath with a red bow on the chimney breast"
+    },
+    {
+      "name": "mantel",
+      "kind": "surface",
+      "x": 1560,
+      "y": 490,
+      "w": 220,
+      "h": 120,
+      "layer": "back",
+      "note": "the wooden mantel shelf above the fire; candles, a clock or small figures"
+    },
+    {
+      "name": "stockings",
+      "kind": "area",
+      "x": 1490,
+      "y": 610,
+      "w": 260,
+      "h": 170,
+      "layer": "back",
+      "note": "the three stockings hanging from the mantel; add more stockings or little gifts"
+    },
+    {
+      "name": "fire",
+      "kind": "area",
+      "x": 1568,
+      "y": 840,
+      "w": 120,
+      "h": 160,
+      "layer": "back",
+      "note": "the crackling fire in the arched fireplace"
+    },
+    {
+      "name": "bookshelf",
+      "kind": "surface",
+      "x": 340,
+      "y": 510,
+      "w": 60,
+      "h": 80,
+      "layer": "back",
+      "note": "the top of the low bookshelf left of the sofa, between the photo and the poinsettia"
+    },
+    {
+      "name": "frames",
+      "kind": "area",
+      "x": 1004,
+      "y": 260,
+      "w": 150,
+      "h": 200,
+      "layer": "back",
+      "note": "the landscape picture and the gold heart frame right of the window"
+    },
+    {
+      "name": "sofa",
+      "kind": "surface",
+      "x": 540,
+      "y": 655,
+      "w": 220,
+      "h": 120,
+      "layer": "middle",
+      "note": "the left seat of the blue sofa in front of the cushions; a teddy, a present or a sitting Santa"
+    },
+    {
+      "name": "cat",
+      "kind": "area",
+      "x": 800,
+      "y": 630,
+      "w": 170,
+      "h": 80,
+      "layer": "middle",
+      "note": "the ginger cat sleeping on the right side of the sofa"
+    },
+    {
+      "name": "side_table",
+      "kind": "surface",
+      "x": 1032,
+      "y": 655,
+      "w": 60,
+      "h": 80,
+      "layer": "middle",
+      "note": "the round side table with the lamp and the cocoa mug"
+    },
+    {
+      "name": "armchair",
+      "kind": "surface",
+      "x": 116,
+      "y": 742,
+      "w": 150,
+      "h": 140,
+      "layer": "middle",
+      "note": "the seat of the mustard armchair at the far left"
+    },
+    {
+      "name": "tree",
+      "kind": "area",
+      "x": 1222,
+      "y": 500,
+      "w": 260,
+      "h": 400,
+      "layer": "middle",
+      "note": "the Christmas tree in the corner; hang more baubles, lights or tinsel"
+    },
+    {
+      "name": "tree_top",
+      "kind": "surface",
+      "x": 1222,
+      "y": 258,
+      "w": 40,
+      "h": 80,
+      "layer": "middle",
+      "note": "the golden star on top of the tree"
+    },
+    {
+      "name": "presents",
+      "kind": "surface",
+      "x": 1222,
+      "y": 742,
+      "w": 240,
+      "h": 90,
+      "layer": "middle",
+      "note": "under the tree, next to the three presents"
+    },
+    {
+      "name": "carpet",
+      "kind": "area",
+      "x": 868,
+      "y": 858,
+      "w": 520,
+      "h": 200,
+      "layer": "middle",
+      "note": "the round patterned carpet in the middle of the floor"
+    },
+    {
+      "name": "hearth",
+      "kind": "surface",
+      "x": 1480,
+      "y": 905,
+      "w": 100,
+      "h": 100,
+      "layer": "middle",
+      "note": "the stone hearth in front of the fireplace; a cat bed, a sack of gifts or cookies for Santa"
+    },
+    {
+      "name": "coffee_table",
+      "kind": "surface",
+      "x": 410,
+      "y": 1030,
+      "w": 120,
+      "h": 80,
+      "layer": "front",
+      "note": "the edge of the wooden coffee table at the bottom left, between the cookie plate and the candle"
+    },
+    {
+      "name": "ground",
+      "kind": "surface",
+      "x": 860,
+      "y": 900,
+      "w": 700,
+      "h": 240,
+      "layer": "middle",
+      "note": "the open wooden floor on and around the round carpet; stand things here at y 900"
+    },
+    {
+      "name": "floor",
+      "kind": "surface",
+      "x": 860,
+      "y": 900,
+      "w": 700,
+      "h": 240,
+      "layer": "middle",
+      "note": "same as ground: the open floor around the carpet"
+    }
+  ]
+}

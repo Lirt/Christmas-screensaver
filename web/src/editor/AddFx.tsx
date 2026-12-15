@@ -3,14 +3,18 @@
 //    little spin and a bounce at landing. The real item is hidden (a tiny <style> rule) until the ghost lands.
 //  - Highlight (3 s): a golden dashed ring with twinkling sparkles in a small box over the item (it follows pan and
 //    zoom), and the item's picture bounces a few times. It ends early when the item is selected, moved or deleted.
+//  - Tapping the flying ghost selects the item at once, but only where the tap would land on the scene: over the sheet or
+//    the tapped tile the ghost lets taps through (people tap a tile several times to add several things).
 //  - prefers-reduced-motion: no flight, no bounce, just a static ring that fades.
 // Only transform/opacity are animated, in small elements sized to the item (no full-screen layers: iOS crash).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { stillSrc } from '../stage/svgInfo';
+import { tiltPerspective } from '../stage/tilt';
 import { stickerUrl, svgUrl, type Item } from '@shared';
 import { useSceneStore } from '../sync';
 import { sceneHostOrigin, useEditor } from './editorStore';
 import { useAddFx, type FxRect } from './addFxStore';
+import { pickItem } from './actions';
 import { bounceStageItem, hideStageItem } from '../stage/gl/itemFx';
 
 const FLIGHT_MS = 650;
@@ -27,6 +31,9 @@ interface Box {
   w: number;
   h: number;
   rot: number;
+  /** The item's 3D tilt (degrees); the ghost leans into it as it lands. */
+  tiltX: number;
+  tiltY: number;
 }
 
 function ghostSrc(item: Item, preview: string | undefined): string | null {
@@ -112,7 +119,7 @@ function Run({ id, from, token }: { id: string; from: FxRect | null; token: numb
 
 function toBox(item: Item, scale: number, tx: number, ty: number): Box {
   const o = sceneHostOrigin();
-  return { cx: o.left + tx + item.x * scale, cy: o.top + ty + item.y * scale, w: item.w * scale, h: item.h * scale, rot: item.rot || 0 };
+  return { cx: o.left + tx + item.x * scale, cy: o.top + ty + item.y * scale, w: item.w * scale, h: item.h * scale, rot: item.rot || 0, tiltX: item.tiltX || 0, tiltY: item.tiltY || 0 };
 }
 
 function Ghost({
@@ -156,8 +163,12 @@ function Ghost({
       const c = u * u;
       return { x: a * sx + b * qx + c * t.cx, y: a * sy + b * qy + c * t.cy };
     };
-    const tf = (x: number, y: number, scale: number, rot: number) =>
-      `translate(${(x - t.w / 2).toFixed(1)}px, ${(y - t.h / 2).toFixed(1)}px) scale(${scale.toFixed(3)}) rotate(${rot.toFixed(1)}deg)`;
+    // A tilted item: the same tilt as tilt.ts (perspective from the on-screen size), growing in with the flight `k`.
+    // Every frame lists the same functions, so the browser interpolates them one by one.
+    const tilt = (k: number) =>
+      t.tiltX || t.tiltY ? ` perspective(${tiltPerspective(t.w, t.h).toFixed(1)}px) rotateX(${(t.tiltX * k).toFixed(1)}deg) rotateY(${(t.tiltY * k).toFixed(1)}deg)` : '';
+    const tf = (x: number, y: number, scale: number, rot: number, k = 1) =>
+      `translate(${(x - t.w / 2).toFixed(1)}px, ${(y - t.h / 2).toFixed(1)}px) scale(${scale.toFixed(3)}) rotate(${rot.toFixed(1)}deg)${tilt(k)}`;
     const spin = -200; // turns clockwise into the final rotation
     const FLY = 0.74; // share of the time spent travelling; the rest is the landing bounce
     const frames: Keyframe[] = [];
@@ -167,7 +178,7 @@ function Ghost({
       const u = 1 - Math.pow(1 - p, 2.2); // ease-out: fast start, soft arrival
       const pt = at(u);
       const scale = s0 + (1.22 - s0) * u;
-      frames.push({ offset: p * FLY, transform: tf(pt.x, pt.y, scale, t.rot + spin * (1 - u)) });
+      frames.push({ offset: p * FLY, transform: tf(pt.x, pt.y, scale, t.rot + spin * (1 - u), u) });
     }
     frames.push({ offset: 0.87, transform: tf(t.cx, t.cy, 0.93, t.rot) });
     frames.push({ offset: 1, transform: tf(t.cx, t.cy, 1, t.rot) });
@@ -187,9 +198,31 @@ function Ghost({
     };
   }, [from, viewport]);
 
+  // The ghost itself is pointer-events:none (taps on the tile / sheet / buttons under it must work). The item is hidden
+  // during the flight, so a tap on the flying picture that would land on the scene selects the item instead. (A tap on
+  // its final spot already works: the hit box is there from the start.)
+  useEffect(() => {
+    const down = (e: PointerEvent) => {
+      const el = ref.current;
+      if (!el || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      const r = el.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+      if (!document.elementFromPoint(e.clientX, e.clientY)?.closest('.ed-scene')) return;
+      e.stopPropagation(); // the scene must not also see this press (on empty space it would deselect again)
+      pickItem(item.id);
+    };
+    window.addEventListener('pointerdown', down, true);
+    return () => window.removeEventListener('pointerdown', down, true);
+  }, [item.id]);
+
   const t = target.current;
   return (
-    <div ref={ref} className="ed-addfx-ghost" style={{ width: t.w, height: t.h, transform: 'translate(-9999px, -9999px)' }} aria-hidden="true">
+    <div
+      ref={ref}
+      className="ed-addfx-ghost"
+      style={{ width: t.w, height: t.h, transform: 'translate(-9999px, -9999px)' }}
+      aria-hidden="true"
+    >
       {src ? <img src={src} alt="" draggable={false} /> : <div className="ed-addfx-card">{item.kind === 'tixy' ? 'tixy' : '{ }'}</div>}
     </div>
   );

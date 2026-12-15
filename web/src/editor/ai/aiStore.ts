@@ -1,20 +1,21 @@
 // Drafts of the Gizmos tab. They live outside the components so switching editor tabs keeps what you typed.
+// Gizmos only adds new things; items already in the scene are edited live in the Edit tab (Tixy / Code sub-tab).
 import { create } from 'zustand';
 import type { TixyShape } from '@shared';
-import { CODE_STARTER, TIXY_EXAMPLES } from './examples';
+import { CODE_EXAMPLES, TIXY_EXAMPLES } from './examples';
 
 export type AiSub = 'tixy' | 'code' | 'paste';
 export type AgentId = 'claude-code' | 'codex' | 'gemini' | 'cursor' | 'vscode' | 'claude-app' | 'other';
 export type PromptKind = 'svg' | 'code' | 'tixy';
 
+/** The Code sub-tab never binds to a scene item: it only adds new ones. The draft survives switching tabs. */
 export interface CodeDraft {
-  name: string;
   /** What is in the textarea. */
   src: string;
-  /** What the preview runs (set by Run). */
-  running: string;
-  /** The scene item this draft was loaded from, or null for a new one. */
-  loadedId: string | null;
+  /** Id of the example the code comes from, or null once edited ("Custom code"). */
+  example: string | null;
+  /** Item box for "Add to scene" and the preview (the picked example's size). */
+  box: { w: number; h: number };
 }
 
 export interface TixyDraft {
@@ -24,7 +25,6 @@ export interface TixyDraft {
   rows: number;
   shape: TixyShape;
   colors: [string, string];
-  loadedId: string | null;
   /** Id of the example chip last used (for highlighting). */
   example: string | null;
 }
@@ -43,6 +43,7 @@ export interface AiState {
 }
 
 const first = TIXY_EXAMPLES[0];
+const firstCode = CODE_EXAMPLES[0];
 
 export const useAi = create<AiState>()((set) => ({
   sub: 'tixy',
@@ -50,7 +51,7 @@ export const useAi = create<AiState>()((set) => ({
   promptKind: 'svg',
   pasteText: '',
   pasteName: '',
-  code: { name: 'My code', src: CODE_STARTER, running: CODE_STARTER, loadedId: null },
+  code: { src: firstCode.code, example: firstCode.id, box: { w: firstCode.w, h: firstCode.h } },
   tixy: {
     name: first.name,
     expr: first.expr,
@@ -58,7 +59,6 @@ export const useAi = create<AiState>()((set) => ({
     rows: first.rows,
     shape: first.shape,
     colors: first.colors,
-    loadedId: null,
     example: first.id,
   },
   set: (p) => set(p),

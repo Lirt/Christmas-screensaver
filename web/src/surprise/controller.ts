@@ -8,8 +8,8 @@
 // - While the surprise is on, pointer input inside the wall area goes to him (captured on window, so the overlay
 //   itself never blocks the side menu or the title bar). The focus view's "Back" button and the tile eyes still work;
 //   a double-click on a grid tile opens that scene.
-import { Damage } from './damage';
-import { burst, embers, fireball, flameStream, puffs, slam, type Pt } from './fx';
+import { COAL_RADIUS, Damage } from './damage';
+import { Fx, type Pt } from './fx';
 
 export type Tool = 'walk' | 'coal' | 'fire';
 
@@ -33,6 +33,8 @@ type Phase = 'away' | 'entering' | 'idle' | 'walking' | 'striking' | 'waving' | 
 export interface ControllerOptions {
   overlay: HTMLElement;
   actor: HTMLElement;
+  /** Canvas covering the overlay for the particle effects (fx.ts). */
+  canvas: HTMLCanvasElement;
   getContainer: () => HTMLElement | null;
   /** Elements that each show one scene's <Stage> and carry `data-scene-id` (tiles and the focus frame). */
   stageSelector: string;
@@ -50,22 +52,39 @@ export interface ControllerOptions {
 const VB_W = 240;
 const VB_H = 300;
 const ASPECT = VB_W / VB_H;
-/** Average walking speed in px/s at a 1920 px wide container. */
-const SPEED = 360;
+/** Average walking speed in px/s at a 1920 px wide container (was 360 before 2026-12-15: too slow on the wall). */
+const SPEED = 640;
 const RAMP = 0.14;
+/**
+ * Stride per leg swing as a share of his height. The walk cycle's step time (CSS `--cert-step`) is
+ * stride / speed, so the feet keep up with the ground whatever the speed and size.
+ */
+const STRIDE = 0.75;
 /** Body points in viewBox px (facing right) where the attacks come from. */
-const HAND_PUNCH = { x: 208, y: 172 };
 const HAND_THROW = { x: 206, y: 140 };
-const MOUTH = { x: 180, y: 126 };
+/** Fallback only: the mouth is read from the `.cert-mouth-pt` marker in the SVG (it follows head pose and flip). */
+const MOUTH = { x: 168, y: 131 };
+/** Throwing range for coal and fire, as a share of the area width: he stays put inside it, else walks to IDEAL. */
+const RANGE_MIN = 0.14;
+const RANGE_MAX = 0.46;
+const RANGE_IDEAL = 0.28;
 /** Pose timings (ms), matching surprise.css. */
-const PUNCH_MS = 560;
-const PUNCH_HIT = 300;
 const THROW_MS = 620;
 const THROW_RELEASE = 290;
 const BREATH_MS = 980;
+/** The mouth is open from 31% to 86% of the breath pose: flames come out then. */
 const BREATH_START = 300;
+const BREATH_END = 840;
+/** Time until the first flames reach the target (fx.ts `flame`). */
+const FLAME_TRAVEL = 260;
+/** Burning spots (ms): where a shot lands, on hit items, and under a held stream. */
+const FIRE_SPOT_MS = 3600;
+const FIRE_ITEM_MS = 2600;
+const FIRE_HOLD_MS = 2200;
 /** Holding the pointer down with the fire tool: one rapid shot per tick (ms). */
 const HOLD_FIRE_MS = 120;
+/** A fire press held longer than this (ms) becomes the rapid stream; a shorter one is a single throw. */
+const HOLD_DELAY = 180;
 
 function trapezoid(u: number): number {
   const r = RAMP;
@@ -96,6 +115,13 @@ interface Attack {
 export class CertController {
   private o: ControllerOptions;
   private damage = new Damage();
+  private fx: Fx;
+  private mouthEl: Element | null;
+  /** A single fire breath in progress: flames come out of the mouth between `from` and `until`. */
+  private breath: { from: number; until: number; to: Pt } | null = null;
+  private blasting = false;
+  private lastFrame = 0;
+  private step = 0;
   private reduced = false;
   private raf = 0;
   private timers = new Set<number>();
@@ -114,7 +140,7 @@ export class CertController {
   private lastState = '';
   private toolEl: HTMLElement | null = null;
   /** Fire held down: the pointer, its latest position (client px) and the shot timer. */
-  private hold: { id: number; cx: number; cy: number; timer: number; shots: number; poseAt: number } | null = null;
+  private hold: { id: number; cx: number; cy: number; timer: number; started: boolean; shots: number; firing: boolean } | null = null;
 
   // geometry (overlay-local px)
   private W = 0;
@@ -134,6 +160,8 @@ export class CertController {
 
   constructor(o: ControllerOptions) {
     this.o = o;
+    this.fx = new Fx(o.canvas);
+    this.mouthEl = o.actor.querySelector('.cert-mouth-pt');
     this.reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.addEventListener('pointerdown', this.onPointerDown, true);
     window.addEventListener('click', this.onClick, true);
@@ -177,6 +205,8 @@ export class CertController {
       // he stays behind in his view: stop whatever he was doing there
       this.walk = null;
       this.pending = null;
+      this.breath = null;
+      this.fx.clear();
       if (this.phase === 'walking' || this.phase === 'entering' || this.phase === 'striking') this.setPhase('idle');
       this.clearPoses();
     }
@@ -212,6 +242,7 @@ export class CertController {
     for (const t of this.timers) clearTimeout(t);
     this.timers.clear();
     this.damage.cleanup();
+    this.fx.clear();
     this.setToolAttr(null);
     for (const el of document.querySelectorAll('.cert-shake')) el.classList.remove('cert-shake');
   }
@@ -279,8 +310,9 @@ export class CertController {
   // ---- holding fire ----
 
   /**
-   * Pointer down with the fire tool on the focused scene: keep firing from the pointer until it is released (instead
-   * of the single slow shot). Returns false when this press is not a hold-fire (then it is handled as a normal click).
+   * Pointer down with the fire tool on the focused scene. Released within HOLD_DELAY: a normal click (one throw from
+   * hands or mouth). Held longer: keep firing at the pointer until it is released. Returns false when this press is
+   * not for fire (then it is handled as a normal click right away).
    */
   private startHold(e: PointerEvent): boolean {
     this.stopHold();
@@ -293,24 +325,33 @@ export class CertController {
       id: e.pointerId,
       cx: e.clientX,
       cy: e.clientY,
-      timer: window.setInterval(this.holdTick, HOLD_FIRE_MS),
+      timer: window.setTimeout(this.beginHold, HOLD_DELAY),
+      started: false,
       shots: 0,
-      poseAt: 0,
+      firing: false,
     };
     window.addEventListener('pointermove', this.onHoldMove, true);
     window.addEventListener('pointerup', this.onHoldEnd, true);
     window.addEventListener('pointercancel', this.onHoldEnd, true);
     window.addEventListener('blur', this.stopHold);
     document.documentElement.addEventListener('pointerleave', this.onHoldEnd);
-    this.holdTick(); // the first shot right away
     return true;
   }
+
+  private beginHold = () => {
+    const h = this.hold;
+    if (!h || h.started) return;
+    h.started = true;
+    h.timer = window.setInterval(this.holdTick, HOLD_FIRE_MS);
+    this.holdTick(); // the first shot right away
+  };
 
   private stopHold = () => {
     const h = this.hold;
     if (!h) return;
     this.hold = null;
-    clearInterval(h.timer);
+    if (h.started) clearInterval(h.timer);
+    else clearTimeout(h.timer);
     window.removeEventListener('pointermove', this.onHoldMove, true);
     window.removeEventListener('pointerup', this.onHoldEnd, true);
     window.removeEventListener('pointercancel', this.onHoldEnd, true);
@@ -331,12 +372,17 @@ export class CertController {
   };
 
   private onHoldEnd = (e: PointerEvent) => {
-    if (this.hold && e.pointerId === this.hold.id) this.stopHold();
+    const h = this.hold;
+    if (!h || e.pointerId !== h.id) return;
+    this.stopHold();
+    // a short press is a click: one throw (hands and mouth in turn)
+    if (!h.started && e.type === 'pointerup') this.handlePoint(h.cx, h.cy);
   };
 
   /**
-   * One rapid shot at the pointer: a small flame stream from his mouth that burns right away. While he is busy (the
-   * first click's walk and throw, entering) the tick waits; when the pointer moved far he steps to a better spot.
+   * One rapid shot at the pointer. The flames themselves stream from his mouth every frame while `hold.firing` (see
+   * `frame`); the tick does the damage where they land. While he is busy (the first click's walk and throw, entering)
+   * the tick waits; when the pointer moved far he steps to a better spot.
    */
   private holdTick = () => {
     const h = this.hold;
@@ -345,6 +391,7 @@ export class CertController {
       this.stopHold();
       return;
     }
+    h.firing = false;
     // he keeps shooting while he steps to a better spot; only entering and a finishing strike make the tick wait
     if (this.phase !== 'idle' && this.phase !== 'walking') return;
     const root = this.focusRoot();
@@ -361,29 +408,26 @@ export class CertController {
         this.face(tx > this.x);
       }
     }
-    const full = h.shots++ % 3 === 0; // scorch marks and embers only every third shot
+    const full = h.shots++ % 3 === 0; // scorch marks, burning spots and embers only every third shot
     if (this.reduced) {
       this.damage.burn(root, h.cx, h.cy, true, full);
       return;
     }
-    const now = performance.now();
-    if (now - h.poseAt > BREATH_MS - 60) {
-      h.poseAt = now;
-      this.pose('is-breathing', BREATH_MS);
-    }
+    h.firing = true;
     const k = this.fxScale();
     const scene = root.getAttribute('data-scene-id');
-    void flameStream(this.o.overlay, this.bodyPoint(MOUTH), { x: tx, y: ty }, k, 7).then(() => {
+    const { cx, cy } = h; // the flames are on their way: they land even if the pointer is released meanwhile
+    this.later(() => {
       const rr = this.focusRoot();
-      if (this.destroyed || !this.hold || !rr || rr.getAttribute('data-scene-id') !== scene) return;
-      const at = { x: this.hold.cx - this.left, y: this.hold.cy - this.top };
-      const hits = this.damage.burn(rr, this.hold.cx, this.hold.cy, false, full);
-      burst(this.o.overlay, at, k * 0.6);
-      if (full && hits.length) {
-        const pts = hits.slice(0, 4).map((x) => ({ x: x.cx - this.left, y: x.cy - this.top - x.h * 0.2 }));
-        embers(this.o.overlay, pts, k, 8);
+      if (!rr || rr.getAttribute('data-scene-id') !== scene || !this.wantActive) return;
+      const at = { x: cx - this.left, y: cy - this.top };
+      const hits = this.damage.burn(rr, cx, cy, false, full);
+      this.fx.fireBurst(at, k * 0.7, false);
+      if (full) {
+        this.fx.groundFire(at, k * 0.75, FIRE_HOLD_MS);
+        if (hits.length) this.fx.embers(hits.slice(0, 4).map((x) => this.hitPt(x)), k, 8);
       }
-    });
+    }, FLAME_TRAVEL);
   };
 
   // ---- attacks ----
@@ -403,35 +447,34 @@ export class CertController {
     this.startWalk(stand.x, stand.y, () => this.strike(a));
   }
 
-  /** Where to stand so that the punching hand lands on the target. */
-  private coalStand(tx: number, ty: number): Pt {
-    const reach = ((HAND_PUNCH.x - VB_W / 2) / VB_W) * this.certW;
-    let dir = this.x <= tx ? 1 : -1;
-    let sx = tx - dir * reach;
-    const m = this.certW * 0.4;
-    if (sx < m || sx > this.W - m) {
-      dir = -dir;
-      sx = tx - dir * reach;
-    }
-    const sy = ty + (1 - HAND_PUNCH.y / VB_H) * this.certH;
-    return this.clamp(sx, sy);
+  /** Coal is lobbed from a distance: stay if he is already in range, else walk to a good spot. */
+  private coalStand(tx: number, ty: number): Pt | null {
+    return this.rangeStand(tx, ty, this.certH * 0.12, this.H * 0.5);
   }
 
-  /** Fire works from a distance: stay if he is already in a good spot, else walk to one. */
+  /** Fire works from a distance too, with the mouth at about the target's height. */
   private fireStand(tx: number, ty: number): Pt | null {
-    const dx = Math.abs(tx - this.x);
     const feetToMouth = (1 - MOUTH.y / VB_H) * this.certH;
-    const dy = Math.abs(ty - (this.y - feetToMouth));
-    if (dx > this.W * 0.1 && dx < this.W * 0.42 && dy < this.H * 0.45) return null;
+    return this.rangeStand(tx, ty, feetToMouth * 0.9, this.H * 0.45);
+  }
+
+  /**
+   * A spot RANGE_IDEAL of the width away from the target (on his side, or the other side near an edge), feet `drop`
+   * below the target. null when he already stands in range (within `maxDy` of that height).
+   */
+  private rangeStand(tx: number, ty: number, drop: number, maxDy: number): Pt | null {
+    const dx = Math.abs(tx - this.x);
+    const dy = Math.abs(ty + drop - this.y);
+    if (dx > this.W * RANGE_MIN && dx < this.W * RANGE_MAX && dy < maxDy) return null;
     let dir = this.x <= tx ? 1 : -1;
-    const dist = this.W * 0.24;
+    const dist = this.W * RANGE_IDEAL;
     let sx = tx - dir * dist;
     const m = this.certW * 0.4;
     if (sx < m || sx > this.W - m) {
       dir = -dir;
       sx = tx - dir * dist;
     }
-    return this.clamp(sx, ty + feetToMouth * 0.9);
+    return this.clamp(sx, ty + drop);
   }
 
   private strike(a: Attack) {
@@ -450,19 +493,28 @@ export class CertController {
     const k = this.fxScale();
 
     if (a.kind === 'coal') {
-      this.pose('is-punching', PUNCH_MS);
-      this.later(() => {
+      const smash = (r: HTMLElement) => {
+        this.damage.smash(r, a.cx, a.cy, this.reduced);
+        if (this.reduced) return;
+        const R = COAL_RADIUS * this.damage.stageScale(r) * 0.85;
+        this.fx.coalImpact(target, k, Math.max(60, R));
+        this.pulse(r, 'cert-shake', 700);
+      };
+      if (this.reduced) {
         const r = root();
-        if (!r) return;
-        const hand = this.bodyPoint(HAND_PUNCH);
-        this.damage.smash(r, a.cx, a.cy, { x: hand.x + this.left, y: hand.y + this.top }, this.reduced);
-        if (!this.reduced) {
-          slam(this.o.overlay, target, k);
-          puffs(this.o.overlay, target, k, 'soot', 9);
-          this.pulse(r, 'cert-shake', 600);
-        }
-      }, this.reduced ? 0 : PUNCH_HIT);
-      this.later(() => this.strikeDone(), this.reduced ? 250 : PUNCH_MS);
+        if (r) smash(r);
+        this.later(() => this.strikeDone(), 250);
+        return;
+      }
+      this.pose('is-throwing', THROW_MS);
+      this.later(() => {
+        if (!root()) return;
+        void this.fx.coal(this.bodyPoint(HAND_THROW), target, k).then(() => {
+          const r = root();
+          if (r && !this.destroyed) smash(r);
+        });
+      }, THROW_RELEASE);
+      this.later(() => this.strikeDone(), THROW_MS);
       return;
     }
 
@@ -473,14 +525,11 @@ export class CertController {
       const r = root();
       if (!r) return;
       const hits = this.damage.burn(r, a.cx, a.cy, this.reduced);
-      if (!this.reduced) {
-        burst(this.o.overlay, target, k);
-        embers(
-          this.o.overlay,
-          [target, ...hits.map((h) => ({ x: h.cx - this.left, y: h.cy - this.top - h.h * 0.2 }))],
-          k,
-        );
-      }
+      if (this.reduced) return;
+      this.fx.fireBurst(target, k);
+      this.fx.groundFire(target, k, FIRE_SPOT_MS);
+      for (const h of hits.slice(0, 3)) this.fx.groundFire(this.hitPt(h, 0.25), k * 0.6, FIRE_ITEM_MS);
+      this.fx.embers([target, ...hits.map((h) => this.hitPt(h))], k);
     };
     if (this.reduced) {
       land();
@@ -491,19 +540,16 @@ export class CertController {
       this.pose('is-throwing', THROW_MS);
       this.later(() => {
         if (!root()) return;
-        void fireball(this.o.overlay, this.bodyPoint(HAND_THROW), target, k).then(() => {
+        void this.fx.fireball(this.bodyPoint(HAND_THROW), target, k).then(() => {
           if (!this.destroyed) land();
         });
       }, THROW_RELEASE);
       this.later(() => this.strikeDone(), THROW_MS);
     } else {
       this.pose('is-breathing', BREATH_MS);
-      this.later(() => {
-        if (!root()) return;
-        void flameStream(this.o.overlay, this.bodyPoint(MOUTH), target, k).then(() => {
-          if (!this.destroyed) land();
-        });
-      }, BREATH_START);
+      const now = performance.now();
+      this.breath = { from: now + BREATH_START, until: now + BREATH_END, to: target };
+      this.later(() => land(), BREATH_START + FLAME_TRAVEL);
       this.later(() => this.strikeDone(), BREATH_MS);
     }
   }
@@ -523,6 +569,18 @@ export class CertController {
       x: this.x - this.certW / 2 + (vx / VB_W) * this.certW,
       y: this.y - this.certH + (p.y / VB_H) * this.certH,
     };
+  }
+
+  /** Where the flames come out: the mouth marker in the SVG (follows the head's pose and the flip). */
+  private mouth(): Pt {
+    const r = this.mouthEl?.getBoundingClientRect();
+    if (!r || (!r.width && !r.height)) return this.bodyPoint(MOUTH);
+    return { x: r.left + r.width / 2 - this.left, y: r.top + r.height / 2 - this.top };
+  }
+
+  /** A hit item's point in overlay px, `up` of its height above its centre. */
+  private hitPt(h: { cx: number; cy: number; h: number }, up = 0.2): Pt {
+    return { x: h.cx - this.left, y: h.cy - this.top - h.h * up };
   }
 
   private fxScale() {
@@ -609,6 +667,8 @@ export class CertController {
     if (this.finished || this.destroyed || this.wantActive) return;
     this.finished = true;
     this.damage.cleanup();
+    this.fx.clear();
+    this.fx.step(performance.now());
     this.walk = null;
     this.placed = false;
     this.certView = null;
@@ -622,6 +682,8 @@ export class CertController {
     for (const t of this.timers) clearTimeout(t);
     this.timers.clear();
     this.damage.cleanup();
+    this.fx.clear();
+    this.breath = null;
     this.walk = null;
     this.pending = null;
     this.clearPoses();
@@ -660,14 +722,15 @@ export class CertController {
 
   private pose(cls: string, ms: number) {
     const a = this.o.actor;
-    a.classList.remove('is-punching', 'is-throwing', 'is-breathing');
+    a.classList.remove('is-throwing', 'is-breathing');
     void a.offsetWidth;
     a.classList.add(cls);
     this.later(() => a.classList.remove(cls), ms + 30);
   }
 
   private clearPoses() {
-    this.o.actor.classList.remove('is-punching', 'is-throwing', 'is-breathing');
+    this.o.actor.classList.remove('is-throwing', 'is-breathing');
+    this.breath = null;
   }
 
   private face(right: boolean) {
@@ -688,6 +751,12 @@ export class CertController {
     const dist = Math.hypot(tx - this.x, ty - this.y);
     const speed = SPEED * Math.max(0.5, Math.min(1.4, this.W / 1920));
     const dur = Math.max(250, (dist / speed) * 1000);
+    // walk cycle in step with the ground: one leg swing per stride
+    const step = Math.round(Math.max(160, Math.min(500, ((STRIDE * this.certH) / speed) * 1000)));
+    if (step !== this.step) {
+      this.step = step;
+      this.o.actor.style.setProperty('--cert-step', `${step}ms`);
+    }
     if (Math.abs(tx - this.x) > 4) this.face(tx > this.x);
     if (this.phase === 'idle' || this.phase === 'striking') this.setPhase('walking');
     this.walk = { fx: this.x, fy: this.y, tx, ty, t0: performance.now(), dur, done };
@@ -696,6 +765,8 @@ export class CertController {
   private frame = (now: number) => {
     if (this.destroyed) return;
     this.raf = requestAnimationFrame(this.frame);
+    const dt = this.lastFrame ? Math.min(0.05, (now - this.lastFrame) / 1000) : 0;
+    this.lastFrame = now;
     if (this.finished) return;
     this.measure(false);
     const w = this.walk;
@@ -716,11 +787,35 @@ export class CertController {
         this.hop();
       }
     }
+    this.flames(now, dt);
+    this.fx.step(now);
     if (now - this.lastSweep > 500) {
       this.lastSweep = now;
       this.sweep();
     }
   };
+
+  /** Fire breath (a single shot, or held): flames stream from the mouth this frame. */
+  private flames(now: number, dt: number) {
+    const h = this.hold;
+    const blasting = !!h?.firing && (this.phase === 'idle' || this.phase === 'walking') && this.inView();
+    if (blasting !== this.blasting) {
+      this.blasting = blasting;
+      this.o.actor.classList.toggle('is-blasting', blasting);
+    }
+    if (!dt || this.reduced) return;
+    if (blasting && h) {
+      this.fx.flame(this.mouth(), { x: h.cx - this.left, y: h.cy - this.top }, dt, this.fxScale(), 0.8);
+      return;
+    }
+    const b = this.breath;
+    if (!b) return;
+    if (now >= b.until || !this.inView()) {
+      this.breath = null;
+      return;
+    }
+    if (now >= b.from) this.fx.flame(this.mouth(), b.to, dt, this.fxScale());
+  }
 
   /** Re-apply damage to re-mounted stages, keep the cursor hint on the container. */
   private sweep() {
@@ -778,6 +873,7 @@ export class CertController {
     this.certH = Math.max(140, Math.min(300, r.height * 0.27));
     this.certW = this.certH * ASPECT;
     this.o.actor.style.setProperty('--cert-h', `${this.certH}px`);
+    this.fx.resize(this.W, this.H);
     if (oldW > 0 && (oldW !== this.W || oldH !== this.H)) {
       const sx = this.W / oldW;
       const sy = this.H / oldH;

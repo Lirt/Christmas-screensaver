@@ -6,6 +6,7 @@ import {
   LAYERS,
   MAX_ITEMS_PER_SCENE,
   MAX_ITEM_SIZE,
+  MAX_TILT,
   STAGE_H,
   STAGE_W,
   clamp,
@@ -20,6 +21,7 @@ import { deleteItem, patchItem, putItem, useSceneStore } from '../sync';
 import { defaultLayerForNew, stageToHost, useEditor, viewCenterStage } from './editorStore';
 import { computeGeometry } from './geometry';
 import { announceAdded, type FxRect } from './addFxStore';
+import { hasTilt, itemBounds } from '../stage';
 
 /** A new item without the fields the editor fills in (id, position, layer, z, rot, flip, effects are optional). */
 export type ItemDraft = Item extends infer I
@@ -75,8 +77,10 @@ type InverseOp =
 
 interface UndoEntry {
   ops: InverseOp[];
-  /** Consecutive changes with the same key within COALESCE_MS share one entry (arrow nudges). */
+  /** Consecutive changes with the same key within `within` ms (default COALESCE_MS) share one entry (arrow nudges,
+   *  typing in the Edit tab's Tixy/Code sub-tab). */
   key?: string;
+  within?: number;
   at: number;
 }
 
@@ -90,14 +94,26 @@ function syncCounts() {
   useEditor.setState({ undoCount: stack.length, redoCount: redoStack.length });
 }
 
-function record(ops: InverseOp[], key?: string) {
+/** After an undo/redo: editors that keep a draft of an item (Edit tab, Tixy/Code) drop it and re-read the item. */
+function bumpHistory() {
+  useEditor.setState((s) => ({ historyRev: s.historyRev + 1 }));
+}
+
+function record(ops: InverseOp[], key?: string, within = COALESCE_MS) {
   const now = Date.now();
   const last = stack[stack.length - 1];
   redoStack.length = 0; // a new action ends the redo branch
-  if (key && last?.key === key && now - last.at < COALESCE_MS) {
+  if (key && last?.key === key && now - last.at < (last.within ?? COALESCE_MS)) {
     last.at = now; // keep the oldest inverse: undo goes back to before the whole run
+    // ...but a field the run had not touched yet still needs its value from before the run
+    for (const op of ops) {
+      if (op.type !== 'patch') continue;
+      const old = last.ops.find((o): o is Extract<InverseOp, { type: 'patch' }> => o.type === 'patch' && o.id === op.id);
+      if (!old) last.ops.push(op);
+      else old.fields = { ...op.fields, ...old.fields };
+    }
   } else {
-    stack.push({ ops, key, at: now });
+    stack.push({ ops, key, within, at: now });
     if (stack.length > MAX_UNDO) stack.shift();
   }
   syncCounts();
@@ -173,6 +189,7 @@ export async function undo(): Promise<boolean> {
   const mirror = await applyEntry(entry);
   if (mirror) redoStack.push(mirror);
   syncCounts();
+  bumpHistory();
   return true;
 }
 
@@ -188,6 +205,7 @@ export async function redo(): Promise<boolean> {
     if (stack.length > MAX_UNDO) stack.shift();
   }
   syncCounts();
+  bumpHistory();
   return true;
 }
 
@@ -281,6 +299,8 @@ export interface UpdateOptions {
   prev?: ItemPatch;
   /** Merge consecutive updates with the same key into one undo step (e.g. 'nudge:<id>'). */
   coalesceKey?: string;
+  /** How long after the previous update of the run the next one still merges (ms, default 1000). */
+  coalesceMs?: number;
   /** New svg markup (svg items). */
   svg?: string;
 }
@@ -292,7 +312,7 @@ export function updateItem(id: string, fields: ItemPatch, opts: UpdateOptions = 
   if (!cur) return;
   const prev: ItemPatch = opts.prev ?? pick(cur, Object.keys(fields) as (keyof ItemPatch)[]);
   patchItem(id, fields, opts.svg != null ? { svg: opts.svg } : undefined);
-  record([{ type: 'patch', id, fields: prev }], opts.coalesceKey);
+  record([{ type: 'patch', id, fields: prev }], opts.coalesceKey, opts.coalesceMs);
 }
 
 /** Several field-level changes (different items) as ONE undo step. No-op patches are skipped. */
@@ -315,6 +335,10 @@ export function updateItems(patches: { id: string; fields: ItemPatch }[]): void 
 export function pick(item: Item, keys: (keyof ItemPatch)[]): ItemPatch {
   const out: Record<string, unknown> = {};
   for (const k of keys) out[k] = (item as unknown as Record<string, unknown>)[k];
+  // Optional numeric fields that mean 0 when absent (flat items carry no tilt): an undo patch must say 0, an
+  // undefined field would be dropped from the JSON and the server would keep the tilt.
+  if ('tiltX' in out && out.tiltX === undefined) out.tiltX = 0;
+  if ('tiltY' in out && out.tiltY === undefined) out.tiltY = 0;
   return out as ItemPatch;
 }
 
@@ -368,8 +392,9 @@ function layerOrder(layer: Layer): Item[] {
     .sort((a, b) => a.z - b.z || (a.id < b.id ? -1 : 1));
 }
 
-/** Axis-aligned bounds of an item on the stage (rotation included). */
+/** Axis-aligned bounds of an item on the stage (rotation and tilt included: what is drawn). */
 function bounds(it: Item) {
+  if (hasTilt(it)) return itemBounds(it);
   const r = ((it.rot || 0) * Math.PI) / 180;
   const hw = (Math.abs(Math.cos(r)) * it.w + Math.abs(Math.sin(r)) * it.h) / 2;
   const hh = (Math.abs(Math.sin(r)) * it.w + Math.abs(Math.cos(r)) * it.h) / 2;
@@ -484,12 +509,20 @@ export function flipH(id: string): void {
 
 /**
  * Mirror upside down (in the item's own frame). No extra field: a vertical mirror is a horizontal one plus a half
- * turn (scaleY(-1) = rotate(180deg) scaleX(-1)), so it is one undoable patch of flip and rot.
+ * turn (scaleY(-1) = rotate(180deg) scaleX(-1)), so it is one undoable patch of flip and rot. A tilted item also
+ * negates both tilts: the half turn moved in front of the tilt turns rotateX(a) rotateY(b) into rotateX(-a)
+ * rotateY(-b), so the item keeps leaning the same way and only its picture is mirrored.
  */
 export function flipV(id: string): void {
   const cur = items()[id];
   if (!cur) return;
-  updateItem(id, { flip: !cur.flip, rot: normRot((cur.rot || 0) + 180) });
+  const tilt = hasTilt(cur) ? { tiltX: -(cur.tiltX || 0), tiltY: -(cur.tiltY || 0) } : {};
+  updateItem(id, { flip: !cur.flip, rot: normRot((cur.rot || 0) + 180), ...tilt });
+}
+
+/** Clamps and rounds a tilt angle (degrees) for storage: -MAX_TILT..MAX_TILT, whole degrees. */
+export function normTilt(deg: number): number {
+  return Math.round(clamp(deg, -MAX_TILT, MAX_TILT)) || 0;
 }
 
 export function toggleEffect(id: string, effect: Effect): void {

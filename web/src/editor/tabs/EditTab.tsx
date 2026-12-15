@@ -1,13 +1,18 @@
-// Edit tab (docs/spec/product.md): selected item's name and layer, effect picker, layer, flip. Size, turn, order, copy and
-// delete live on the item in the scene (handles + floating toolbar).
-import { LAYERS, type Effect } from '@shared';
+// Edit tab (docs/spec/product.md): selected item's name and layer, effect picker, layer, 3D tilt, flip. Size, turn, order, copy and
+// delete live on the item in the scene (handles + floating toolbar). A tixy or code item gets two folder sub-tabs (the
+// Gizmos look): "Tixy" / "Code" (shown first: its controls, bound to the item, every change applies at once) and "Edit"
+// (the common controls below).
+import { LAYERS, type Effect, type Item } from '@shared';
 import { useSceneStore } from '../../sync';
-import { useEditor } from '../editorStore';
-import { useAi } from '../ai/aiStore';
+import { useEditor, type EditSub } from '../editorStore';
 import { ItemProblem } from '../ai/parts';
+import { TixyItemEditor } from '../ai/TixyEditor';
+import { CodeItemEditor } from '../ai/CodeEditor';
+import '../ai/ai.css';
 import { flipH, flipV, moveToLayer, updateItem } from '../actions';
 import { LAYER_NAMES, itemName } from '../stickers';
 import { SketchHint } from './SketchHint';
+import { TiltControls } from './TiltControls';
 
 const FX: { id: Effect; name: string }[] = [
   { id: 'sway', name: 'Sway' },
@@ -30,7 +35,7 @@ export function EditTab() {
           <path d="M5 3l14 8-6 1.5L10 19z" />
         </svg>
         <div className="ed-empty-title">Nothing selected</div>
-        <div className="ed-empty-text">Tap something in the scene to give it an effect, flip it or move it to another layer.</div>
+        <div className="ed-empty-text">Tap something in the scene to give it an effect, tilt or flip it, or move it to another layer.</div>
       </div>
     );
   }
@@ -43,10 +48,55 @@ export function EditTab() {
           Magic box <span>· waiting for your AI agent</span>
         </div>
         <SketchHint id={item.id} multiline />
+        <TiltControls item={item} />
       </div>
     );
   }
 
+  if (item.kind === 'tixy' || item.kind === 'code') return <GizmoItemEdit item={item} />;
+  return <ItemEdit item={item} />;
+}
+
+/** Edit tab for a tixy or code item: folder sub-tabs "Tixy" / "Code" (default) and "Edit". */
+function GizmoItemEdit({ item }: { item: Extract<Item, { kind: 'tixy' | 'code' }> }) {
+  const sub = useEditor((s) => s.editSub);
+  const own = item.kind === 'tixy' ? 'Tixy' : 'Code';
+  const subs: { id: EditSub; name: string }[] = [
+    { id: 'item', name: own },
+    { id: 'edit', name: 'Edit' },
+  ];
+  return (
+    <div className="ai ed-edit-subs">
+      <div className="ai-subs" role="tablist" aria-label={`Edit ${own.toLowerCase()}`}>
+        {subs.map((s) => (
+          <button
+            key={s.id}
+            role="tab"
+            aria-selected={sub === s.id}
+            className={sub === s.id ? 'is-on' : undefined}
+            onClick={() => useEditor.getState().setEditSub(s.id)}
+            data-testid={`edit-sub-${s.id}`}
+          >
+            {s.name}
+          </button>
+        ))}
+      </div>
+      <div className="ai-card" role="tabpanel">
+        {sub === 'edit' ? (
+          <ItemEdit item={item} />
+        ) : item.kind === 'tixy' ? (
+          <TixyItemEditor key={item.id} item={item} />
+        ) : (
+          <CodeItemEditor key={item.id} item={item} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** The common controls: title, problem (tixy/code), effect, layer, 3D tilt, flips. */
+function ItemEdit({ item }: { item: Exclude<Item, { kind: 'sketch' }> }) {
+  const readOnly = useEditor((s) => s.readOnly);
   const hasFx = item.kind !== 'tixy';
   const fx = item.effects.length > 1 ? 'several' : (item.effects[0] ?? '');
 
@@ -55,22 +105,12 @@ export function EditTab() {
       <div className="ed-edit-title">
         {itemName(item)} <span>· {LAYER_NAMES[item.layer]} layer</span>
       </div>
-      {item.kind === 'code' || item.kind === 'tixy' ? <ItemProblem status={item.status} what={`"${item.data.name}"`} /> : null}
       {item.kind === 'code' || item.kind === 'tixy' ? (
-        <button
-          className="ed-soft-btn ed-edit-code"
-          onClick={() => {
-            // The Code / Tixy section loads the selected item when it opens.
-            useAi.getState().set({ sub: item.kind as 'code' | 'tixy' });
-            useEditor.getState().setTab('gizmos');
-          }}
-          data-testid="edit-code"
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" />
-          </svg>
-          Edit {item.kind === 'code' ? 'code' : 'tixy'}
-        </button>
+        <ItemProblem
+          status={item.status}
+          what={`"${item.data.name}"`}
+          fix={{ label: item.kind === 'tixy' ? 'Fix it in Tixy' : 'Fix it in Code', onClick: () => useEditor.getState().setEditSub('item') }}
+        />
       ) : null}
       {hasFx ? (
         <label className="ed-row ed-row--select">
@@ -111,6 +151,7 @@ export function EditTab() {
           ))}
         </div>
       </div>
+      <TiltControls item={item} />
       <div className="ed-actions">
         <button className="ed-soft-btn" onClick={() => flipH(item.id)} disabled={readOnly} aria-label="Flip sideways" title="Flip sideways (H)">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

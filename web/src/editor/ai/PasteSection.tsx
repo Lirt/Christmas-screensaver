@@ -124,10 +124,10 @@ export function PasteSection() {
 
   const openInEditor = () => {
     if (d.type === 'code') {
-      useAi.getState().setCode({ name, src: d.code, running: d.code, loadedId: null });
+      useAi.getState().setCode({ src: d.code, example: null });
       useAi.getState().set({ sub: 'code' });
     } else if (d.type === 'tixy') {
-      useAi.getState().setTixy({ name, expr: d.expr, loadedId: null, example: null });
+      useAi.getState().setTixy({ name, expr: d.expr, example: null });
       useAi.getState().set({ sub: 'tixy' });
     }
   };

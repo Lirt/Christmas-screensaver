@@ -53,6 +53,13 @@ if (!(db.prepare(`PRAGMA table_info(items)`).all() as { name: string }[]).some((
   db.exec(`ALTER TABLE items ADD COLUMN deleted_at INTEGER`);
 }
 
+// Migration: item tilt (degrees; NULL = 0 = flat).
+{
+  const cols = (db.prepare(`PRAGMA table_info(items)`).all() as { name: string }[]).map((c) => c.name);
+  if (!cols.includes('tilt_x')) db.exec(`ALTER TABLE items ADD COLUMN tilt_x REAL`);
+  if (!cols.includes('tilt_y')) db.exec(`ALTER TABLE items ADD COLUMN tilt_y REAL`);
+}
+
 db.prepare(`INSERT OR IGNORE INTO settings (k, v) VALUES ('seq', '0')`).run();
 db.prepare(`INSERT OR IGNORE INTO settings (k, v) VALUES ('vote_state', 'closed')`).run();
 

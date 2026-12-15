@@ -11,10 +11,11 @@ are small and grouped in tabs.
    one-time "install the app / add to home screen" offer appears here.
 2. **Team sheet.** If the nickname already has a scene, a sheet shows it ("already has a scene") with a preview
    and a "Join the team" button. Anyone who types a nickname edits that scene. That is the team feature, on purpose.
-3. **Base scene picker.** A big preview plus a scrolling list of 15 base scenes with short captions. Picking
+3. **Base scene picker.** A big preview plus a scrolling list of 24 base scenes with short captions. Picking
    one starts the scene.
 4. **Editor with 3 first-visit tips** (spotlight): this is your scene, add your first sticker, got an AI agent?
-   The editor menu has "Help" to replay them.
+   The editor menu has "Help" to replay them. The tips show once per browser (flag `xmas.tipsSeen` in localStorage,
+   kept when signing out or joining another nickname), not once per scene.
 
 **Change background** (editor menu) reopens the picker. A person has one background, so a real change erases
 the scene. If the scene has items, a red "Erase your scene?" dialog asks to type `DELETE`. "Cancel" restores the
@@ -43,18 +44,21 @@ fresh one.
 
 | Tab | What it does |
 |---|---|
-| **Add** | Search plus a category select (Popular, Decor, Weather, Characters, My creations). Tap a sticker to place it in the middle of the view; on a laptop drag it onto the scene. "My creations" lists the scene's own svg, code and tixy items (tap to duplicate) |
-| **Brushes** | Draw with one finger (two fingers still move the scene). Brush select: Snow, Grass, Light string, Neon, Garland. Size slider and colour swatches. New drawings go to the Front layer |
+| **Add** | Search plus a category select (All, Characters, People, Animals, Decor, Food, Scenery, Geeky, Weather, My creations; All is the default and shows every sticker). A search looks through all stickers whatever the category, and the select is hidden while a search is typed. It matches English names and tags and also Slovak words ("stromček", "snehuliak", "čert"), ignoring case and diacritics, so "cert" and "darcek" work too. Tap a sticker to place it in the middle of the view; on a laptop drag it onto the scene. "My creations" lists the scene's own svg, code and tixy items (tap to duplicate) |
+| **Brushes** | Draw with one finger (two fingers still move the scene). Brush select: Snow, Grass, Light string, Fairy lights (no visible cable), LED lights (dense tiny points on a faint cable), Neon, Garland, Poop (cute swirl poops, some with eyes), Ice (translucent band with icicles and cracks), Sand, Gravel, Rock. Size slider (not for the light brushes) and colour swatches. Stamped textures are seeded from the stroke, so every screen shows the same pebbles and poops. New drawings go to the Front layer |
 | **Magic pen** | Scribble a rough picture. Strokes made close together and soon after each other join one sketch (max 40 strokes). A "What is it?" line describes it for the AI. See [AI and MCP](#ai-and-mcp) |
-| **Gizmos** | Three sub-tabs: **Tixy** (expression, examples, grid size, shape, two colours, live preview, one Add button), **Code** (a textarea with Run and inline errors), **Paste** (see below) |
-| **Edit** | For the selected item: name and layer, an effect select (None, Sway, Glow, Blink, Spin, Bob, Pulse), layer buttons, Flip sideways and Flip upside down. Code and tixy items also get "Edit code" / "Edit tixy". Tixy items have no effects |
+| **Gizmos** | Three sub-tabs: **Tixy** (expression, an example select: Falling snow, Blinking tree, Chasing lights, Twinkling stars, Candy stripes, Pulsing heart, Snowflake ring, Snowstorm, Colour bulbs; grid size, shape, two colours, live preview, one Add button), **Code** (an example select: Bouncing bauble (the starter), Snowball, Snowstorm, Fireplace, Candle; picking one replaces the draft and sets the item size (Fireplace 400 x 340, Candle 200 x 300, the rest 480 x 270), editing shows "Custom code"; a textarea, a live preview that follows the typing after ~500 ms, inline errors, one "Add to scene" button, disabled while the draft has an error), **Paste** (see below). The sub-tabs are folder tabs: the type row (Tixy | Code | Paste, sticky) is the top level, the active tab is white with a yellow cap and joins a white, blue-outlined card that holds that type's controls; inactive tabs are light blue and sit behind. No dividers between the tabs. In the narrow landscape side panel the preview sits above the controls instead of beside them. Gizmos only adds: Tixy ("Add"), Code ("Add to scene") and Paste never bind to the selection and have no Update button; adding does not select. Code has no name field (items are named after the picked example, "Code" once the text is edited) and no Run button. The Tixy and Code controls are the same components as in the Edit tab's Tixy / Code sub-tab. Tixy colours are named **Above 0** and **Below 0**: the formula's value per cell picks the colour (above 0 the first, below 0 the second) and the size (how far from 0, up to 1). Many formulas never go below 0, then the second colour stays unused; a tooltip and a note in the colour palette say so |
+| **Edit** | For the selected item: name and layer, an effect select (None, Sway, Glow, Blink, Spin, Bob, Pulse), layer buttons, **3D tilt** (two sliders, "Lean ↕" tips the top back or forward and "Turn ↔" swings a side back, -70..70 degrees, snapping to 0 near the middle, and a "Flat" reset; dragging previews live and one fiddling run is one undo step), Flip sideways and Flip upside down. Tixy items have no effects. A magic-pen sketch shows only its description and the 3D tilt (the agent's picture keeps the tilt). A **tixy or code item** gets two folder sub-tabs (the Gizmos look): **Tixy** / **Code** (shown first whenever such an item gets selected) and **Edit** (the controls above). Tixy / Code hold the Gizmos controls bound to the item, with no Add or Update button: picks (effect, shape, colours, grid size) apply at once, the formula / code after a ~350 ms pause in typing, and only once the small preview ran it without an error for ~250 ms; broken text stays in the box with the error shown and the item keeps its last good version. One editing run on an item is one undo step (writes within 4 s of each other merge). Selecting another item, undo/redo and changes by a teammate or agent refresh the fields (a teammate's change waits while you are typing in the box). An item's runtime problem in the Edit sub-tab has a "Fix it in Tixy / Code" button that opens that sub-tab |
 
 Adding something never selects it. Tapping an item on the scene selects it and opens the Edit tab.
 
 ### Working on the scene
 
-- **Select and move:** one finger on an item selects and drags it. On empty space a tap deselects, drag pans when zoomed.
-- **Handles on the selected item:** a corner handle resizes (keeps the shape), side handles stretch one way, a handle above rotates (snaps to 90 degrees, Shift for 15).
+- **Select and move:** with a mouse or pen, press-drag on any item selects and moves it. With a finger, tap an item to
+  select it first; then a drag that starts on the selected item moves it. A finger drag that starts on an item that is
+  not selected pans the view, exactly like a drag on empty space (it only pans when zoomed in; at whole view nothing
+  happens), and never selects or moves that item. On empty space a tap deselects. Drawing tools still own one-finger input.
+- **Handles on the selected item:** a corner handle resizes (keeps the shape), side handles stretch one way, a handle above rotates (snaps to 90 degrees, Shift for 15). A tilted item keeps its handles on its flat (untilted) box, shown as a faint dotted frame; the dashed selection outline follows the tilt. Tilt is set only in the Edit tab.
 - **Floating toolbar** next to the selected item: effects, forward, back, copy, delete. Size, turn, order, copy and delete live here and on the handles, not in the Edit tab.
 - **Order:** forward moves an item above the next item that overlaps it in the layer; if nothing covers it, it moves to the bottom of the next layer up (and says so).
 - **Layer for new things:** until you pick a layer, stickers use a natural layer (moon, cloud, snowflake, star,
@@ -62,11 +66,14 @@ Adding something never selects it. Tapping an item on the scene selects it and o
   the Layers menu (or move something), new things go there.
 - **Zoom and pan:** pinch or double-tap on phones, 1x to 5x. Home view, Whole view and free view are three modes;
   "Whole" is disabled when already whole. A minimap shows where you are while zoomed. There is no zoom pill on phones. On a
-  laptop the mouse wheel zooms around the cursor, trackpad pinch zooms, and right-drag or middle-drag pans. Two-finger
+  laptop the mouse wheel zooms around the cursor, trackpad pinch zooms, and right-drag or middle-drag pans. A right-click (no drag) on the
+  scene turns the active tool (brush, magic pen) off, or deselects the selected item when no tool is active; the browser
+  context menu is suppressed on the scene. Two-finger
   gestures never select or move items by accident.
-- **Layers menu:** a popover with an eye and an "Only" button per layer, "All layers", and a 3D switch.
+- **Layers menu:** a popover with an eye and an "Only" button per layer, and "All layers". The 3D view has its own round button next to it.
 - **3D view:** the four layers pull apart in 3D. Drag to orbit, pinch or wheel to zoom. Eye buttons float at each
-  layer to dim it. It is view only: nothing can be edited there.
+  layer to dim it, and next to each an "open" button that leaves 3D with only that layer shown (like "Only" in the
+  Layers menu), ready to edit. It is view only: nothing can be edited there.
 - **Undo and redo:** 100 steps. Undoing a delete brings the item back under a new id.
 - **Shortcuts (laptop):** Ctrl/Cmd+Z undo, Ctrl/Cmd+Shift+Z or Ctrl+Y redo, Ctrl/Cmd+S save, Delete, Ctrl/Cmd+D
   copy, arrows nudge 4 px (Shift 40), `[` and `]` order, H and V flip, 0 whole scene, Escape deselects or leaves 3D.
@@ -108,7 +115,7 @@ unless the agent names a layer. Code errors show up in the scene state so the ag
   is the live scene with a nickname pill and an eye button. The last tile is the **QR tile** "Join the wall". Hidden
   scenes and scenes without a base leave the grid.
 - **Updated:** a tile whose scene changed glows with an "Updated" badge for 20 seconds. The admin's own hide/unhide does not count.
-- **Side menu** "Elves N" (foldable): every nickname. Click to focus (click again to go back), the eye hides or shows,
+- **Side menu** "Elves N" (foldable, 260 to 320 px wide so nicknames fit; at most 46% of a narrow screen): every nickname. Click to focus (click again to go back), the eye hides or shows,
   the bin removes the scene for good. Hidden scenes are dimmed, scenes without a base say "picking...".
 - **Focus view:** one scene big, with a big nickname. Esc or "Back to all tiles" returns.
 - **Auto-tour:** full screen, 8 seconds per scene with a crossfade, a big nickname, a corner QR and a small round
@@ -146,9 +153,15 @@ nothing is saved and nothing is sent to the server. Needs the PIN to switch on.
 - A small bar at the top: **Walk** (1), **Coal hands** (2), **Fire** (3), and **Call Čert here** (C) when he is
   not in the current view. A hint line says what a click does.
 - **Walking** is harmless. **Weapons** only work in the focus view (one scene), not in the grid.
-- **Coal hands:** click a point, he walks there and slams. Items within about 190 stage px fly off, the scene shakes, and coal lumps stay.
-- **Fire:** click a point, he throws fire from his hands or mouth, one after another. Hold the pointer down to keep firing. Items within about
-  210 px burn and turn charred, a second hit turns them to ash. Scorch marks fade.
+- He walks fast (about 640 px/s on a 1920 px wide wall); the walk cycle follows his speed and size so the feet keep up.
+- **Coal hands:** click a point, he throws a big coal lump from a distance (about a quarter of the wall's width; he only walks if he is
+  too close or too far). Where it lands the ground cracks into a crater (fades after about 10 s), rocks, coal bits, snow and dust fly,
+  the scene shakes, items within about 220 stage px fly off, items further out (to about 520 px) get knocked, tumble and settle back,
+  and coal lumps stay around the crater.
+- **Fire:** click a point, he throws fire from his hands (a fireball) or breathes it from his mouth, one after another. Hold the
+  pointer down to keep breathing fire at the pointer. Items within about 210 px burn and turn charred, a second hit turns them to ash.
+  Where fire lands, small flames burn for a few seconds, then smoke and a scorch mark fade.
+- The effects are canvas particles (flames with additive blending, embers, smoke, debris) with a cap that follows the quality tier.
 - Čert belongs to the view he was called into. Switching views leaves him behind. During the auto-tour he and the bar hide.
 - Damage is remembered per scene while the surprise is on, so it also shows on the grid tile. Turning it off: he waves, walks
   out, items fly back, char fades, coal pops away.
