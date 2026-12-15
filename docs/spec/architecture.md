@@ -293,8 +293,31 @@ Files in `content/`, served at `/content/...`.
   `{ id, name, description (for agents), palette, anchors }`. `content/bases/index.json` lists the bases in order with a
   short `blurb` for the picker. Generated art uses no filters or text and stays under about 30 KB a layer. Animation is
   light: opacity / fill twinkles (cheap, see "Animated SVG") and at most one layer with a few small `animateTransform`
-  movers. Currently 16 bases:
-  village, forest, snowfield, tatras, telgart, stiavnica, bratislava, prague, rink, workshop, hackerden, hackerlab, arctic, moon, underwater, beach.
+  movers. Currently 24 bases:
+  - `village`: Cottages under the Tatras
+  - `valley`: A village seen from the hill
+  - `room`: Fireplace, tree and a sleepy cat
+  - `forest`: Night pines, frozen lake
+  - `snowfield`: Draw everything yourself
+  - `tatras`: Stone hut below Tatra peaks
+  - `strbske-pleso`: Frozen tarn under the Tatras
+  - `telgart`: Stone viaduct, little red train
+  - `stiavnica`: Calvary hill, snowy forest
+  - `cicmany`: Painted log houses in snow
+  - `bojnice`: Fairy-tale castle, snowy park
+  - `bratislava`: Blue church, castle, UFO bridge
+  - `prague`: Týn towers, stalls, big tree
+  - `rink`: Free skating under the lights
+  - `workshop`: The North Pole factory
+  - `inventor-lab`: Cookie machine, ice angel, gears
+  - `hackerden`: Coder attic, cat, bare tree
+  - `hackerlab`: Neon monitors, server racks
+  - `arctic`: Aurora, igloo and husky
+  - `domica`: Underground river and dripstones
+  - `moon`: Lilac craters, toy rocket
+  - `underwater`: Coral tree, treasure chest
+  - `beach`: Sunset palms, Santa chair
+  - `halloween`: Crooked houses, Santa pumpkin
 - **Movers in base art** (workshop elves, rink skaters): the GL renderer re-rasters only the resting bounding box of
   each animated element plus a margin, so a mover must stay inside it. The rink skaters glide back and forth (a short
   `translate` loop with a discrete `scale(-1 1)` turn at each end) and each mover group holds a `fill="none"` rect
