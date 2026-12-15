@@ -7,10 +7,9 @@ import { useAi, type AiSub } from '../ai/aiStore';
 import { PasteSection } from '../ai/PasteSection';
 import { CodeSection } from '../ai/CodeSection';
 import { TixySection } from '../ai/TixySection';
+import { GIZMOS_NAME } from './gizmosName';
 import '../ai/ai.css';
 
-/** The tab's name, in one place so it is easy to rename. */
-export const GIZMOS_NAME = 'Gizmos';
 
 const SUBS: { id: AiSub; name: string }[] = [
   { id: 'tixy', name: 'Tixy' },

@@ -2,17 +2,20 @@
 // delete live on the item in the scene (handles + floating toolbar). A tixy or code item gets two folder sub-tabs (the
 // Gizmos look): "Tixy" / "Code" (shown first: its controls, bound to the item, every change applies at once) and "Edit"
 // (the common controls below).
+import { lazy, Suspense } from 'react';
 import { LAYERS, type Effect, type Item } from '@shared';
 import { useSceneStore } from '../../sync';
 import { useEditor, type EditSub } from '../editorStore';
 import { ItemProblem } from '../ai/parts';
-import { TixyItemEditor } from '../ai/TixyEditor';
-import { CodeItemEditor } from '../ai/CodeEditor';
 import '../ai/ai.css';
 import { flipH, flipV, moveToLayer, updateItem } from '../actions';
 import { LAYER_NAMES, itemName } from '../stickers';
 import { SketchHint } from './SketchHint';
 import { TiltControls } from './TiltControls';
+
+// The tixy / code editors of the Edit tab come with the examples (~100 KB): separate chunks, prefetched by AiButton.
+const TixyItemEditor = lazy(() => import('../ai/TixyEditor').then((m) => ({ default: m.TixyItemEditor })));
+const CodeItemEditor = lazy(() => import('../ai/CodeEditor').then((m) => ({ default: m.CodeItemEditor })));
 
 const FX: { id: Effect; name: string }[] = [
   { id: 'sway', name: 'Sway' },
@@ -84,10 +87,10 @@ function GizmoItemEdit({ item }: { item: Extract<Item, { kind: 'tixy' | 'code' }
       <div className="ai-card" role="tabpanel">
         {sub === 'edit' ? (
           <ItemEdit item={item} />
-        ) : item.kind === 'tixy' ? (
-          <TixyItemEditor key={item.id} item={item} />
         ) : (
-          <CodeItemEditor key={item.id} item={item} />
+          <Suspense fallback={null}>
+            {item.kind === 'tixy' ? <TixyItemEditor key={item.id} item={item} /> : <CodeItemEditor key={item.id} item={item} />}
+          </Suspense>
         )}
       </div>
     </div>

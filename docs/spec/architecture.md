@@ -6,7 +6,8 @@
 - **Server:** Express 5, `node:sqlite` (WAL mode), Zod for validation, `@modelcontextprotocol/sdk`, `@xmldom/xmldom`
   (SVG cleaning), `qrcode`, `nanoid`. Run with `tsx`, no server build.
 - **Web:** Vite, React 19, TypeScript, `zustand`. No router: `App.tsx` switches on the path (`/` phone app, `/wall`,
-  and the dev pages). The wall and dev pages are lazy chunks, so phones download less.
+  and the dev pages). The wall, the dev pages, the editor and the AI / Gizmos code are lazy chunks, so phones download less
+  (see "Load performance").
 - **Layout:** `shared/` (types, Zod schemas, limits, anchor placement), `server/`, `web/src/`, `content/`, `scripts/`.
   Imported as `@shared`. One `package.json`, one `tsconfig.json` (`npm run typecheck`).
 - **Why SQLite on one machine:** about 50 people need nothing more, and it avoids a database service. The cost is one machine and a few seconds offline per deploy.
@@ -97,6 +98,41 @@ frame, even a composited one, times every tile on the wall; (3) filters over ani
   throttling (main thread busy, 10 s): phone editor at 6x 15% before, 14% / 3% / 2% on high / medium / low; base picker
   9% -> 1%; wall with 15 heavy scenes at 2x 72% -> 24-29% on high, 2% on medium. Forced to 40x, the wall ran at 3 fps;
   the governor stepped it to medium and it ran at 45 fps.
+
+### Load performance
+
+People scan a QR code and open the app on venue Wi-Fi or mobile data, so the first load is kept small.
+
+- **Chunks** (`web/src/lazy.ts`): the entry (`index-*.js`: React, join screen, stage with the GL code, sync, ui; about 100 KB
+  brotli) is all a new phone needs for the join screen. The editor (`EditorScreen`, panel, tabs, brushes; ~25 KB br) and
+  the vote layer are separate chunks that `JoinScreen` prefetches when the browser is idle (600 ms after it shows), so
+  they are there when the person taps "Start decorating"; a returning phone asks for the editor straight away
+  (`Suspense` fallback: the plain `bg-phone` background). The AI dialog, the Gizmos tab and the tixy / code item editors
+  with their examples (`examples-*.js`, ~25 KB br) are lazy too and `AiButton` prefetches them 2.5 s after the editor
+  shows (not when the browser says `saveData`). `useAgentConnected` lives in its own file so the always-visible AI button
+  does not pull the dialog in. The GL renderer stays in the entry: the join screen's stage and the renderer choice
+  (`stage/gl/renderer.ts`) need it at start.
+- **Stale chunks:** after a redeploy an open page may ask for a chunk that no longer exists. `main.tsx` reloads the page
+  once (at most once a minute) on `vite:preloadError`; `/assets/*` that do not exist answer a real 404, never `index.html`.
+- **Compression** (`server/compress.ts`, no dependency): `npm run build:web` writes `.br` (quality 11) and `.gz` (level 9)
+  next to every text file of `web/dist` of 1 KB or more (a Vite plugin in `web/vite.config.ts`, so the Docker build
+  does it too). `precompressedStatic` serves them with the right `Content-Type`, `Content-Encoding` and
+  `Vary: Accept-Encoding` (brotli first, then gzip). `/content` files are compressed in memory in the background after
+  start (brotli 9 / gzip 9); a request that beats its file gets the plain one. Dynamic text responses (JSON API incl.
+  the wall feed, `/sandbox.js`, `/svg/...`, `?static=1` SVG) are compressed by a wrapper around `res.send` (brotli
+  quality 4, gzip for bodies over 256 KB, nothing under 1 KB or over 8 MB); `/svg` and `/content` results are cached.
+  ETag/304 and Content-Length are Express's own, computed on the compressed bytes. Images, fonts and MCP / streaming
+  responses are never touched.
+- **Caching:** `/assets/*` (hashed names) `public, max-age=31536000, immutable`; icons and manifest `public, max-age=3600`;
+  `index.html` `no-cache`; `/content` 1 h + stale-while-revalidate (svg-static.ts); `/svg/...` immutable.
+- **First paint:** `index.html` paints the phone background colour inline (no white flash before the CSS arrives) and
+  preloads the three font files the first screen uses (Lilita One 400 latin, Nunito 700 and 800 latin: the build
+  plugin `preloadFonts` finds their hashed names). The `@fontsource` CSS only declares unicode-range subsets, so a page
+  downloads latin files (plus latin-ext when a sticker name needs it), never cyrillic or vietnamese.
+- **Measured** (desktop Chrome, cache off, Pixel UA, CPU 4x, 9 Mbit/s / 60 ms "fast 4G" and 1.6 Mbit/s / 150 ms
+  "slow"; bytes on the wire including headers, 3 s after the screen is ready): join screen of a new phone 780 KB ->
+  212 KB, ready 0.90 s -> 0.50 s (slow: 4.0 s -> 1.5 s); returning phone, editor drawn 1.29 MB -> 440 KB, ready
+  1.10 s -> 0.87 s (slow: 4.6 s -> 2.2 s); wall 1.14 MB -> 299 KB, tiles drawn 2.1 s -> 1.6 s (slow: 7.2 s -> 3.9 s).
 
 ### WebGL renderer
 
