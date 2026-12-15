@@ -1,4 +1,4 @@
-// Brushes tab (docs/spec/product.md): Snow, Grass, Light string, Neon, Garland; and the Magic pen tab (own tab,
+// Brushes tab (docs/spec/product.md): Snow, Grass, the light brushes, Neon, Garland, Poop, Ice, Sand, Gravel, Rock; and the Magic pen tab (own tab,
 // same drawing tool forced to the pen). While one of these tabs is mounted the drawing tool owns one-finger input on
 // the scene (two fingers still pan/zoom); leaving the tab hands it back. The drawing itself lives in ../brushes.
 import { useEffect, useMemo } from 'react';

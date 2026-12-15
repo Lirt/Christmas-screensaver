@@ -5,7 +5,7 @@ import type { BrushItem, LightsItem } from '@shared';
 import { BrushView, LightsView, SKETCH_STROKE } from '../../stage/Drawn';
 import { smoothPath } from '../../stage';
 import { layoutStrokes } from './geometry';
-import { resolvePrefs, useLiveStroke, type LiveStrokeState } from './brushStore';
+import { lightStyle, resolvePrefs, useLiveStroke, type LiveStrokeState } from './brushStore';
 
 const FRAME_BASE = { id: 'live', layer: 'front', z: 0, rot: 0, flip: false, effects: [] as never[], rev: 0 };
 
@@ -16,9 +16,10 @@ const Brush = memo(function Brush({ stroke }: { stroke: LiveStrokeState }) {
   const frame = { ...FRAME_BASE, x: lay.x, y: lay.y, w: lay.w, h: lay.h };
   const box: [number, number] = [lay.w, lay.h];
   const pts = lay.strokes[0];
+  const style = lightStyle(stroke.brush);
   const item =
-    stroke.brush === 'lights'
-      ? ({ ...frame, kind: 'lights', data: { points: pts, colors: swatch.bulbs ?? [swatch.color], twinkle: false, box } } as unknown as LightsItem)
+    style
+      ? ({ ...frame, kind: 'lights', data: { points: pts, colors: swatch.bulbs ?? [swatch.color], twinkle: false, style, box } } as unknown as LightsItem)
       : ({ ...frame, kind: 'brush', data: { brush: stroke.brush, color: swatch.color, size, points: pts, box } } as unknown as BrushItem);
   return (
     <div style={{ position: 'absolute', left: lay.x - lay.w / 2, top: lay.y - lay.h / 2, width: lay.w, height: lay.h }}>

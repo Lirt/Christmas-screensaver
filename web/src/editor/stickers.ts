@@ -117,7 +117,8 @@ export async function stickerRatio(id: string): Promise<number> {
 
 // ---------- names ----------
 
-const BRUSH_NAMES: Record<string, string> = { snow: 'Snow', grass: 'Grass', neon: 'Neon', garland: 'Garland' };
+const BRUSH_NAMES: Record<string, string> = { snow: 'Snow', grass: 'Grass', neon: 'Neon', garland: 'Garland', poop: 'Poop', ice: 'Ice', sand: 'Sand', gravel: 'Gravel', rock: 'Rock' };
+const LIGHTS_NAMES: Record<string, string> = { fairy: 'Fairy lights', led: 'LED lights' };
 const KIND_NAMES: Record<Item['kind'], string> = {
   sticker: 'Sticker',
   svg: 'Picture',
@@ -142,6 +143,8 @@ export function itemName(item: Item): string {
       return item.data.name || KIND_NAMES.image;
     case 'brush':
       return `${BRUSH_NAMES[item.data.brush] ?? 'Brush'} brush`;
+    case 'lights':
+      return LIGHTS_NAMES[item.data.style ?? ''] ?? KIND_NAMES.lights;
     default:
       return KIND_NAMES[item.kind] ?? 'Item';
   }

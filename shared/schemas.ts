@@ -21,7 +21,7 @@ import {
   NICKNAME_RE,
   cleanNickname,
 } from './limits';
-import { BRUSHES, EFFECTS, LAYERS, TIXY_SHAPES } from './types';
+import { BRUSHES, EFFECTS, LAYERS, LIGHT_STYLES, TIXY_SHAPES } from './types';
 import type { Item, Op, OpsRequest, Ballot, JoinRequest } from './types';
 
 /** Finite number (zod rejects NaN and +-Infinity) within a sane range. */
@@ -55,6 +55,7 @@ export const LightsDataSchema = z.object({
   points,
   colors: z.array(colour).max(16),
   twinkle: z.boolean(),
+  style: z.enum(LIGHT_STYLES).optional(),
   box,
 });
 export const SketchDataSchema = z

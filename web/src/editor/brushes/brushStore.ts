@@ -1,9 +1,14 @@
 // Brush settings (kept while the tab is closed) and the stroke being drawn (read by the overlay only).
 import { create } from 'zustand';
-import type { BrushName, Point } from '@shared';
+import type { BrushName, LightStyle, Point } from '@shared';
 import { GARLAND_MIXED } from '../../stage/Drawn';
+import { GRAVEL_MIXED, POOP_UNICORN } from '../../stage/brushArt';
 
-export type BrushId = BrushName | 'lights' | 'pen';
+/** Light brushes make a `lights` item (the id is its style: 'lights' = the classic string); the rest make a `brush` item. */
+export type BrushId = BrushName | 'lights' | 'fairy' | 'led' | 'pen';
+
+/** The `lights` style a brush draws, or null when it is not a light brush. */
+export const lightStyle = (id: BrushId): LightStyle | null => (id === 'lights' ? 'string' : id === 'fairy' ? 'fairy' : id === 'led' ? 'led' : null);
 
 export interface Swatch {
   name: string;
@@ -11,14 +16,14 @@ export interface Swatch {
   color: string;
   /** Shown in the swatch; defaults to `color`. */
   css?: string;
-  /** Light string only: the bulb colours. */
+  /** Light brushes only: the bulb colours. */
   bulbs?: string[];
 }
 
 export interface BrushDef {
   id: BrushId;
   label: string;
-  /** Size slider range in stage px (none for lights and the pen). */
+  /** Size slider range in stage px (none for the light brushes and the pen). */
   size?: { min: number; max: number; def: number };
   swatches: Swatch[];
   /** Room around the stroke for the stroke width, bulbs, blades, glow (px as a function of the size). */
@@ -67,6 +72,28 @@ export const BRUSHES: BrushDef[] = [
     pad: () => 32,
   },
   {
+    id: 'fairy',
+    label: 'Fairy lights',
+    swatches: [
+      bulbSwatch('Warm white', ['#FFE9A8', '#FFD27A']),
+      bulbSwatch('Rainbow', ['#FF7A8A', '#FFD84D', '#6EE7A0', '#6CC4FF', '#C79BFF']),
+      bulbSwatch('Ice', ['#BFE6FF', '#FFFFFF', '#9AD4FF']),
+      bulbSwatch('Rose gold', ['#FFB6C8', '#FFE0A8', '#FF9DB8']),
+    ],
+    pad: () => 24,
+  },
+  {
+    id: 'led',
+    label: 'LED lights',
+    swatches: [
+      bulbSwatch('Warm white', ['#FFD08A']),
+      bulbSwatch('Cold white', ['#E6F4FF']),
+      bulbSwatch('Multicolour', ['#FF5A5A', '#FFE27A', '#5AE08F', '#4FA3FF', '#FF5AC8']),
+      bulbSwatch('Blue', ['#4FA3FF']),
+    ],
+    pad: () => 18,
+  },
+  {
     id: 'neon',
     label: 'Neon',
     size: { min: 8, max: 40, def: 16 },
@@ -92,6 +119,66 @@ export const BRUSHES: BrushDef[] = [
       { name: 'White baubles', color: '#FFFFFF' },
     ],
     pad: (s) => s * 1.3,
+  },
+  {
+    id: 'poop',
+    label: 'Poop',
+    size: { min: 24, max: 90, def: 44 },
+    swatches: [
+      { name: 'Brown', color: '#8B5A2B' },
+      { name: 'Chocolate', color: '#6B3F1D' },
+      { name: 'Golden', color: '#D9A441' },
+      { name: 'Unicorn', color: POOP_UNICORN, css: bulbCss(['#FF9EC4', '#B79CFF', '#7FE0C8', '#FFD27A']) },
+    ],
+    pad: (s) => s * 0.9,
+  },
+  {
+    id: 'ice',
+    label: 'Ice',
+    size: { min: 20, max: 80, def: 40 },
+    swatches: [
+      { name: 'Ice blue', color: '#BDE6FF' },
+      { name: 'Deep ice', color: '#8FD0F5' },
+      { name: 'Frosty white', color: '#E8F6FF' },
+      { name: 'Aqua', color: '#9FEDE0' },
+    ],
+    pad: (s) => s * 1.5,
+  },
+  {
+    id: 'sand',
+    label: 'Sand',
+    size: { min: 20, max: 90, def: 46 },
+    swatches: [
+      { name: 'Warm sand', color: '#E8CF98' },
+      { name: 'Pale sand', color: '#F2E3BC' },
+      { name: 'Golden sand', color: '#D9AE5E' },
+      { name: 'Red sand', color: '#D49A6A' },
+    ],
+    pad: (s) => s * 0.8,
+  },
+  {
+    id: 'gravel',
+    label: 'Gravel',
+    size: { min: 16, max: 70, def: 34 },
+    swatches: [
+      { name: 'Mixed pebbles', color: GRAVEL_MIXED, css: bulbCss(['#8E959C', '#A58563', '#6F767D', '#8A6A4F']) },
+      { name: 'Grey pebbles', color: '#A0A6AC' },
+      { name: 'Brown pebbles', color: '#8A6A4F' },
+      { name: 'Pale pebbles', color: '#CFC9BE' },
+    ],
+    pad: (s) => s * 0.75,
+  },
+  {
+    id: 'rock',
+    label: 'Rock',
+    size: { min: 24, max: 100, def: 52 },
+    swatches: [
+      { name: 'Grey', color: '#8A9099' },
+      { name: 'Slate', color: '#5E6672' },
+      { name: 'Brown', color: '#8B6B4E' },
+      { name: 'Mossy', color: '#6E8B5E' },
+    ],
+    pad: (s) => s * 1.0,
   },
   { id: 'pen', label: 'Magic pen', swatches: [], pad: () => 30 },
 ];
