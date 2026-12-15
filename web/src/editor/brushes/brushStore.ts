@@ -10,7 +10,7 @@ export type BrushId = BrushName | 'lights' | 'fairy' | 'led' | 'pen';
 /** The `lights` style a brush draws, or null when it is not a light brush. */
 export const lightStyle = (id: BrushId): LightStyle | null => (id === 'lights' ? 'string' : id === 'fairy' ? 'fairy' : id === 'led' ? 'led' : null);
 
-export interface Swatch {
+interface Swatch {
   name: string;
   /** Stored as the brush `color` (lights: ignored, `colors` is used). */
   color: string;
@@ -34,7 +34,7 @@ const bulbCss = (cs: string[]) =>
   cs.length === 1 ? cs[0] : `conic-gradient(${cs.map((c, i) => `${c} ${(i / cs.length) * 100}% ${((i + 1) / cs.length) * 100}%`).join(', ')})`;
 const bulbSwatch = (name: string, bulbs: string[]): Swatch => ({ name, color: bulbs[0], bulbs, css: bulbCss(bulbs) });
 
-export const BRUSHES: BrushDef[] = [
+const BRUSHES: BrushDef[] = [
   {
     id: 'snow',
     label: 'Snow',

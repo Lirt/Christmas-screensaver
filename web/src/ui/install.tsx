@@ -52,11 +52,8 @@ if (typeof window !== 'undefined') {
   });
 }
 
-/** A native install prompt is available right now (Android Chrome and friends). */
-export const canInstallNative = (): boolean => useInstall.getState().deferred !== null;
-
 /** Shows the native install dialog. Resolves with the user's choice, or null when it is not available. */
-export async function installNative(): Promise<'accepted' | 'dismissed' | null> {
+async function installNative(): Promise<'accepted' | 'dismissed' | null> {
   const ev = useInstall.getState().deferred;
   if (!ev) return null;
   useInstall.setState({ deferred: null }); // an event can be used once

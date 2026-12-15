@@ -969,7 +969,6 @@ button.ed-menu-item:focus-visible {
 .ed-chips::-webkit-scrollbar {
   display: none;
 }
-.ed-chips--wrap,
 [data-layout='laptop'] .ed-chips {
   flex-wrap: wrap;
   overflow: visible;
@@ -1104,21 +1103,6 @@ button.ed-menu-item:focus-visible {
 .ed-edit-title span {
   font-weight: 600;
   color: var(--ink-2);
-}
-.ed-fx {
-  flex: none;
-  height: 36px;
-  padding: 0 12px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 800;
-  border: 2px solid #17325c;
-  background: #fff;
-  color: #17325c;
-}
-.ed-fx.is-on {
-  background: #17325c;
-  color: #fff;
 }
 .ed-row--select {
   flex-wrap: nowrap;
@@ -1328,11 +1312,6 @@ button.ed-menu-item:focus-visible {
 .ed-soft-btn[aria-pressed='true'] {
   background: #ffc531;
   box-shadow: 0 3px 0 #c98f00;
-}
-.ed-soft-btn--danger {
-  background: #ffe0de;
-  box-shadow: 0 3px 0 #f2b8b3;
-  color: #9e1f19;
 }
 .ed-soft-btn:active:not(:disabled) {
   transform: translateY(3px);

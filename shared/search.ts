@@ -3,7 +3,7 @@
 import type { Sticker } from './anchors';
 
 /** Lowercase and strip diacritics: "Čertík" -> "certik". */
-export function foldText(s: string): string {
+function foldText(s: string): string {
   return s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 }
 

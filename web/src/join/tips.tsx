@@ -12,7 +12,7 @@ export interface TipStep {
  * The 3 first-visit tips from the prototype (JoinFlow.dc.html, phone 4). The editor adds the
  * data-tip attributes: "scene" on the scene area, "add-tab" on the Add tab, "ai-btn" on the AI button in the top row.
  */
-export const DEFAULT_TIPS: TipStep[] = [
+const DEFAULT_TIPS: TipStep[] = [
   {
     targetSelector: '[data-tip="scene"]',
     title: 'This is your scene',
@@ -30,7 +30,7 @@ export const DEFAULT_TIPS: TipStep[] = [
   },
 ];
 
-export interface FirstVisitTipsProps {
+interface FirstVisitTipsProps {
   steps: TipStep[];
   /** Called when the last step is done or the tips are skipped. */
   onDone: () => void;
@@ -68,7 +68,7 @@ function sameRect(a: Rect | null, b: Rect | null): boolean {
 }
 
 /** Spotlight tips: a dimmed screen, a pulsing yellow ring around the target and a navy bubble with Next. */
-export function FirstVisitTips({ steps, onDone, doneLabel = "Let's build!" }: FirstVisitTipsProps) {
+function FirstVisitTips({ steps, onDone, doneLabel = "Let's build!" }: FirstVisitTipsProps) {
   const [i, setI] = useState(0);
   const [rect, setRect] = useState<Rect | null>(null);
   const [vp, setVp] = useState({ w: window.innerWidth, h: window.innerHeight });

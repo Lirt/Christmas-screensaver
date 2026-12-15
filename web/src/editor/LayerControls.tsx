@@ -5,7 +5,7 @@ import { useEditor } from './editorStore';
 import { LAYER_NAMES } from './stickers';
 
 /** Round button: pull the four layers apart in 3D. */
-export function Layers3dButton() {
+function Layers3dButton() {
   const view3d = useEditor((s) => s.view3d);
   return (
     <button
@@ -184,7 +184,7 @@ function ComboRow({
 }
 
 /** Stack of layers with one highlighted: "only this one". */
-export function SoloIcon({ size = 20 }: { size?: number }) {
+function SoloIcon({ size = 20 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
       <path d="M3 8l9 5 9-5" opacity="0.55" />

@@ -86,7 +86,7 @@ Stop adding features first. Then, with the server running:
 ## Scripts
 
 All run with `npx tsx scripts/<name>.ts` against a running server, with `BASE_URL` set (default `http://localhost:3000`).
-The smoke tests expect a scratch database (fixed ids), not the real one. Start the server with `ADMIN_PIN=123456` and run the scripts with the same `ADMIN_PIN` in the environment (there is no default PIN).
+The smoke tests expect a fresh scratch database (fixed ids, counts), not the real one: restart the server with an empty `DATA_DIR` before each of `smoke.ts`, `vote-smoke.ts` and `mcp-smoke.ts`. Start the server with `ADMIN_PIN=123456` and run the scripts with the same `ADMIN_PIN` in the environment (there is no default PIN).
 
 | Script | What it does |
 |---|---|

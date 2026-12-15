@@ -132,7 +132,7 @@ function syntaxMessage(e: unknown, lineOffset = 0): string {
 }
 
 /** Compile-only check of a `draw` program. Returns an error message or null. */
-export function checkCode(code: string): string | null {
+function checkCode(code: string): string | null {
   const bytes = Buffer.byteLength(code, 'utf8');
   if (bytes > MAX_CODE_BYTES) return `Code is ${bytes} bytes, the limit is ${MAX_CODE_BYTES}.`;
   if (!code.trim()) return 'Code is empty.';
@@ -149,7 +149,7 @@ export function checkCode(code: string): string | null {
 }
 
 /** Compile-only check of a tixy expression. Returns an error message or null. */
-export function checkTixy(expr: string): string | null {
+function checkTixy(expr: string): string | null {
   if (!expr.trim()) return 'Expression is empty.';
   if (expr.length > MAX_TIXY_EXPR_CHARS) return `Expression is ${expr.length} characters, the limit is ${MAX_TIXY_EXPR_CHARS}.`;
   if (/^\s*(\(?\s*t\s*(,\s*\w+\s*)*\)?\s*=>|function\b)/.test(expr)) {
@@ -318,7 +318,7 @@ function sketchPathD(s: SketchItem): string {
 const UPDATABLE_NOTE =
   'Only the fields you pass change. If you pass only width (or only height), the other follows the aspect ratio.';
 
-export function buildServer(sceneId: string): McpServer {
+function buildServer(sceneId: string): McpServer {
   const server = new McpServer(
     { name: 'christmas-screensaver', version: '1.0.0' },
     { instructions: INSTRUCTIONS },

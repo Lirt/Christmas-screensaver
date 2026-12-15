@@ -5,7 +5,8 @@ colourful and elfy. It is not cyberpunk and not a hacker look. (One base scene, 
 the user asked for. The app chrome stays toy-like.)
 
 The tokens live in `web/src/ui/theme.css` as CSS variables. The shared pieces are in `web/src/ui/`
-(`ToyButton`, `Card`, `Chip`, `Pill`, `Sheet`, `Icon`).
+(`ToyButton`, `Sheet`, `Icon`, the fullscreen and install helpers). Cards and pills are plain CSS classes
+(`toy-card`, `toy-pill`).
 
 ## Layout rules
 

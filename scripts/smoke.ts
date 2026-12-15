@@ -148,7 +148,7 @@ assert.equal((await call('GET', `/api/wall?since=${wall.json.seq}`)).json.scenes
 // admin
 assert.equal((await call('GET', '/api/admin/me')).json.admin, false);
 assert.equal((await call('POST', `/api/admin/scenes/${id}/hide`, { hidden: true })).status, 401);
-const bad = await call('POST', '/api/admin/login', { pin: PIN === '0000' ? '1111' : '0000' });
+const bad = await call('POST', '/api/admin/login', { pin: PIN === '000000' ? '111111' : '000000' });
 assert.equal(bad.status, 401);
 const good = await fetch(BASE + '/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: PIN }) });
 assert.equal(good.status, 200);

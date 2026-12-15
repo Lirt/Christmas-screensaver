@@ -43,7 +43,7 @@ and the app differ, the app wins.
 - **Layer**: one of 4 planes (sky, back, middle, front). Items sit on a layer and have an order inside it.
 - **Item**: one thing in a scene. Kinds: sticker, svg, brush, lights, sketch, code, tixy. (An `image` kind exists in the data format, but nothing creates it.)
 - **Anchor**: a named place on a base scene (`roof_left`, `sky`, `ground`). Agents place things by anchor name.
-- **Sticker**: a ready-made picture from the library (31 of them).
+- **Sticker**: a ready-made picture from the library (137 of them).
 - **Sketch** (magic pen): a scribble that waits for an AI agent to turn it into a picture.
 - **Tixy**: one expression `(t, i, x, y)` that drives a small grid of dots.
 - **Wall**: the admin screen with all scenes.

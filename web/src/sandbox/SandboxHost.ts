@@ -57,7 +57,7 @@ interface Rec {
 // ---- quality tier (web/src/stage/quality.ts): lower frame rates and smaller canvases on weak devices ----
 
 /** Frame cap of the tier. `req` >= 30 is a live view (editor, focus, tour), below that the wall grid. */
-export function tierFps(req: number, q: Quality): number {
+function tierFps(req: number, q: Quality): number {
   if (q === 'high') return req;
   const live = req >= 30;
   return Math.min(req, q === 'medium' ? (live ? 30 : 8) : live ? 20 : 6);
@@ -73,7 +73,7 @@ function tierMax(q: Quality): { w: number; h: number } {
 const PIXELS_MAX = { w: 640, h: 360 };
 
 /** Canvas size in px for an item box of w x h stage px. */
-export function canvasPixels(
+function canvasPixels(
   w: number,
   h: number,
   cap = 1,

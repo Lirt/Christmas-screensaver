@@ -321,33 +321,6 @@
   background: linear-gradient(135deg, rgba(23, 50, 92, 0.55), rgba(44, 74, 112, 0.35));
   overflow: hidden;
 }
-.stage-code-dots {
-  position: absolute;
-  inset: 4%;
-  background-image: radial-gradient(circle, currentColor 0 22%, transparent 24%);
-  opacity: 0.55;
-}
-.stage-code-label {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  color: #fff;
-  font-family: var(--font-body, sans-serif);
-  font-weight: 800;
-  font-size: 28px;
-  text-shadow: 0 2px 0 rgba(11, 29, 58, 0.5);
-  white-space: nowrap;
-}
-.stage-code-status {
-  font-size: 20px;
-  color: #ffe27a;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .fx,
   .fx::before,

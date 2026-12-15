@@ -1,7 +1,6 @@
 /* Admin wall (ToyWall.dc.html). Everything is sized in --u: 1px at 1280x720, 1.5px at 1920x1080 (set by <Wall/>). */
 
 .wall,
-.wall-frame,
 .wall-tour {
   --wall-dots: radial-gradient(rgba(255, 255, 255, 0.18) 1.5px, transparent 1.6px);
   background-color: var(--wall-bg);
@@ -528,12 +527,6 @@
 }
 
 /* ---------- PIN screen (also the admin PIN dialog over the wall) ---------- */
-.wall-frame {
-  min-height: 100dvh;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-}
 .wall-pin-modal {
   position: fixed;
   inset: 0;

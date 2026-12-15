@@ -24,13 +24,13 @@ import { applyOps, keepIdentity, type ItemMap } from './merge';
 export type SyncStatus = 'saved' | 'saving' | 'offline' | 'paused';
 
 /** An op as given to applyLocal: opId is optional (one is assigned). */
-export type LocalOp = Op extends infer O ? (O extends Op ? Omit<O, 'opId'> & { opId?: string } : never) : never;
+type LocalOp = Op extends infer O ? (O extends Op ? Omit<O, 'opId'> & { opId?: string } : never) : never;
 
 /**
  * Raw SVG markup travels in an op as a transient `data.svg` field next to `name` and `svgRev` (svgRev 0 = not stored
  * yet). The server sanitises it, stores it in `svgs` and replaces it with a real `svgRev`.
  */
-export const SVG_MARKUP_FIELD = 'svg';
+const SVG_MARKUP_FIELD = 'svg';
 
 export interface SceneSyncState {
   sceneId: string | null;
@@ -567,7 +567,7 @@ export function forgetSceneLocal(sceneId: string): void {
 }
 
 /** Applies an op locally right away, queues it in the outbox and schedules a flush. Returns the opId. */
-export function applyLocal(op: LocalOp): string {
+function applyLocal(op: LocalOp): string {
   const s = session;
   if (!s) throw new Error('applyLocal: no scene open');
   const full = { ...op, opId: op.opId ?? nanoid() } as Op;
@@ -628,14 +628,4 @@ export function setDragPreview(id: string, fields: ItemPatch | null): void {
     return;
   }
   useSceneStore.setState({ dragPreview, items: withPreview(s.baseItems, dragPreview) });
-}
-
-/** Src for svg items: the local blob preview while the server has no file yet. Use as Stage's resolveSvgSrc. */
-export function resolveLocalSvgSrc(item: Item): string | null {
-  return useSceneStore.getState().localSvgPreview[item.id] ?? null;
-}
-
-/** For tests/devtools: the current outbox. */
-export function getOutbox(): readonly Op[] {
-  return session?.outbox ?? [];
 }

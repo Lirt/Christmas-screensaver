@@ -20,7 +20,7 @@ const apiAvailable = () => !!(document.fullscreenEnabled || fsDoc().webkitFullsc
 const isFullscreen = () => !!(document.fullscreenElement || fsDoc().webkitFullscreenElement);
 const mq = (q: string) => typeof matchMedia === 'function' && matchMedia(q).matches;
 
-export const isIPhone = () => /iPhone|iPod/.test(navigator.userAgent);
+const isIPhone = () => /iPhone|iPod/.test(navigator.userAgent);
 const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 /** Opened from the home screen (iOS `navigator.standalone`, or an installed PWA on Android). */
 export const isInstalled = () =>
