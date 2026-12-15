@@ -1,0 +1,286 @@
+{
+  "id": "bojnice",
+  "name": "Bojnice castle",
+  "description": "A snowy castle park on a starry Christmas evening, looking up at Bojnice Castle in Slovakia, a romantic fairy-tale castle. Sky: deep blue night with stars and a few snowflakes, a big yellow moon at the top left (250, 165) and a small cloud at the top right (1560, 140). Back: far snowy blue ridges with little pines (y 520-650); in the centre a rocky lavender-grey hill (x 290-1670, top y 575) wooded with snowy round trees and spruces on its slopes (y 620-790). Bojnice Castle stands on top (x 575-1420, y 0-585), floodlit with a warm glow: cream walls, steep grey-blue slate roofs with snowy dormers, many slender round towers with pointed spires and gold finials (big left tower x 612, big right tower x 1298, slim towers at x 838, 862 and 1166), two Gothic gables with pinnacles (x 660-790 and 1030-1140) and the tall square main keep in the middle (x 905-1015, roof tip y 70) with four little corner turrets and a golden Christmas star on top (960, 30). A crenellated front wall runs along y 500-585 with strings of coloured bulbs over it, and a small gate tower in the middle (x 920-1000) has a lit arched gate and a green wreath (960, 483). Windows glow warm yellow. Middle: the snowy castle park. A frozen moat lies at the foot of the hill (x 400-1520, y 730-790). Two old lamp posts with glowing lanterns and holly stand at x 540 and x 1380 (lantern y 660-695, foot y 930). Two little Christmas market stalls with snowy roofs: a mulled-wine stall with a red and white awning and steaming mugs at the left (x 250-440, ground y 900) and a gingerbread stall with a green and white awning, gingerbread hearts and baubles at the right (x 1490-1670, ground y 896). Big old bare trees with snowy branches stand at both edges (trunks x 150 and x 1760) with big snowy spruces beside them (x 40 and x 1880). Front: a snowy path with footprints along the bottom (y 1030-1070) and wooden fences with green garlands, coloured bulbs and red bows at the left (x 0-480) and right (x 1446-1920), top of the posts y 920; berry bushes in both bottom corners. Free: the sky left and right of the castle (x 0-560 and 1440-1920, y 0-450) and the wide open snowy park between the lamp posts (x 580-1340, y 810-990); stand things in the park at y=930, skaters can go on the frozen moat at y=770.",
+  "palette": [
+    "#0E1F55",
+    "#22428E",
+    "#3F74C2",
+    "#FFE27A",
+    "#FFFFFF",
+    "#E6F6FF",
+    "#F4EBDD",
+    "#E0D0B8",
+    "#4F6690",
+    "#3A4D72",
+    "#9A93B5",
+    "#2F5F7E",
+    "#187A43",
+    "#9FCDEF",
+    "#A36A32",
+    "#D7322A",
+    "#FFC531"
+  ],
+  "anchors": [
+    {
+      "name": "sky",
+      "kind": "area",
+      "x": 960,
+      "y": 200,
+      "w": 1800,
+      "h": 340,
+      "layer": "sky",
+      "note": "starry night sky; Bojnice Castle rises in the middle, keep clear of it; good for a sleigh, reindeer, stars or snow"
+    },
+    {
+      "name": "sky_left",
+      "kind": "area",
+      "x": 300,
+      "y": 330,
+      "w": 480,
+      "h": 220,
+      "layer": "sky",
+      "note": "open sky left of the castle, below the moon"
+    },
+    {
+      "name": "sky_right",
+      "kind": "area",
+      "x": 1680,
+      "y": 300,
+      "w": 440,
+      "h": 320,
+      "layer": "sky",
+      "note": "open sky right of the castle"
+    },
+    {
+      "name": "moon",
+      "kind": "area",
+      "x": 250,
+      "y": 165,
+      "w": 200,
+      "h": 200,
+      "layer": "sky",
+      "note": "the big yellow moon at the top left"
+    },
+    {
+      "name": "castle",
+      "kind": "area",
+      "x": 1000,
+      "y": 330,
+      "w": 860,
+      "h": 500,
+      "layer": "back",
+      "note": "Bojnice Castle: cream walls, grey-blue slate roofs and many pointed towers on the hilltop"
+    },
+    {
+      "name": "keep",
+      "kind": "area",
+      "x": 960,
+      "y": 310,
+      "w": 130,
+      "h": 480,
+      "layer": "back",
+      "note": "the tall square main keep in the middle with a pointed slate roof and corner turrets"
+    },
+    {
+      "name": "keep_star",
+      "kind": "area",
+      "x": 960,
+      "y": 30,
+      "w": 60,
+      "h": 60,
+      "layer": "back",
+      "note": "the golden Christmas star on top of the keep"
+    },
+    {
+      "name": "tower_left",
+      "kind": "area",
+      "x": 612,
+      "y": 330,
+      "w": 100,
+      "h": 330,
+      "layer": "back",
+      "note": "the big round left tower with a tall pointed spire"
+    },
+    {
+      "name": "tower_right",
+      "kind": "area",
+      "x": 1298,
+      "y": 340,
+      "w": 104,
+      "h": 340,
+      "layer": "back",
+      "note": "the big round right tower with a tall pointed spire"
+    },
+    {
+      "name": "battlements",
+      "kind": "surface",
+      "x": 1000,
+      "y": 498,
+      "w": 780,
+      "h": 60,
+      "layer": "back",
+      "note": "top of the crenellated front wall with coloured bulbs; small things can sit on it"
+    },
+    {
+      "name": "gate",
+      "kind": "area",
+      "x": 960,
+      "y": 515,
+      "w": 80,
+      "h": 120,
+      "layer": "back",
+      "note": "the lit arched castle gate with a green wreath above it"
+    },
+    {
+      "name": "hill",
+      "kind": "area",
+      "x": 960,
+      "y": 690,
+      "w": 1200,
+      "h": 180,
+      "layer": "back",
+      "note": "the rocky hill under the castle with snowy trees on its slopes"
+    },
+    {
+      "name": "moat",
+      "kind": "surface",
+      "x": 960,
+      "y": 770,
+      "w": 900,
+      "h": 60,
+      "layer": "middle",
+      "note": "the frozen moat at the foot of the castle hill; skaters, ducks or a sledge on the ice"
+    },
+    {
+      "name": "park",
+      "kind": "surface",
+      "x": 960,
+      "y": 930,
+      "w": 720,
+      "h": 220,
+      "layer": "middle",
+      "note": "the open snowy castle park between the two lamp posts; stand snowmen, people, trees and gifts here"
+    },
+    {
+      "name": "stall_left",
+      "kind": "area",
+      "x": 345,
+      "y": 830,
+      "w": 210,
+      "h": 170,
+      "layer": "middle",
+      "note": "mulled-wine market stall with a red and white awning and steaming mugs"
+    },
+    {
+      "name": "stall_right",
+      "kind": "area",
+      "x": 1580,
+      "y": 826,
+      "w": 200,
+      "h": 170,
+      "layer": "middle",
+      "note": "gingerbread market stall with a green and white awning, gingerbread hearts and baubles"
+    },
+    {
+      "name": "stall_left_roof",
+      "kind": "surface",
+      "x": 345,
+      "y": 742,
+      "w": 70,
+      "h": 80,
+      "layer": "middle",
+      "note": "the snowy roof top of the left stall"
+    },
+    {
+      "name": "stall_right_roof",
+      "kind": "surface",
+      "x": 1580,
+      "y": 738,
+      "w": 70,
+      "h": 80,
+      "layer": "middle",
+      "note": "the snowy roof top of the right stall"
+    },
+    {
+      "name": "lamp_left",
+      "kind": "area",
+      "x": 540,
+      "y": 690,
+      "w": 70,
+      "h": 110,
+      "layer": "middle",
+      "note": "old lamp post with a glowing lantern at the left of the park"
+    },
+    {
+      "name": "lamp_right",
+      "kind": "area",
+      "x": 1380,
+      "y": 690,
+      "w": 70,
+      "h": 110,
+      "layer": "middle",
+      "note": "old lamp post with a glowing lantern at the right of the park"
+    },
+    {
+      "name": "tree_left",
+      "kind": "area",
+      "x": 150,
+      "y": 520,
+      "w": 300,
+      "h": 420,
+      "layer": "middle",
+      "note": "big old bare tree with snowy branches at the left edge; birds, lights or baubles in it"
+    },
+    {
+      "name": "tree_right",
+      "kind": "area",
+      "x": 1760,
+      "y": 540,
+      "w": 300,
+      "h": 400,
+      "layer": "middle",
+      "note": "big old bare tree with snowy branches at the right edge"
+    },
+    {
+      "name": "fence_left",
+      "kind": "area",
+      "x": 240,
+      "y": 965,
+      "w": 480,
+      "h": 80,
+      "layer": "front",
+      "note": "wooden fence with a green garland, bulbs and red bows at the bottom left"
+    },
+    {
+      "name": "fence_right",
+      "kind": "area",
+      "x": 1683,
+      "y": 965,
+      "w": 474,
+      "h": 80,
+      "layer": "front",
+      "note": "wooden fence with a green garland, bulbs and red bows at the bottom right"
+    },
+    {
+      "name": "path",
+      "kind": "surface",
+      "x": 960,
+      "y": 1055,
+      "w": 1600,
+      "h": 60,
+      "layer": "front",
+      "note": "the snowy path with footprints along the bottom; things look big and close here"
+    },
+    {
+      "name": "ground",
+      "kind": "surface",
+      "x": 960,
+      "y": 930,
+      "w": 760,
+      "h": 220,
+      "layer": "middle",
+      "note": "the snowy castle park (same as park); stand things here"
+    }
+  ]
+}
