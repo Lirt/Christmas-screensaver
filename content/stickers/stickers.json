@@ -645,6 +645,196 @@
     "defaultWidth": 130
   },
   {
+    "id": "reindeer-pup",
+    "name": "Reindeer pup",
+    "tags": [
+      "reindeer",
+      "baby",
+      "fawn",
+      "red nose",
+      "glowing",
+      "antlers",
+      "cute",
+      "animal"
+    ],
+    "category": "Characters",
+    "defaultWidth": 130
+  },
+  {
+    "id": "ded-moroz",
+    "name": "Ded Moroz",
+    "tags": [
+      "ded moroz",
+      "father frost",
+      "grandfather frost",
+      "santa",
+      "russian",
+      "slavic",
+      "staff",
+      "beard"
+    ],
+    "category": "Characters",
+    "defaultWidth": 150
+  },
+  {
+    "id": "snegurochka",
+    "name": "Snow Maiden",
+    "tags": [
+      "snegurochka",
+      "snow maiden",
+      "girl",
+      "kokoshnik",
+      "braid",
+      "slavic",
+      "winter"
+    ],
+    "category": "Characters",
+    "defaultWidth": 110
+  },
+  {
+    "id": "mikulas",
+    "name": "St. Nicholas (Mikuláš)",
+    "tags": [
+      "mikulas",
+      "st nicholas",
+      "saint nicholas",
+      "bishop",
+      "mitre",
+      "crozier",
+      "beard",
+      "santa"
+    ],
+    "category": "Characters",
+    "defaultWidth": 140
+  },
+  {
+    "id": "cert",
+    "name": "Čert (little devil)",
+    "tags": [
+      "cert",
+      "devil",
+      "imp",
+      "horns",
+      "coal",
+      "sack",
+      "mikulas",
+      "cute"
+    ],
+    "category": "Characters",
+    "defaultWidth": 150
+  },
+  {
+    "id": "befana",
+    "name": "Befana",
+    "tags": [
+      "befana",
+      "witch",
+      "broom",
+      "italian",
+      "old lady",
+      "stocking",
+      "sweets",
+      "flying"
+    ],
+    "category": "Characters",
+    "defaultWidth": 230
+  },
+  {
+    "id": "yule-cat",
+    "name": "Yule cat",
+    "tags": [
+      "yule cat",
+      "cat",
+      "jolakotturinn",
+      "icelandic",
+      "kitty",
+      "wreath",
+      "fluffy",
+      "animal"
+    ],
+    "category": "Characters",
+    "defaultWidth": 160
+  },
+  {
+    "id": "gingerbread-house",
+    "name": "Gingerbread house",
+    "tags": [
+      "gingerbread",
+      "house",
+      "cottage",
+      "candy",
+      "gumdrops",
+      "icing",
+      "sweet",
+      "cookie"
+    ],
+    "category": "Characters",
+    "defaultWidth": 220
+  },
+  {
+    "id": "snow-angel",
+    "name": "Snow angel",
+    "tags": [
+      "snow angel",
+      "angel",
+      "snow",
+      "child",
+      "kid",
+      "halo",
+      "play",
+      "winter"
+    ],
+    "category": "Characters",
+    "defaultWidth": 220
+  },
+  {
+    "id": "jack-frost",
+    "name": "Jack Frost",
+    "tags": [
+      "jack frost",
+      "frost",
+      "ice",
+      "sprite",
+      "winter",
+      "icicle",
+      "staff",
+      "cold"
+    ],
+    "category": "Characters",
+    "defaultWidth": 150
+  },
+  {
+    "id": "drummer",
+    "name": "Drummer boy",
+    "tags": [
+      "drummer",
+      "drum",
+      "toy soldier",
+      "soldier",
+      "march",
+      "music",
+      "toy"
+    ],
+    "category": "Characters",
+    "defaultWidth": 120
+  },
+  {
+    "id": "carolers",
+    "name": "Carolers",
+    "tags": [
+      "carolers",
+      "carol",
+      "singing",
+      "choir",
+      "songbook",
+      "lantern",
+      "music",
+      "people"
+    ],
+    "category": "Characters",
+    "defaultWidth": 240
+  },
+  {
     "id": "boy",
     "name": "Boy",
     "tags": [
@@ -851,6 +1041,168 @@
     "defaultWidth": 170
   },
   {
+    "id": "robin",
+    "name": "Robin",
+    "tags": [
+      "robin",
+      "bird",
+      "holly",
+      "twig",
+      "red breast",
+      "songbird",
+      "christmas card",
+      "winter"
+    ],
+    "category": "Animals",
+    "defaultWidth": 170
+  },
+  {
+    "id": "hedgehog",
+    "name": "Hedgehog",
+    "tags": [
+      "hedgehog",
+      "scarf",
+      "apple",
+      "spines",
+      "prickly",
+      "woodland",
+      "animal",
+      "cute"
+    ],
+    "category": "Animals",
+    "defaultWidth": 150
+  },
+  {
+    "id": "owlet",
+    "name": "Snowy owlet",
+    "tags": [
+      "owlet",
+      "owl",
+      "snowy owl",
+      "chick",
+      "baby bird",
+      "fluffy",
+      "santa hat",
+      "winter",
+      "animal"
+    ],
+    "category": "Animals",
+    "defaultWidth": 140
+  },
+  {
+    "id": "husky",
+    "name": "Husky",
+    "tags": [
+      "husky",
+      "dog",
+      "sled dog",
+      "harness",
+      "puppy",
+      "arctic",
+      "sleigh",
+      "animal"
+    ],
+    "category": "Animals",
+    "defaultWidth": 150
+  },
+  {
+    "id": "moose",
+    "name": "Moose",
+    "tags": [
+      "moose",
+      "elk",
+      "antlers",
+      "palmate antlers",
+      "string lights",
+      "fairy lights",
+      "dewlap",
+      "animal"
+    ],
+    "category": "Animals",
+    "defaultWidth": 230
+  },
+  {
+    "id": "bunny",
+    "name": "Bunny",
+    "tags": [
+      "bunny",
+      "rabbit",
+      "hare",
+      "winter",
+      "scarf",
+      "white",
+      "easter",
+      "animal",
+      "cute"
+    ],
+    "category": "Animals",
+    "defaultWidth": 140
+  },
+  {
+    "id": "cardinal",
+    "name": "Cardinal",
+    "tags": [
+      "cardinal",
+      "bird",
+      "red bird",
+      "snow",
+      "branch",
+      "winter",
+      "christmas card",
+      "animal"
+    ],
+    "category": "Animals",
+    "defaultWidth": 160
+  },
+  {
+    "id": "seal",
+    "name": "Baby seal",
+    "tags": [
+      "seal",
+      "pup",
+      "baby seal",
+      "ice floe",
+      "santa hat",
+      "arctic",
+      "sea",
+      "animal"
+    ],
+    "category": "Animals",
+    "defaultWidth": 180
+  },
+  {
+    "id": "walrus",
+    "name": "Walrus",
+    "tags": [
+      "walrus",
+      "tusks",
+      "whiskers",
+      "santa hat",
+      "arctic",
+      "sea",
+      "animal",
+      "chunky"
+    ],
+    "category": "Animals",
+    "defaultWidth": 170
+  },
+  {
+    "id": "hamster-sock",
+    "name": "Hamster in a stocking",
+    "tags": [
+      "hamster",
+      "stocking",
+      "sock",
+      "christmas stocking",
+      "peeking",
+      "mouse",
+      "pet",
+      "animal"
+    ],
+    "category": "Animals",
+    "defaultWidth": 130
+  },
+  {
     "id": "sleigh-bells",
     "name": "Sleigh bells",
     "tags": [
@@ -960,5 +1312,681 @@
     ],
     "category": "Decor",
     "defaultWidth": 200
+  },
+  {
+    "id": "mistletoe",
+    "name": "Mistletoe",
+    "tags": [
+      "mistletoe",
+      "kiss",
+      "sprig",
+      "berries",
+      "bow",
+      "plant",
+      "christmas"
+    ],
+    "category": "Decor",
+    "defaultWidth": 130
+  },
+  {
+    "id": "holly",
+    "name": "Holly",
+    "tags": [
+      "holly",
+      "leaves",
+      "berries",
+      "red",
+      "green",
+      "plant",
+      "christmas"
+    ],
+    "category": "Decor",
+    "defaultWidth": 130
+  },
+  {
+    "id": "poinsettia",
+    "name": "Poinsettia",
+    "tags": [
+      "poinsettia",
+      "flower",
+      "red",
+      "christmas star",
+      "plant",
+      "bloom"
+    ],
+    "category": "Decor",
+    "defaultWidth": 130
+  },
+  {
+    "id": "advent-wreath",
+    "name": "Advent wreath",
+    "tags": [
+      "advent",
+      "wreath",
+      "candles",
+      "lit",
+      "sunday",
+      "ring"
+    ],
+    "category": "Decor",
+    "defaultWidth": 220
+  },
+  {
+    "id": "advent-calendar",
+    "name": "Advent calendar",
+    "tags": [
+      "advent",
+      "calendar",
+      "doors",
+      "countdown",
+      "house",
+      "days"
+    ],
+    "category": "Decor",
+    "defaultWidth": 200
+  },
+  {
+    "id": "lantern",
+    "name": "Lantern",
+    "tags": [
+      "lantern",
+      "lamp",
+      "candle",
+      "light",
+      "glow",
+      "bow"
+    ],
+    "category": "Decor",
+    "defaultWidth": 110
+  },
+  {
+    "id": "fireplace",
+    "name": "Fireplace",
+    "tags": [
+      "fireplace",
+      "fire",
+      "hearth",
+      "stockings",
+      "mantel",
+      "bricks",
+      "chimney"
+    ],
+    "category": "Decor",
+    "defaultWidth": 340
+  },
+  {
+    "id": "rocking-horse",
+    "name": "Rocking horse",
+    "tags": [
+      "rocking horse",
+      "toy",
+      "horse",
+      "wooden",
+      "nursery",
+      "gift"
+    ],
+    "category": "Decor",
+    "defaultWidth": 200
+  },
+  {
+    "id": "teddy-bear",
+    "name": "Teddy bear",
+    "tags": [
+      "teddy",
+      "bear",
+      "toy",
+      "plush",
+      "bow tie",
+      "gift",
+      "cute"
+    ],
+    "category": "Decor",
+    "defaultWidth": 130
+  },
+  {
+    "id": "drum",
+    "name": "Toy drum",
+    "tags": [
+      "drum",
+      "toy",
+      "drumsticks",
+      "music",
+      "little drummer",
+      "gift"
+    ],
+    "category": "Decor",
+    "defaultWidth": 150
+  },
+  {
+    "id": "toy-rocket",
+    "name": "Toy rocket",
+    "tags": [
+      "rocket",
+      "toy",
+      "space",
+      "flame",
+      "fins",
+      "gift"
+    ],
+    "category": "Decor",
+    "defaultWidth": 110
+  },
+  {
+    "id": "bunting",
+    "name": "Bunting",
+    "tags": [
+      "bunting",
+      "flags",
+      "garland",
+      "banner",
+      "triangles",
+      "party"
+    ],
+    "category": "Decor",
+    "defaultWidth": 360
+  },
+  {
+    "id": "pine-cones",
+    "name": "Pine cones",
+    "tags": [
+      "pine cones",
+      "cones",
+      "fir",
+      "sprig",
+      "nature",
+      "branch",
+      "forest"
+    ],
+    "category": "Decor",
+    "defaultWidth": 220
+  },
+  {
+    "id": "icicles",
+    "name": "Icicles",
+    "tags": [
+      "icicles",
+      "ice",
+      "frost",
+      "snow",
+      "eaves",
+      "winter",
+      "frozen"
+    ],
+    "category": "Decor",
+    "defaultWidth": 400
+  },
+  {
+    "id": "string-lights",
+    "name": "String lights",
+    "tags": [
+      "lights",
+      "fairy lights",
+      "string",
+      "bulbs",
+      "garland",
+      "led",
+      "glow"
+    ],
+    "category": "Decor",
+    "defaultWidth": 380
+  },
+  {
+    "id": "gift-tag",
+    "name": "Gift tag",
+    "tags": [
+      "tag",
+      "gift tag",
+      "label",
+      "present",
+      "holly",
+      "string"
+    ],
+    "category": "Decor",
+    "defaultWidth": 110
+  },
+  {
+    "id": "cookies-milk",
+    "name": "Cookies and milk",
+    "tags": [
+      "cookies",
+      "milk",
+      "santa",
+      "plate",
+      "glass",
+      "snack",
+      "treat",
+      "biscuits"
+    ],
+    "category": "Food",
+    "defaultWidth": 150
+  },
+  {
+    "id": "hot-cocoa",
+    "name": "Hot cocoa",
+    "tags": [
+      "cocoa",
+      "hot chocolate",
+      "mug",
+      "marshmallow",
+      "whipped cream",
+      "drink",
+      "steam",
+      "cup"
+    ],
+    "category": "Food",
+    "defaultWidth": 130
+  },
+  {
+    "id": "christmas-pudding",
+    "name": "Christmas pudding",
+    "tags": [
+      "pudding",
+      "plum pudding",
+      "holly",
+      "figgy",
+      "dessert",
+      "icing",
+      "christmas dinner"
+    ],
+    "category": "Food",
+    "defaultWidth": 140
+  },
+  {
+    "id": "stollen",
+    "name": "Stollen",
+    "tags": [
+      "stollen",
+      "christmas bread",
+      "cake",
+      "loaf",
+      "sugar",
+      "dried fruit",
+      "dessert",
+      "german"
+    ],
+    "category": "Food",
+    "defaultWidth": 170
+  },
+  {
+    "id": "vianocka",
+    "name": "Vianocka",
+    "tags": [
+      "vianocka",
+      "vanocka",
+      "braided bread",
+      "bread",
+      "loaf",
+      "plait",
+      "sweet bread",
+      "almond",
+      "czech",
+      "slovak"
+    ],
+    "category": "Food",
+    "defaultWidth": 180
+  },
+  {
+    "id": "candy",
+    "name": "Candy",
+    "tags": [
+      "candy",
+      "sweets",
+      "wrapped",
+      "toffee",
+      "bonbon",
+      "sugar",
+      "treat",
+      "lollies"
+    ],
+    "category": "Food",
+    "defaultWidth": 150
+  },
+  {
+    "id": "gingerbread-hearts",
+    "name": "Gingerbread hearts",
+    "tags": [
+      "gingerbread",
+      "hearts",
+      "cookies",
+      "ribbon",
+      "garland",
+      "icing",
+      "sweet",
+      "honey"
+    ],
+    "category": "Food",
+    "defaultWidth": 260
+  },
+  {
+    "id": "mulled-wine",
+    "name": "Mulled wine",
+    "tags": [
+      "mulled wine",
+      "gluhwein",
+      "punch",
+      "hot drink",
+      "cinnamon",
+      "orange",
+      "star anise",
+      "glass",
+      "steam"
+    ],
+    "category": "Food",
+    "defaultWidth": 130
+  },
+  {
+    "id": "rubber-duck",
+    "name": "Rubber debugging duck",
+    "tags": [
+      "duck",
+      "rubber duck",
+      "debugging",
+      "bath",
+      "yellow",
+      "santa hat",
+      "developer"
+    ],
+    "category": "Geeky",
+    "defaultWidth": 140
+  },
+  {
+    "id": "server-rack",
+    "name": "Server rack",
+    "tags": [
+      "server",
+      "rack",
+      "computer",
+      "datacenter",
+      "lights",
+      "tinsel",
+      "garland",
+      "it"
+    ],
+    "category": "Geeky",
+    "defaultWidth": 150
+  },
+  {
+    "id": "deploy-mug",
+    "name": "Deploy mug",
+    "tags": [
+      "mug",
+      "coffee",
+      "rocket",
+      "deploy",
+      "friday",
+      "cup",
+      "launch"
+    ],
+    "category": "Geeky",
+    "defaultWidth": 120
+  },
+  {
+    "id": "elf-cat",
+    "name": "Elf cat",
+    "tags": [
+      "cat",
+      "kitten",
+      "elf",
+      "elf hat",
+      "pet",
+      "animal",
+      "ginger"
+    ],
+    "category": "Geeky",
+    "defaultWidth": 130
+  },
+  {
+    "id": "laptop-penguin",
+    "name": "Penguin on a laptop",
+    "tags": [
+      "penguin",
+      "laptop",
+      "typing",
+      "coding",
+      "scarf",
+      "computer",
+      "developer"
+    ],
+    "category": "Geeky",
+    "defaultWidth": 160
+  },
+  {
+    "id": "antler-bug",
+    "name": "Reindeer bug",
+    "tags": [
+      "bug",
+      "beetle",
+      "insect",
+      "antlers",
+      "reindeer",
+      "red nose",
+      "debug"
+    ],
+    "category": "Geeky",
+    "defaultWidth": 130
+  },
+  {
+    "id": "floppy-ornament",
+    "name": "Floppy disk ornament",
+    "tags": [
+      "floppy",
+      "disk",
+      "save",
+      "ornament",
+      "bauble",
+      "retro",
+      "ribbon"
+    ],
+    "category": "Geeky",
+    "defaultWidth": 110
+  },
+  {
+    "id": "candy-keyboard",
+    "name": "Candy keyboard",
+    "tags": [
+      "keyboard",
+      "keys",
+      "candy cane",
+      "gumdrop",
+      "computer",
+      "typing",
+      "sweet"
+    ],
+    "category": "Geeky",
+    "defaultWidth": 220
+  },
+  {
+    "id": "igloo",
+    "name": "Igloo",
+    "tags": [
+      "igloo",
+      "ice house",
+      "snow house",
+      "arctic",
+      "inuit",
+      "snow blocks",
+      "winter",
+      "cold"
+    ],
+    "category": "Scenery",
+    "defaultWidth": 300
+  },
+  {
+    "id": "snow-fort",
+    "name": "Snow fort",
+    "tags": [
+      "snow fort",
+      "snowball fight",
+      "fort",
+      "wall",
+      "castle",
+      "flag",
+      "snowballs",
+      "winter"
+    ],
+    "category": "Scenery",
+    "defaultWidth": 320
+  },
+  {
+    "id": "sled",
+    "name": "Sled",
+    "tags": [
+      "sled",
+      "sledge",
+      "toboggan",
+      "kids",
+      "wooden",
+      "runners",
+      "winter",
+      "snow"
+    ],
+    "category": "Scenery",
+    "defaultWidth": 260
+  },
+  {
+    "id": "skis",
+    "name": "Skis",
+    "tags": [
+      "skis",
+      "ski",
+      "poles",
+      "skiing",
+      "winter sport",
+      "alps",
+      "snow",
+      "sport"
+    ],
+    "category": "Scenery",
+    "defaultWidth": 200
+  },
+  {
+    "id": "ski-lift",
+    "name": "Ski lift",
+    "tags": [
+      "ski lift",
+      "chairlift",
+      "chair lift",
+      "cable car",
+      "gondola",
+      "mountain",
+      "skiing",
+      "cable"
+    ],
+    "category": "Scenery",
+    "defaultWidth": 220
+  },
+  {
+    "id": "market-stall",
+    "name": "Christmas market stall",
+    "tags": [
+      "market",
+      "stall",
+      "christmas market",
+      "booth",
+      "shop",
+      "stand",
+      "lights",
+      "gifts",
+      "awning"
+    ],
+    "category": "Scenery",
+    "defaultWidth": 340
+  },
+  {
+    "id": "church",
+    "name": "Village church",
+    "tags": [
+      "church",
+      "chapel",
+      "steeple",
+      "village",
+      "midnight mass",
+      "cross",
+      "bells",
+      "tower"
+    ],
+    "category": "Scenery",
+    "defaultWidth": 320
+  },
+  {
+    "id": "windmill",
+    "name": "Windmill",
+    "tags": [
+      "windmill",
+      "mill",
+      "wind",
+      "holland",
+      "dutch",
+      "blades",
+      "countryside",
+      "farm"
+    ],
+    "category": "Scenery",
+    "defaultWidth": 300
+  },
+  {
+    "id": "lighthouse",
+    "name": "Lighthouse",
+    "tags": [
+      "lighthouse",
+      "light",
+      "beam",
+      "sea",
+      "coast",
+      "tower",
+      "ocean",
+      "ship"
+    ],
+    "category": "Scenery",
+    "defaultWidth": 320
+  },
+  {
+    "id": "hot-air-balloon",
+    "name": "Hot air balloon",
+    "tags": [
+      "balloon",
+      "hot air balloon",
+      "airship",
+      "basket",
+      "flight",
+      "fly",
+      "garland",
+      "sky"
+    ],
+    "category": "Scenery",
+    "defaultWidth": 260
+  },
+  {
+    "id": "ufo",
+    "name": "UFO",
+    "tags": [
+      "ufo",
+      "flying saucer",
+      "alien",
+      "spaceship",
+      "space",
+      "martian",
+      "santa hat",
+      "extraterrestrial"
+    ],
+    "category": "Scenery",
+    "defaultWidth": 300
+  },
+  {
+    "id": "fireworks",
+    "name": "Fireworks",
+    "tags": [
+      "fireworks",
+      "firework",
+      "new year",
+      "celebration",
+      "sparkle",
+      "rockets",
+      "party",
+      "bang",
+      "burst"
+    ],
+    "category": "Scenery",
+    "defaultWidth": 300
   }
 ]
