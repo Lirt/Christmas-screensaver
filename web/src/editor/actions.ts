@@ -11,7 +11,6 @@ import {
   STAGE_W,
   clamp,
   svgUrl,
-  type Effect,
   type Item,
   type ItemPatch,
   type Layer,
@@ -57,7 +56,7 @@ export function canEdit(): boolean {
 }
 
 /** z for a new item on top of its layer. */
-export function topZ(layer: Layer, exceptId?: string): number {
+function topZ(layer: Layer, exceptId?: string): number {
   let max = 0;
   for (const it of Object.values(items())) if (it.layer === layer && it.id !== exceptId && it.z > max) max = it.z;
   return Math.floor(max) + 1;
@@ -232,7 +231,7 @@ export function pickItem(id: string): void {
 // ---------- svg markup ----------
 
 /** The raw markup of an svg item (local preview if not stored yet, else the sanitised server file). */
-export async function fetchSvgMarkup(item: SvgItem): Promise<string | null> {
+async function fetchSvgMarkup(item: SvgItem): Promise<string | null> {
   const local = useSceneStore.getState().localSvgPreview[item.id];
   const url = local ?? (item.data.svgRev > 0 ? svgUrl(item.id, item.data.svgRev) : null);
   if (!url) return null;
@@ -316,7 +315,7 @@ export function updateItem(id: string, fields: ItemPatch, opts: UpdateOptions = 
 }
 
 /** Several field-level changes (different items) as ONE undo step. No-op patches are skipped. */
-export function updateItems(patches: { id: string; fields: ItemPatch }[]): void {
+function updateItems(patches: { id: string; fields: ItemPatch }[]): void {
   if (!canEdit()) return;
   const ops: InverseOp[] = [];
   for (const p of patches) {
@@ -332,7 +331,7 @@ export function updateItems(patches: { id: string; fields: ItemPatch }[]): void 
   if (ops.length) record(ops);
 }
 
-export function pick(item: Item, keys: (keyof ItemPatch)[]): ItemPatch {
+function pick(item: Item, keys: (keyof ItemPatch)[]): ItemPatch {
   const out: Record<string, unknown> = {};
   for (const k of keys) out[k] = (item as unknown as Record<string, unknown>)[k];
   // Optional numeric fields that mean 0 when absent (flat items carry no tilt): an undo patch must say 0, an
@@ -523,13 +522,6 @@ export function flipV(id: string): void {
 /** Clamps and rounds a tilt angle (degrees) for storage: -MAX_TILT..MAX_TILT, whole degrees. */
 export function normTilt(deg: number): number {
   return Math.round(clamp(deg, -MAX_TILT, MAX_TILT)) || 0;
-}
-
-export function toggleEffect(id: string, effect: Effect): void {
-  const cur = items()[id];
-  if (!cur) return;
-  const has = cur.effects.includes(effect);
-  updateItem(id, { effects: has ? cur.effects.filter((e) => e !== effect) : [...cur.effects, effect] });
 }
 
 export function nudge(id: string, dx: number, dy: number): void {

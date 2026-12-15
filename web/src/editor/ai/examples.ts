@@ -3,7 +3,7 @@ import type { TixyShape } from '@shared';
 import { CODE_EXAMPLES_A } from './examples-code-a';
 import { CODE_EXAMPLES_B } from './examples-code-b';
 
-export const CODE_STARTER = `// A bouncing bauble. Edit it and watch the preview.
+const CODE_STARTER = `// A bouncing bauble. Edit it and watch the preview.
 // Helpers: lerp, ease, spring, loop, noise, rand, TAU, PALETTE
 function draw(ctx, t, w, h) {
   const k = ease(Math.abs(loop(t, 2) * 2 - 1));

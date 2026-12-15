@@ -31,7 +31,7 @@
  *
  *   Item actions (./actions.ts): addItem(draft, opts?), addItemAtViewCenter(draft, opts?), updateItem(id, fields,
  *     opts?), removeItem(id), duplicateItem(id, opts?), bringForward(id), sendBackward(id), moveToLayer(id, layer),
- *     toggleEffect(id, effect), nudge(id, dx, dy), undo(), redo(), topZ(layer), fetchSvgMarkup(item).
+ *     nudge(id, dx, dy), undo(), redo(), topZ(layer), fetchSvgMarkup(item).
  *
  * Drawing hook point (Brushes tab): while a `SceneTool` is set, a one-finger press on the scene (also over items)
  * goes to the tool instead of selecting/moving; two fingers still pan and pinch-zoom the view (the tool gets
@@ -64,10 +64,10 @@ export type LayoutMode = 'portrait' | 'landscape' | 'laptop';
  * drag sideways; laptop: the whole scene), 'whole' = the whole scene letterboxed (zoom 1), 'free' = zoomed/panned by hand.
  * 'home' and 'whole' follow screen changes (rotation, panel open/close); 'free' keeps what the user set.
  */
-export type ViewMode = 'home' | 'whole' | 'free';
+type ViewMode = 'home' | 'whole' | 'free';
 /** Sub-tab of the Edit tab for a tixy or code item: its own controls ('item', shown first) or the common ones ('edit'). */
 export type EditSub = 'item' | 'edit';
-export type GestureKind = 'pan' | 'pinch' | 'move' | 'resize' | 'rotate' | 'tool';
+type GestureKind = 'pan' | 'pinch' | 'move' | 'resize' | 'rotate' | 'tool';
 
 /** A rectangle in host (editor screen) px. */
 export interface Rect {
@@ -167,7 +167,7 @@ export interface EditorState {
   reset: () => void;
 }
 
-export const MIN_ZOOM = 1;
+const MIN_ZOOM = 1;
 export const MAX_ZOOM = 5;
 
 /** Keeps one axis of the scene in (or covering) the viewport. A scene smaller than the viewport stays centred on the fit. */

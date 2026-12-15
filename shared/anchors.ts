@@ -33,7 +33,7 @@ export interface BaseScene {
 }
 
 export const STICKER_CATEGORIES = ['Characters', 'People', 'Animals', 'Decor', 'Food', 'Scenery', 'Geeky', 'Weather'] as const;
-export type StickerCategory = (typeof STICKER_CATEGORIES)[number];
+type StickerCategory = (typeof STICKER_CATEGORIES)[number];
 /** The editor adds a fifth tab, "My creations", client-side (svg/code/tixy items of the scene). */
 
 /** One entry of content/stickers/stickers.json (the file is a plain `Sticker[]`). */
@@ -52,7 +52,6 @@ export interface Sticker {
 
 export const BASES_INDEX_URL = '/content/bases/index.json'; // [{id, name}] in display order
 export const STICKERS_URL = '/content/stickers/stickers.json'; // Sticker[]
-export const baseJsonUrl = (baseId: string) => `/content/bases/${baseId}/base.json`;
 export const baseLayerUrl = (baseId: string, layer: Layer) => `/content/bases/${baseId}/${layer}.svg`;
 export const stickerUrl = (stickerId: string) => `/content/stickers/${stickerId}.svg`;
 /** Sanitised user SVG, immutable per rev. */

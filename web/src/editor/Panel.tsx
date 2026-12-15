@@ -7,7 +7,7 @@ import { EditTab } from './tabs/EditTab';
 import { GizmosTab, GIZMOS_NAME } from './tabs/GizmosTab';
 import type { Geometry } from './geometry';
 
-export const TABS: { id: EditorTab; name: string; short: string; d: string }[] = [
+const TABS: { id: EditorTab; name: string; short: string; d: string }[] = [
   { id: 'add', name: 'Add', short: 'Add', d: 'M4 4h16v16H4zM12 8v8M8 12h8' },
   { id: 'brushes', name: 'Brushes', short: 'Brush', d: 'M18 3l3 3-9 9-3-3zM9 12c-3 0-5 2-5 5 0 1.5-1 3-2 3 4 1 9 0 9-5z' },
   { id: 'pen', name: 'Magic pen', short: 'Pen', d: 'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3' },

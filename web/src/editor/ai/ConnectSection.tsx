@@ -19,7 +19,7 @@ interface AgentInfo {
   prose?: boolean;
 }
 
-export const AGENTS: AgentInfo[] = [
+const AGENTS: AgentInfo[] = [
   { id: 'claude-code', name: 'Claude Code', label: 'Run in a terminal', what: 'Command', text: (u) => `claude mcp add --transport http xmas ${u}` },
   { id: 'codex', name: 'Codex', label: 'Run in a terminal', what: 'Command', text: (u) => `codex mcp add xmas --url ${u}` },
   { id: 'gemini', name: 'Gemini CLI', label: 'Run in a terminal', what: 'Command', text: (u) => `gemini mcp add --transport http xmas ${u}` },
@@ -55,7 +55,7 @@ export const AGENTS: AgentInfo[] = [
   },
 ];
 
-export function mcpUrl(key: string | undefined): string {
+function mcpUrl(key: string | undefined): string {
   return `${location.origin}/mcp/${key ?? '…'}`;
 }
 

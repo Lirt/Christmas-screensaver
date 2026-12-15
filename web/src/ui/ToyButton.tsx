@@ -1,8 +1,8 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
 
-export type ToyVariant = 'red' | 'yellow' | 'green' | 'green-dark' | 'white' | 'disabled';
-export type ToySize = 'sm' | 'md' | 'lg';
+type ToyVariant = 'red' | 'yellow' | 'green-dark' | 'white' | 'disabled';
+type ToySize = 'sm' | 'md' | 'lg';
 
 export interface ToyButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   variant?: ToyVariant;

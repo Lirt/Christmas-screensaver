@@ -11,7 +11,7 @@ export type Detected =
 const bytes = (s: string) => new TextEncoder().encode(s).length;
 
 /** Contents of every ``` fenced block (language tag dropped). An unterminated last fence counts too. */
-export function fencedBlocks(text: string): string[] {
+function fencedBlocks(text: string): string[] {
   const out: string[] = [];
   const re = /```[^\n`]*\n([\s\S]*?)(?:```|$)/g;
   let m: RegExpExecArray | null;
@@ -20,7 +20,7 @@ export function fencedBlocks(text: string): string[] {
 }
 
 /** The first `<svg ...>...</svg>` (or self-closing svg) in the text, or null. */
-export function extractSvg(text: string): string | null {
+function extractSvg(text: string): string | null {
   const start = text.search(/<svg[\s>/]/i);
   if (start < 0) return null;
   const end = text.toLowerCase().lastIndexOf('</svg>');
@@ -38,7 +38,7 @@ function stripOuterTicks(s: string): string {
 }
 
 /** Code: the fenced block that defines draw(), else the whole text without fences. */
-export function extractCode(text: string): string {
+function extractCode(text: string): string {
   const blocks = fencedBlocks(text);
   const withDraw = blocks.filter((b) => /\bdraw\b/.test(b));
   if (withDraw.length) return withDraw[0].trim();
@@ -49,7 +49,7 @@ export function extractCode(text: string): string {
 const ARROW_RE = /^\(?\s*t\s*(?:,\s*i\s*(?:,\s*x\s*(?:,\s*y\s*)?)?)?\)?\s*=>\s*/;
 
 /** A tixy expression out of a pasted answer, or null if the text does not look like one. */
-export function extractTixy(text: string): string | null {
+function extractTixy(text: string): string | null {
   const blocks = fencedBlocks(text);
   let s = blocks.length ? blocks[0].trim() : text.trim();
   if (!blocks.length) {
@@ -75,7 +75,7 @@ export function extractTixy(text: string): string | null {
 }
 
 /** Reads the viewBox (or width/height) to get the picture's aspect. Returns an error if it is not parseable XML. */
-export function svgSize(svg: string): { w: number; h: number; title?: string; error?: string } {
+function svgSize(svg: string): { w: number; h: number; title?: string; error?: string } {
   try {
     const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
     const err = doc.querySelector('parsererror');

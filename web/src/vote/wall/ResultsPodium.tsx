@@ -18,7 +18,7 @@ interface Group {
 }
 
 /** Places 1..3 that exist (a shared 1st leaves no 2nd), zero-point scenes never stand on the podium. */
-export function podiumGroups(rows: ResultRow[]): Group[] {
+function podiumGroups(rows: ResultRow[]): Group[] {
   const out: Group[] = [];
   for (const place of [1, 2, 3] as const) {
     const all = rows.filter((r) => r.place === place && r.points > 0);

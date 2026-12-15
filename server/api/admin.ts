@@ -40,7 +40,7 @@ function readCookie(req: Request, name: string): string | undefined {
   return undefined;
 }
 
-export function isAdmin(req: Request): boolean {
+function isAdmin(req: Request): boolean {
   const token = readCookie(req, COOKIE);
   if (!token) return false;
   const h = hash(token);

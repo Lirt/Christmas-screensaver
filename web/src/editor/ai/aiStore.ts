@@ -9,7 +9,7 @@ export type AgentId = 'claude-code' | 'codex' | 'gemini' | 'cursor' | 'vscode' |
 export type PromptKind = 'svg' | 'code' | 'tixy';
 
 /** The Code sub-tab never binds to a scene item: it only adds new ones. The draft survives switching tabs. */
-export interface CodeDraft {
+interface CodeDraft {
   /** What is in the textarea. */
   src: string;
   /** Id of the example the code comes from, or null once edited ("Custom code"). */
@@ -18,7 +18,7 @@ export interface CodeDraft {
   box: { w: number; h: number };
 }
 
-export interface TixyDraft {
+interface TixyDraft {
   name: string;
   expr: string;
   cols: number;

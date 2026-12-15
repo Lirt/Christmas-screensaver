@@ -58,12 +58,6 @@ export function cleanNickname(nickname: string): string {
   return nickname.trim().replace(/\s+/g, ' ');
 }
 
-/** Validates the cleaned nickname (2-16 chars, allowed characters). */
-export function isValidNickname(nickname: string): boolean {
-  const n = cleanNickname(nickname);
-  return NICKNAME_RE.test(n);
-}
-
 /** The identity of a scene: lower-case, trimmed, spaces collapsed. */
 export function nameKey(nickname: string): string {
   return cleanNickname(nickname).toLowerCase();

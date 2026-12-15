@@ -13,18 +13,18 @@ import { STAGE_W } from '@shared';
 
 const ITEM_SEL = '.stage-item[data-item-id]';
 /** At most this many items are hit by one attack (nearest first). */
-export const MAX_HIT_PER_ATTACK = 24;
+const MAX_HIT_PER_ATTACK = 24;
 /** Coal lumps kept per scene (older piles stay, new ones stop growing it). */
-export const MAX_COAL_PER_SCENE = 140;
+const MAX_COAL_PER_SCENE = 140;
 /** Hit radius in stage px (the stage is 1920 x 1080). Items within it fly off. */
 export const COAL_RADIUS = 220;
 /** Items out to this radius around a coal impact get knocked: they tumble and settle back. */
-export const KNOCK_RADIUS = 520;
+const KNOCK_RADIUS = 520;
 /** How long a coal crater stays (ms, fading out at the end). */
 const CRATER_MS = 11000;
 /** How long a fire scorch mark stays (ms, fading out at the end). */
 const SCORCH_MS = 9000;
-export const FIRE_RADIUS = 210;
+const FIRE_RADIUS = 210;
 
 const CHAR = 'brightness(0.32) sepia(0.6) saturate(0.7) drop-shadow(0 0 7px rgba(255, 110, 0, 0.55))';
 const CLEAN = 'brightness(1) sepia(0) saturate(1) drop-shadow(0 0 0 rgba(255, 110, 0, 0))';

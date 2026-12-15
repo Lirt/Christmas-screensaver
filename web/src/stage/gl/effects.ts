@@ -7,16 +7,16 @@ import { hashString } from '../geometry';
 import { tiltMatrix } from '../tilt';
 
 /** Affine 2D matrix [a, b, c, d, e, f]: x' = a x + c y + e, y' = b x + d y + f (CSS matrix() order). */
-export type Affine = [number, number, number, number, number, number];
+type Affine = [number, number, number, number, number, number];
 /**
  * Projective 2D matrix (tilted items, tilt.ts): the affine six plus the bottom row [g, h, i]:
  * x' = (a x + c y + e) / w, y' = (b x + d y + f) / w, w = g x + h y + i.
  */
-export type Proj = [number, number, number, number, number, number, number, number, number];
+type Proj = [number, number, number, number, number, number, number, number, number];
 /** A transform of the renderer: affine (6 numbers, the usual case) or projective (9). */
 export type Mat = Affine | Proj;
 
-export const IDENTITY: Mat = [1, 0, 0, 1, 0, 0];
+const IDENTITY: Mat = [1, 0, 0, 1, 0, 0];
 
 export function mul(m: Mat, n: Mat): Mat {
   if (m.length === 6 && n.length === 6) {
@@ -46,7 +46,7 @@ export function mul(m: Mat, n: Mat): Mat {
 }
 
 /** A point through `m` (projective divide included). */
-export function apply(m: Mat, x: number, y: number): [number, number] {
+function apply(m: Mat, x: number, y: number): [number, number] {
   const w = m.length === 9 ? m[6] * x + m[7] * y + m[8] : 1;
   return [(m[0] * x + m[2] * y + m[4]) / w, (m[1] * x + m[3] * y + m[5]) / w];
 }
@@ -64,7 +64,7 @@ export function matScale(m: Mat, rx: number, ry: number, rw: number, rh: number)
 
 export const translate = (x: number, y: number): Mat => [1, 0, 0, 1, x, y];
 export const scale = (sx: number, sy = sx): Mat => [sx, 0, 0, sy, 0, 0];
-export function rotate(deg: number): Mat {
+function rotate(deg: number): Mat {
   const r = (deg * Math.PI) / 180;
   const c = Math.cos(r);
   const s = Math.sin(r);
@@ -117,10 +117,10 @@ export function cubicBezier(x1: number, y1: number, x2: number, y2: number): (t:
   };
 }
 
-export const easeInOut = cubicBezier(0.42, 0, 0.58, 1);
+const easeInOut = cubicBezier(0.42, 0, 0.58, 1);
 
 /** Eased progress 0..1 of an `infinite alternate` ease-in-out animation of `dur` s at local time t s. */
-export function alternate(t: number, dur: number): number {
+function alternate(t: number, dur: number): number {
   const n = Math.floor(t / dur);
   let p = t / dur - n;
   if (n % 2 !== 0) p = 1 - p;
@@ -128,7 +128,7 @@ export function alternate(t: number, dur: number): number {
 }
 
 /** One `ease-in-out infinite` animation with 0% = 100% = a and 50% = b (keyframes eased per segment). */
-export function pingPong(t: number, dur: number, a: number, b: number): number {
+function pingPong(t: number, dur: number, a: number, b: number): number {
   const p = t / dur - Math.floor(t / dur);
   return p < 0.5 ? a + (b - a) * easeInOut(p * 2) : b + (a - b) * easeInOut(p * 2 - 1);
 }
@@ -136,7 +136,7 @@ export function pingPong(t: number, dur: number, a: number, b: number): number {
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 
 /** Stage.css durations, seconds. */
-export const DUR = { sway: 3, bob: 2.4, spin: 6, blink: 1.6, pulse: 1.4, glow: 2 } as const;
+const DUR = { sway: 3, bob: 2.4, spin: 6, blink: 1.6, pulse: 1.4, glow: 2 } as const;
 
 /** Phase offset of an item in seconds (ItemView: animation-delay = -((hash % 1000) / 1000) * 3 s). */
 export function itemPhase(id: string): number {
@@ -201,7 +201,7 @@ export function effectPose(effects: readonly Effect[], w: number, h: number, t: 
 }
 
 /** Halo twinkle of the light strings (stage.css stage-twinkle-halo): 1 -> 0.12 -> 1 over 1.6 s, ease-in-out. */
-export const TWINKLE_S = 1.6;
+const TWINKLE_S = 1.6;
 export function haloOpacity(t: number): number {
   return pingPong(t, TWINKLE_S, 1, 0.12);
 }

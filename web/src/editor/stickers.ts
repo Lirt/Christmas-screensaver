@@ -73,7 +73,7 @@ export function warmStickerThumbs(list: Sticker[]) {
   idle(step);
 }
 
-export function stickerById(id: string): Sticker | undefined {
+function stickerById(id: string): Sticker | undefined {
   return cache?.find((s) => s.id === id);
 }
 

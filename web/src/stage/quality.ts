@@ -9,7 +9,7 @@
 import { useSyncExternalStore } from 'react';
 
 export type Quality = 'high' | 'medium' | 'low';
-export const QUALITY_ORDER: Quality[] = ['high', 'medium', 'low'];
+const QUALITY_ORDER: Quality[] = ['high', 'medium', 'low'];
 
 const STORAGE_KEY = 'xmas.quality';
 
@@ -50,12 +50,7 @@ export function getQuality(): Quality {
   return current;
 }
 
-/** True when the tier was forced with ?quality=... (the governor then leaves it alone). */
-export function isQualityForced(): boolean {
-  return forced != null;
-}
-
-export function setQuality(q: Quality): void {
+function setQuality(q: Quality): void {
   if (q === current) return;
   current = q;
   applyClass(q);

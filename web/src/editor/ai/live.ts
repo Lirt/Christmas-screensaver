@@ -10,16 +10,16 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useEditor } from '../editorStore';
 
 /** Pause in typing before the preview runs the text. */
-export const TYPE_DELAY_MS = 350;
+const TYPE_DELAY_MS = 350;
 /** How long the preview must run without an error before the text goes to the item. */
 const GOOD_MS = 250;
 /** Undo: writes to one item while editing it live merge into one step while they come within this many ms. */
-export const LIVE_COALESCE_MS = 4000;
+const LIVE_COALESCE_MS = 4000;
 
 /** updateItem options for a live edit run on one item: one undo step for the whole run. */
 export const liveUndo = (id: string) => ({ coalesceKey: `live:${id}`, coalesceMs: LIVE_COALESCE_MS });
 
-export const isProblem = (status: string | null) => !!status && /^(error|paused)/.test(status);
+const isProblem = (status: string | null) => !!status && /^(error|paused)/.test(status);
 
 /**
  * A text draft (tixy formula or code) bound to an item's text `itemValue`. `commit(text)` writes a good text to the item.

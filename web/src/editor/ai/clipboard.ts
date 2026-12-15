@@ -27,7 +27,7 @@ function legacyCopy(text: string): boolean {
 }
 
 /** Copies text. Returns true on success. Does not toast. */
-export async function copyText(text: string): Promise<boolean> {
+async function copyText(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard?.writeText && window.isSecureContext) {
       await navigator.clipboard.writeText(text);

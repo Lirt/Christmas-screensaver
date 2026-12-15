@@ -19,37 +19,6 @@ export function computeFit(containerW: number, containerH: number, fit: StageFit
   return { scale, tx: (containerW - STAGE_W * scale) / 2, ty: (containerH - STAGE_H * scale) / 2 };
 }
 
-/** Client (viewport) point -> stage point, given the container's bounding rect and the view transform. */
-export function clientToStage(
-  clientX: number,
-  clientY: number,
-  containerRect: { left: number; top: number },
-  t: ViewTransform,
-): { x: number; y: number } {
-  const s = t.scale || 1;
-  return { x: (clientX - containerRect.left - t.tx) / s, y: (clientY - containerRect.top - t.ty) / s };
-}
-
-/** Stage point -> client (viewport) point. */
-export function stageToClient(
-  x: number,
-  y: number,
-  containerRect: { left: number; top: number },
-  t: ViewTransform,
-): { x: number; y: number } {
-  return { x: containerRect.left + t.tx + x * t.scale, y: containerRect.top + t.ty + y * t.scale };
-}
-
-/**
- * Client point -> stage point using the rendered 1920x1080 stage element itself (its bounding rect already includes
- * every transform: fit, editor zoom/pan). Not valid while the 3D layer view is on.
- */
-export function clientToStageEl(clientX: number, clientY: number, stageEl: Element): { x: number; y: number } {
-  const r = stageEl.getBoundingClientRect();
-  const s = r.width / STAGE_W || 1;
-  return { x: (clientX - r.left) / s, y: (clientY - r.top) / s };
-}
-
 /** Smooth SVG path through the points (quadratic curves through midpoints). */
 export function smoothPath(points: Point[]): string {
   if (points.length === 0) return '';

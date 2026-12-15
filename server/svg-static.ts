@@ -16,7 +16,7 @@ const ANIM_EL = /^(animate|animateTransform|animateMotion|animateColor|set)$/;
 const OPACITY_ATTR = /^(opacity|fill-opacity|stroke-opacity|stop-opacity)$/;
 
 /** True when the SVG text has SMIL animation elements or CSS animations. */
-export function isAnimatedSvg(text: string): boolean {
+function isAnimatedSvg(text: string): boolean {
   return /<(?:[\w-]+:)?(?:animate|animateTransform|animateMotion|animateColor|set)\b/.test(text) || /animation(?:-name)?\s*:/i.test(text);
 }
 

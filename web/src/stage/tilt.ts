@@ -55,7 +55,7 @@ export function tiltMatrix(w: number, h: number, tiltX = 0, tiltY = 0): [number,
  * The item's four corners on the stage (top-left, top-right, bottom-right, bottom-left of its own box, before flip),
  * tilt and rotation included: what is actually drawn. Flip does not move the corners (the box is symmetric).
  */
-export function itemQuad(it: Box): [number, number][] {
+function itemQuad(it: Box): [number, number][] {
   const hw = it.w / 2;
   const hh = it.h / 2;
   const m = tiltMatrix(it.w, it.h, it.tiltX || 0, it.tiltY || 0);

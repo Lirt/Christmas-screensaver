@@ -68,7 +68,7 @@ interface ReqOpts {
 }
 
 /** Every request gives up after this long (a dead Wi-Fi never answers, and the sync loops must not hang on it). */
-export const REQUEST_TIMEOUT_MS = 15_000;
+const REQUEST_TIMEOUT_MS = 15_000;
 
 /**
  * A signal that aborts when the caller's `signal` does or after `ms`. Built by hand because AbortSignal.any /
@@ -96,7 +96,7 @@ function withTimeout(signal: AbortSignal | undefined, ms: number): { signal: Abo
   };
 }
 
-export async function request<T>(path: string, { method = 'GET', body, key, signal }: ReqOpts = {}): Promise<T> {
+async function request<T>(path: string, { method = 'GET', body, key, signal }: ReqOpts = {}): Promise<T> {
   const t = withTimeout(signal, REQUEST_TIMEOUT_MS);
   try {
     return await requestInner<T>(path, { method, body, key, signal: t.signal }, t.timedOut);

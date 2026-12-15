@@ -27,7 +27,7 @@ interface Timing {
   states: number[];
 }
 
-export interface BaseRegion {
+interface BaseRegion {
   /** Box in SVG user units (x, y, w, h). */
   rect: R4;
   timing: Timing;
@@ -121,7 +121,7 @@ export function peekBasePlan(url: string): BasePlan | null | undefined {
 }
 
 /** The native plan of an animated base layer (null: use the live capture). */
-export function basePlan(url: string): Promise<BasePlan | null> {
+function basePlan(url: string): Promise<BasePlan | null> {
   let p = plans.get(url);
   if (!p) {
     p = fetch(url, { cache: 'force-cache' })

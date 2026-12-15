@@ -22,10 +22,10 @@ export interface Geometry {
   viewport: Rect;
 }
 
-export const SHEET_COLLAPSED_H = 84; // grip 20 + tab bar 64
-export const RAIL_W = 64;
-export const SIDE_W = 216;
-export const DOCK_W = 340;
+const SHEET_COLLAPSED_H = 84; // grip 20 + tab bar 64
+const RAIL_W = 64;
+const SIDE_W = 216;
+const DOCK_W = 340;
 
 /**
  * Laptop = wide enough (>= 900 px) and not a phone held sideways: a phone in landscape is short (< 560 px tall)
