@@ -1,0 +1,8 @@
+[
+  {"id": "boy", "name": "Boy", "tags": ["boy", "kid", "child", "person", "snowball", "winter", "people"], "category": "People", "defaultWidth": 118},
+  {"id": "girl", "name": "Girl", "tags": ["girl", "kid", "child", "person", "gift", "present", "people"], "category": "People", "defaultWidth": 99},
+  {"id": "grandpa", "name": "Grandpa", "tags": ["grandpa", "grandfather", "old man", "senior", "cane", "mustache", "person", "people"], "category": "People", "defaultWidth": 106},
+  {"id": "grandma", "name": "Grandma", "tags": ["grandma", "grandmother", "granny", "old woman", "senior", "cookies", "person", "people"], "category": "People", "defaultWidth": 92},
+  {"id": "man", "name": "Man", "tags": ["man", "dad", "father", "adult", "person", "christmas tree", "beard", "people"], "category": "People", "defaultWidth": 161},
+  {"id": "woman", "name": "Woman", "tags": ["woman", "mum", "mother", "lady", "adult", "person", "lights", "people"], "category": "People", "defaultWidth": 139}
+]
