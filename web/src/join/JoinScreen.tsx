@@ -6,6 +6,7 @@ import { forgetSceneLocal } from '../sync/store';
 import { Stage } from '../stage';
 import { stillSrc } from '../stage/svgInfo';
 import { Icon, Sheet, ToyButton, InstallOffer } from '../ui';
+import { loadEditor, loadPhoneVote, prefetchWhenIdle } from '../lazy';
 import { randomNickname } from './nicknames';
 import { Logo } from './Logo';
 import './join.css';
@@ -18,6 +19,8 @@ import './join.css';
  */
 export function JoinScreen() {
   const session = useSession((s) => s.session);
+  // The editor is a separate chunk: fetch it while the person types a nickname, so it opens at once after "Join".
+  useEffect(() => prefetchWhenIdle(async () => { await loadEditor(); await loadPhoneVote(); }, 600), []);
   if (session && !session.baseId) return <BasePicker />;
   return <NicknameStep />;
 }
