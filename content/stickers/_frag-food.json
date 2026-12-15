@@ -1,0 +1,132 @@
+[
+  {
+    "id": "cookies-milk",
+    "name": "Cookies and milk",
+    "tags": [
+      "cookies",
+      "milk",
+      "santa",
+      "plate",
+      "glass",
+      "snack",
+      "treat",
+      "biscuits"
+    ],
+    "category": "Food",
+    "defaultWidth": 150
+  },
+  {
+    "id": "hot-cocoa",
+    "name": "Hot cocoa",
+    "tags": [
+      "cocoa",
+      "hot chocolate",
+      "mug",
+      "marshmallow",
+      "whipped cream",
+      "drink",
+      "steam",
+      "cup"
+    ],
+    "category": "Food",
+    "defaultWidth": 130
+  },
+  {
+    "id": "christmas-pudding",
+    "name": "Christmas pudding",
+    "tags": [
+      "pudding",
+      "plum pudding",
+      "holly",
+      "figgy",
+      "dessert",
+      "icing",
+      "christmas dinner"
+    ],
+    "category": "Food",
+    "defaultWidth": 140
+  },
+  {
+    "id": "stollen",
+    "name": "Stollen",
+    "tags": [
+      "stollen",
+      "christmas bread",
+      "cake",
+      "loaf",
+      "sugar",
+      "dried fruit",
+      "dessert",
+      "german"
+    ],
+    "category": "Food",
+    "defaultWidth": 170
+  },
+  {
+    "id": "vianocka",
+    "name": "Vianocka",
+    "tags": [
+      "vianocka",
+      "vanocka",
+      "braided bread",
+      "bread",
+      "loaf",
+      "plait",
+      "sweet bread",
+      "almond",
+      "czech",
+      "slovak"
+    ],
+    "category": "Food",
+    "defaultWidth": 180
+  },
+  {
+    "id": "candy",
+    "name": "Candy",
+    "tags": [
+      "candy",
+      "sweets",
+      "wrapped",
+      "toffee",
+      "bonbon",
+      "sugar",
+      "treat",
+      "lollies"
+    ],
+    "category": "Food",
+    "defaultWidth": 150
+  },
+  {
+    "id": "gingerbread-hearts",
+    "name": "Gingerbread hearts",
+    "tags": [
+      "gingerbread",
+      "hearts",
+      "cookies",
+      "ribbon",
+      "garland",
+      "icing",
+      "sweet",
+      "honey"
+    ],
+    "category": "Food",
+    "defaultWidth": 260
+  },
+  {
+    "id": "mulled-wine",
+    "name": "Mulled wine",
+    "tags": [
+      "mulled wine",
+      "gluhwein",
+      "punch",
+      "hot drink",
+      "cinnamon",
+      "orange",
+      "star anise",
+      "glass",
+      "steam"
+    ],
+    "category": "Food",
+    "defaultWidth": 130
+  }
+]
