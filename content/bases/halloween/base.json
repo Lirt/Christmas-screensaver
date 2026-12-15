@@ -1,0 +1,294 @@
+{
+  "id": "halloween",
+  "name": "Halloween town",
+  "description": "A cute, not-scary Halloween town at night with a Christmas twist, seen down a cobblestone street. Sky: purple night with stars and lime sparkles, a big orange full moon at the top right (1530, 205) with a lilac cloud across its lower edge, a few soft purple clouds and eight small friendly bats (some flapping) around (1360, 120), (1135, 200), (1700, 330), (1250, 250), (820, 260), (330, 330), (620, 90) and (1790, 110). Back: low purple hills with far bare trees, small dark crooked houses with lit windows behind the street end (x 520-1410, y 500-655), two twisty bare trees beside a crooked stone clock tower that stands at the end of the street (x 900-1050, base y 652): a door glow, a round cream clock face with an orange rim (972, 430), a belfry with a golden bell (978, 307), coloured string lights round the belfry roof (y 270) and a bent black witch-hat spire with a gold star on its tip (1015, 70); a little ghost peeks out from behind the tower's right side (1045, 470) and two small jack-o'-lanterns sit by the tower door (y 645). Purple and lime fog wisps drift along y 580-660. Middle: a cobblestone street in perspective from the tower door (y 645) down to the bottom of the picture, with warm light pools; crooked, leaning houses with bent witch-hat roofs and glowing orange windows line both sides. Left, far to near: a small teal house (x 628-748, ground y 704), an orange house (x 372-558, ground 790) with a purple roof, string lights under its eave (y 545-560), a black cat in a window and a pumpkin on its step, and a tall purple house at the left edge (x 2-276, ground 912) with a black roof, string lights (y 460-480), an orange door with a Christmas wreath (145, 860) and two pumpkins by the door. Right, far to near: a small mustard house (x 1172-1290, ground 704), a lime green house (x 1372-1544, ground 790) with a black roof and a pumpkin on its step, a cute ghost peeking out from behind its left side (1350, 560), and a tall soft-black house at the right edge (x 1640-1920, ground 912) with an orange roof, string lights (y 570-590), a black cat in a window and a lime door. A crooked street lamp with a red bow stands at the right curb (lantern at 1336, 600). Twisty bare trees rise between the houses. Front: wonky dark-purple picket fences in both bottom corners (top y ~950), a ghost peeking over the left fence (150, 940), a pumpkin patch at the bottom left (x 220-400), and at the bottom right a big jack-o'-lantern wearing a Santa hat (1650, 1000) with a small green present and a smaller pumpkin; lime and lilac fog wisps along the bottom edge. Free: the sky (y 20-330, except the tower spire around x 960-1040 and the moon), and the open street in the middle (x 560-1360, y 760-1000); stand things on the street at y=940 (near, big) or y=770 (far, small). The scene suits both Halloween and Christmas decorations.",
+  "palette": [
+    "#1F0E45",
+    "#3A1C74",
+    "#6534A6",
+    "#B467CF",
+    "#FFB547",
+    "#FF8A1F",
+    "#FFE27A",
+    "#9BD13A",
+    "#C8F56A",
+    "#2A1E3D",
+    "#8E5BD8",
+    "#3FB6A8",
+    "#F7F4FF",
+    "#D7322A",
+    "#22A45D"
+  ],
+  "anchors": [
+    {
+      "name": "sky",
+      "kind": "area",
+      "x": 760,
+      "y": 180,
+      "w": 1400,
+      "h": 300,
+      "layer": "sky",
+      "note": "open purple night sky left of the moon (the clock tower spire pokes up around x 960-1040); good for bats, a witch, Santa's sleigh, stars or snow"
+    },
+    {
+      "name": "moon",
+      "kind": "area",
+      "x": 1530,
+      "y": 205,
+      "w": 260,
+      "h": 260,
+      "layer": "sky",
+      "note": "the big orange full moon at the top right; a flying silhouette looks great in front of it"
+    },
+    {
+      "name": "clock_tower",
+      "kind": "area",
+      "x": 975,
+      "y": 390,
+      "w": 170,
+      "h": 560,
+      "layer": "back",
+      "note": "the crooked stone clock tower at the end of the street"
+    },
+    {
+      "name": "clock",
+      "kind": "area",
+      "x": 972,
+      "y": 430,
+      "w": 96,
+      "h": 96,
+      "layer": "back",
+      "note": "the round clock face on the tower"
+    },
+    {
+      "name": "belfry",
+      "kind": "area",
+      "x": 978,
+      "y": 310,
+      "w": 110,
+      "h": 90,
+      "layer": "back",
+      "note": "the belfry with a golden bell and string lights under its roof"
+    },
+    {
+      "name": "tower_top",
+      "kind": "surface",
+      "x": 1015,
+      "y": 66,
+      "w": 40,
+      "h": 80,
+      "layer": "back",
+      "note": "the gold star on the tip of the bent tower spire; a bigger star or a bat could sit here"
+    },
+    {
+      "name": "far_houses",
+      "kind": "area",
+      "x": 960,
+      "y": 590,
+      "w": 900,
+      "h": 120,
+      "layer": "back",
+      "note": "small crooked houses and fog behind the end of the street"
+    },
+    {
+      "name": "house_left",
+      "kind": "area",
+      "x": 140,
+      "y": 690,
+      "w": 290,
+      "h": 440,
+      "layer": "middle",
+      "note": "tall purple crooked house at the left edge with an orange door and a wreath"
+    },
+    {
+      "name": "house_right",
+      "kind": "area",
+      "x": 1780,
+      "y": 700,
+      "w": 290,
+      "h": 420,
+      "layer": "middle",
+      "note": "tall soft-black crooked house at the right edge with an orange roof"
+    },
+    {
+      "name": "house_orange",
+      "kind": "area",
+      "x": 465,
+      "y": 660,
+      "w": 200,
+      "h": 260,
+      "layer": "middle",
+      "note": "orange crooked house on the left side of the street"
+    },
+    {
+      "name": "house_lime",
+      "kind": "area",
+      "x": 1455,
+      "y": 640,
+      "w": 180,
+      "h": 300,
+      "layer": "middle",
+      "note": "lime green crooked house on the right side of the street"
+    },
+    {
+      "name": "lights_left",
+      "kind": "area",
+      "x": 110,
+      "y": 482,
+      "w": 250,
+      "h": 40,
+      "layer": "middle",
+      "note": "string lights under the eave of the tall purple house; add more lights or garlands"
+    },
+    {
+      "name": "lights_right",
+      "kind": "area",
+      "x": 1800,
+      "y": 580,
+      "w": 300,
+      "h": 40,
+      "layer": "middle",
+      "note": "string lights under the eave of the tall dark house at the right"
+    },
+    {
+      "name": "roof_tip_left",
+      "kind": "surface",
+      "x": 133,
+      "y": 250,
+      "w": 40,
+      "h": 80,
+      "layer": "middle",
+      "note": "the bent tip of the purple house's witch-hat roof"
+    },
+    {
+      "name": "roof_tip_right",
+      "kind": "surface",
+      "x": 1783,
+      "y": 336,
+      "w": 40,
+      "h": 80,
+      "layer": "middle",
+      "note": "the bent tip of the orange roof at the right"
+    },
+    {
+      "name": "door_left",
+      "kind": "area",
+      "x": 145,
+      "y": 860,
+      "w": 70,
+      "h": 100,
+      "layer": "middle",
+      "note": "the orange front door with a Christmas wreath on the purple house"
+    },
+    {
+      "name": "step_left",
+      "kind": "surface",
+      "x": 470,
+      "y": 790,
+      "w": 80,
+      "h": 60,
+      "layer": "middle",
+      "note": "the doorstep of the orange house (a pumpkin sits beside it)"
+    },
+    {
+      "name": "step_right",
+      "kind": "surface",
+      "x": 1462,
+      "y": 790,
+      "w": 80,
+      "h": 60,
+      "layer": "middle",
+      "note": "the doorstep of the lime house"
+    },
+    {
+      "name": "ghost",
+      "kind": "area",
+      "x": 1350,
+      "y": 560,
+      "w": 110,
+      "h": 130,
+      "layer": "middle",
+      "note": "the cute ghost peeking out from behind the lime house"
+    },
+    {
+      "name": "lamp",
+      "kind": "area",
+      "x": 1318,
+      "y": 680,
+      "w": 90,
+      "h": 200,
+      "layer": "middle",
+      "note": "crooked street lamp with a warm lantern and a red bow"
+    },
+    {
+      "name": "street",
+      "kind": "surface",
+      "x": 960,
+      "y": 940,
+      "w": 800,
+      "h": 200,
+      "layer": "middle",
+      "note": "the open cobblestone street in front; stand characters, a snowman, a tree or trick-or-treaters here"
+    },
+    {
+      "name": "street_far",
+      "kind": "surface",
+      "x": 960,
+      "y": 770,
+      "w": 420,
+      "h": 120,
+      "layer": "middle",
+      "note": "the far part of the street towards the clock tower; things look smaller here"
+    },
+    {
+      "name": "fence_left",
+      "kind": "area",
+      "x": 160,
+      "y": 1000,
+      "w": 330,
+      "h": 110,
+      "layer": "front",
+      "note": "wonky picket fence in the bottom left corner with a ghost peeking over it"
+    },
+    {
+      "name": "fence_right",
+      "kind": "area",
+      "x": 1765,
+      "y": 1000,
+      "w": 330,
+      "h": 110,
+      "layer": "front",
+      "note": "wonky picket fence in the bottom right corner"
+    },
+    {
+      "name": "pumpkin_santa",
+      "kind": "area",
+      "x": 1660,
+      "y": 985,
+      "w": 170,
+      "h": 170,
+      "layer": "front",
+      "note": "the big jack-o'-lantern wearing a Santa hat, with a small present"
+    },
+    {
+      "name": "pumpkin_patch",
+      "kind": "area",
+      "x": 310,
+      "y": 1040,
+      "w": 220,
+      "h": 90,
+      "layer": "front",
+      "note": "pumpkin patch at the bottom left"
+    },
+    {
+      "name": "ground",
+      "kind": "surface",
+      "x": 960,
+      "y": 940,
+      "w": 800,
+      "h": 200,
+      "layer": "middle",
+      "note": "the cobblestone street (same as street); stand things here"
+    }
+  ]
+}
