@@ -1,5 +1,7 @@
 // Starter code and tixy examples for the Gizmos tab.
 import type { TixyShape } from '@shared';
+import { CODE_EXAMPLES_A } from './examples-code-a';
+import { CODE_EXAMPLES_B } from './examples-code-b';
 
 export const CODE_STARTER = `// A bouncing bauble. Edit it and watch the preview.
 // Helpers: lerp, ease, spring, loop, noise, rand, TAU, PALETTE
@@ -607,6 +609,8 @@ export const CODE_EXAMPLES: CodeExample[] = [
   { id: 'snowstorm', name: 'Snowstorm', code: CODE_SNOWSTORM, ...CODE_DEFAULT_SIZE },
   { id: 'fireplace', name: 'Fireplace', code: CODE_FIREPLACE, w: 400, h: 340 },
   { id: 'candle', name: 'Candle', code: CODE_CANDLE, w: 200, h: 300 },
+  ...CODE_EXAMPLES_A,
+  ...CODE_EXAMPLES_B,
 ];
 
 export interface TixyExample {
