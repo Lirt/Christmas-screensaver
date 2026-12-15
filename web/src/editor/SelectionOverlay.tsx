@@ -1,11 +1,13 @@
 // Selection box with a resize handle (bottom-right, keeps aspect), a rotate handle (above) and four small side
 // handles (stretch only the width or only the height, the opposite edge stays put), drawn in the Stage overlay,
-// i.e. in stage coordinates. Sizes are divided by the view scale so they stay the same on screen.
+// i.e. in stage coordinates. Sizes are divided by the view scale so they stay the same on screen. A tilted item
+// (tiltX/tiltY) keeps its handles on the flat, untilted box; only the dashed outline shows the tilt.
 import { useRef, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { MAX_ITEM_SIZE, STAGE_H, STAGE_W, clamp, type Item } from '@shared';
 import { setDragPreview, useSceneStore } from '../sync';
 import { clientToStagePoint, useEditor } from './editorStore';
 import { MIN_ITEM_SIZE, normRot, sizeFor, updateItem } from './actions';
+import { hasTilt, tiltCss } from '../stage';
 
 type Side = 'l' | 'r' | 't' | 'b';
 type Drag = {
@@ -118,6 +120,7 @@ export function SelectionOverlay() {
     useEditor.getState().setGesture(null);
   };
 
+  const tilted = hasTilt(item);
   const handle = 26 * k;
   const hit = 44 * k;
   // Keep the resize hit area off the item's middle, so a small item can still be dragged by its centre.
@@ -173,9 +176,12 @@ export function SelectionOverlay() {
         transform: `translate(${item.x - item.w / 2}px, ${item.y - item.h / 2}px) rotate(${item.rot || 0}deg)`,
       }}
     >
+      {/* A tilted item: the dashed box follows the tilt (what is drawn); the handles stay on the flat box, which a
+          faint frame keeps visible. */}
+      {tilted ? <div className="ed-sel-flat" style={{ inset: -border * 2, borderWidth: border * 0.6, borderRadius: 6 * k }} /> : null}
       <div
         className="ed-sel-box"
-        style={{ inset: -border * 2, borderWidth: border, outlineWidth: border * 0.8, borderRadius: 6 * k }}
+        style={{ inset: -border * 2, borderWidth: border, outlineWidth: border * 0.8, borderRadius: 6 * k, transform: tilted ? tiltCss(item).trim() : undefined }}
       />
       {toolOn ? null : (
         <>

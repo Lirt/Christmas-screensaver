@@ -37,8 +37,10 @@ let tw = 1;
 let th = 1;
 let copyH = 1;
 
+// p.z is 1 for affine quads; for tilted items (projective m) it becomes the clip-space w, so the GPU divides the
+// position by it and interpolates the texture coordinates perspective-correctly.
 const VS = `attribute vec2 a;uniform mat3 m;uniform vec4 uv;varying vec2 v;
-void main(){vec3 p=m*vec3(a,1.0);gl_Position=vec4(p.xy,0.0,1.0);v=uv.xy+a*uv.zw;}`;
+void main(){vec3 p=m*vec3(a,1.0);gl_Position=vec4(p.xy,0.0,p.z);v=uv.xy+a*uv.zw;}`;
 const FS = `precision mediump float;uniform sampler2D t;uniform sampler2D t2;uniform float al;uniform float mx;varying vec2 v;
 void main(){vec4 c=texture2D(t,v);if(mx>0.0)c=mix(c,texture2D(t2,v),mx);gl_FragColor=c*al;}`;
 
@@ -312,18 +314,22 @@ export function drawQuad(tex: WebGLTexture, m: Mat, alpha: number, uv?: [number,
     gl.bindTexture(gl.TEXTURE_2D, tex);
     boundTex = tex;
   }
-  // target px -> clip space
+  // target px -> clip space: C * m with C = [sx 0 -1; 0 sy 1; 0 0 1], column-major. m's bottom row [g h i] is
+  // [0 0 1] unless the quad is tilted (projective).
   const sx = 2 / tw;
   const sy = -2 / th;
-  m3[0] = m[0] * sx;
-  m3[1] = m[1] * sy;
-  m3[2] = 0;
-  m3[3] = m[2] * sx;
-  m3[4] = m[3] * sy;
-  m3[5] = 0;
-  m3[6] = m[4] * sx - 1;
-  m3[7] = m[5] * sy + 1;
-  m3[8] = 1;
+  const g = m.length === 9 ? m[6] : 0;
+  const h = m.length === 9 ? m[7] : 0;
+  const i = m.length === 9 ? m[8] : 1;
+  m3[0] = m[0] * sx - g;
+  m3[1] = m[1] * sy + g;
+  m3[2] = g;
+  m3[3] = m[2] * sx - h;
+  m3[4] = m[3] * sy + h;
+  m3[5] = h;
+  m3[6] = m[4] * sx - i;
+  m3[7] = m[5] * sy + i;
+  m3[8] = i;
   gl.uniformMatrix3fv(uM, false, m3);
   if (uv) gl.uniform4f(uUv, uv[0], uv[1], uv[2], uv[3]);
   else gl.uniform4f(uUv, 0, 0, 1, 1);

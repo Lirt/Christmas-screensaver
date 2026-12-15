@@ -23,3 +23,4 @@ export {
   type ViewTransform,
   type StageFit,
 } from './geometry';
+export { hasTilt, tiltCss, tiltPerspective, itemTransform, itemQuad, itemBounds } from './tilt';

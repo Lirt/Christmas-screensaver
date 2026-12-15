@@ -16,7 +16,8 @@
 
 - The stage is a fixed **1920x1080** box scaled with CSS into its container. The same `<Stage>` shows the editor,
   wall tiles, focus view, tour, vote cards and the podium.
-- An item's `x, y` is its **centre**, `w, h` its size, `rot` in degrees, `flip` mirrors it sideways.
+- An item's `x, y` is its **centre**, `w, h` its size, `rot` in degrees, `flip` mirrors it sideways, and the
+  optional `tiltX`, `tiltY` lean it in 3D (see Item tilt).
 - **4 layers**, back to front: sky, back, middle, front. Each layer first draws the base scene's SVG for that
   layer, then the items sorted by `z` (then id).
 - **sticker, svg:** `<img>`. SVG animation runs only where the quality tier allows it (see Performance); scripts never run.
@@ -25,6 +26,21 @@
 - **code, tixy:** a `<canvas>` drawn by a sandbox worker (below).
 - **Effects:** sway, bob, spin, blink, glow, pulse. CSS animations on the item wrapper.
 - **3D view:** the same layers with CSS perspective and a depth per layer.
+- **Item tilt** (`web/src/stage/tilt.ts`): `tiltX` / `tiltY` are degrees, -70..70 (`MAX_TILT`), absent = 0 = flat.
+  `tiltX > 0` tips the top edge back (a sign leaning back, a rug on the floor), `tiltY > 0` swings the right edge
+  back (a door opening). CSS: `translate(x - w/2, y - h/2) rotate(rot) perspective(P) rotateX(tiltX) rotateY(tiltY)
+  [scaleX(-1)]`, origin at the centre, so the picture is mirrored first, then tilted around its own centre lines and
+  seen in perspective, and `rot` stays a turn in the picture plane. P = 2 x the item's larger side: the look does
+  not depend on the item's size and the nearest corner stays well in front of the eye (at 70 deg on both axes the
+  far edge is ~0.8x, the near one ~1.3x). Flat items get exactly the old transform (no 3D layer). Effects run inside
+  the tilted plane. Every kind tilts. GL draws the same as a projective 3x3 matrix (`gl/effects.ts` `Mat` = 6
+  affine or 9 projective numbers; the vertex shader passes the matrix's third row as clip-space w, so the GPU does
+  the divide and perspective-correct texture lookup); texture size for a tilted quad comes from its longest projected
+  edge. GL redraws the whole stage on change, so there is no per-item dirty box to grow. Hit-testing: the DOM / GL
+  hit boxes carry the same CSS transform, so the browser hit-tests the projected quad. Flip upside down of a tilted
+  item also negates both tilts (rotate(180) moved in front of the tilt flips their sign), so it keeps leaning the
+  same way. Stored in `items.tilt_x`, `tilt_y` (NULL = flat; added by a startup migration); items read back carry the
+  fields only when non-zero.
 - **Grid mode** (wall tiles, picker cards, vote cards) is cheaper: static art, static glow, lighter lights and neon
   sprites, code and tixy at 10 fps; below the high tier its decorations also hold still.
 
@@ -137,7 +153,7 @@ The scene picture can be drawn with WebGL (`web/src/stage/gl/`); the DOM rendere
 | Table | What |
 |---|---|
 | `scenes` | id, nickname (as first typed), `name_key` (lower-case, the identity), secret `key`, `base_id`, `hidden`, `rev`, `agent_at`, `created_at` |
-| `items` | id, scene, layer, z, kind, x, y, w, h, rot, flip, effects (JSON), data (JSON), status, rev, deleted (tombstone) |
+| `items` | id, scene, layer, z, kind, x, y, w, h, rot, flip, tilt_x, tilt_y (NULL = flat), effects (JSON), data (JSON), status, rev, deleted (tombstone) |
 | `svgs` | sanitised SVG markup per item and revision |
 | `ops_seen` | op ids already applied (so a resend does nothing) |
 | `ballots` | one row per scene: first, second, third |
@@ -213,7 +229,7 @@ Every call updates `agent_at`, which lights "Agent connected".
 | `get_guide` | Longer how-to: style, svg, code, tixy, placement |
 | `list_stickers` | Search the library (same matcher as the Add tab: `stickerMatches` in `shared/search.ts`, case- and diacritics-insensitive, also over the Slovak `sk` words) |
 | `add_sticker`, `add_svg`, `add_code`, `add_tixy` | Add things. Code and tixy are compiled (never run) first, so syntax errors come back |
-| `update_item`, `delete_item` | Fix or remove |
+| `update_item`, `delete_item` | Fix or remove. `update_item` and the `add_*` tools take `tiltX` / `tiltY` (degrees, clamped to +-70) |
 | `get_sketches` | Each sketch: box, nearest anchor, description, strokes as one SVG path |
 | `replace_sketch` | Turn a sketch into an `svg` item in the same box and layer |
 

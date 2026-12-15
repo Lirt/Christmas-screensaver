@@ -6,6 +6,7 @@ import {
   LAYERS,
   MAX_ITEMS_PER_SCENE,
   MAX_ITEM_SIZE,
+  MAX_TILT,
   STAGE_H,
   STAGE_W,
   clamp,
@@ -20,6 +21,7 @@ import { deleteItem, patchItem, putItem, useSceneStore } from '../sync';
 import { defaultLayerForNew, stageToHost, useEditor, viewCenterStage } from './editorStore';
 import { computeGeometry } from './geometry';
 import { announceAdded, type FxRect } from './addFxStore';
+import { hasTilt, itemBounds } from '../stage';
 
 /** A new item without the fields the editor fills in (id, position, layer, z, rot, flip, effects are optional). */
 export type ItemDraft = Item extends infer I
@@ -333,6 +335,10 @@ export function updateItems(patches: { id: string; fields: ItemPatch }[]): void 
 export function pick(item: Item, keys: (keyof ItemPatch)[]): ItemPatch {
   const out: Record<string, unknown> = {};
   for (const k of keys) out[k] = (item as unknown as Record<string, unknown>)[k];
+  // Optional numeric fields that mean 0 when absent (flat items carry no tilt): an undo patch must say 0, an
+  // undefined field would be dropped from the JSON and the server would keep the tilt.
+  if ('tiltX' in out && out.tiltX === undefined) out.tiltX = 0;
+  if ('tiltY' in out && out.tiltY === undefined) out.tiltY = 0;
   return out as ItemPatch;
 }
 
@@ -386,8 +392,9 @@ function layerOrder(layer: Layer): Item[] {
     .sort((a, b) => a.z - b.z || (a.id < b.id ? -1 : 1));
 }
 
-/** Axis-aligned bounds of an item on the stage (rotation included). */
+/** Axis-aligned bounds of an item on the stage (rotation and tilt included: what is drawn). */
 function bounds(it: Item) {
+  if (hasTilt(it)) return itemBounds(it);
   const r = ((it.rot || 0) * Math.PI) / 180;
   const hw = (Math.abs(Math.cos(r)) * it.w + Math.abs(Math.sin(r)) * it.h) / 2;
   const hh = (Math.abs(Math.sin(r)) * it.w + Math.abs(Math.cos(r)) * it.h) / 2;
@@ -502,12 +509,20 @@ export function flipH(id: string): void {
 
 /**
  * Mirror upside down (in the item's own frame). No extra field: a vertical mirror is a horizontal one plus a half
- * turn (scaleY(-1) = rotate(180deg) scaleX(-1)), so it is one undoable patch of flip and rot.
+ * turn (scaleY(-1) = rotate(180deg) scaleX(-1)), so it is one undoable patch of flip and rot. A tilted item also
+ * negates both tilts: the half turn moved in front of the tilt turns rotateX(a) rotateY(b) into rotateX(-a)
+ * rotateY(-b), so the item keeps leaning the same way and only its picture is mirrored.
  */
 export function flipV(id: string): void {
   const cur = items()[id];
   if (!cur) return;
-  updateItem(id, { flip: !cur.flip, rot: normRot((cur.rot || 0) + 180) });
+  const tilt = hasTilt(cur) ? { tiltX: -(cur.tiltX || 0), tiltY: -(cur.tiltY || 0) } : {};
+  updateItem(id, { flip: !cur.flip, rot: normRot((cur.rot || 0) + 180), ...tilt });
+}
+
+/** Clamps and rounds a tilt angle (degrees) for storage: -MAX_TILT..MAX_TILT, whole degrees. */
+export function normTilt(deg: number): number {
+  return Math.round(clamp(deg, -MAX_TILT, MAX_TILT)) || 0;
 }
 
 export function toggleEffect(id: string, effect: Effect): void {
