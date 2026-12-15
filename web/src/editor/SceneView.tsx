@@ -71,6 +71,8 @@ export function SceneView({ baseId }: { baseId: string | null }) {
   const multi = useRef(false);
   /** Most touches seen at once in this sequence (window touchstart `e.touches.length`). A tap needs this to be 1. */
   const maxTouches = useRef(0);
+  /** A right-button press on the scene: a click without moving turns the tool off / deselects; a drag pans the view. */
+  const rightClick = useRef<{ id: number; start: Pt; moved: boolean } | null>(null);
 
   // Sandbox runtime status of code/tixy items -> server (so agents see their errors). Deduped per item.
   const sentStatus = useRef(new Map<string, string>());
@@ -250,6 +252,7 @@ export function SceneView({ baseId }: { baseId: string | null }) {
     }
     const ed = useEditor.getState();
     if (mousePan) {
+      rightClick.current = e.button === 2 ? { id: e.pointerId, start: p, moved: false } : null;
       if (ed.view3d) {
         g.current = { kind: 'dead' };
         return;
@@ -291,6 +294,8 @@ export function SceneView({ baseId }: { baseId: string | null }) {
     if (!pointers.current.has(e.pointerId)) return;
     const p = hostPt(e.clientX, e.clientY);
     pointers.current.set(e.pointerId, p);
+    const rc = rightClick.current;
+    if (rc && rc.id === e.pointerId && !rc.moved && dist(p, rc.start) >= TAP_SLOP_MOUSE) rc.moved = true;
     const cur = g.current;
     const ed = useEditor.getState();
     switch (cur.kind) {
@@ -390,6 +395,15 @@ export function SceneView({ baseId }: { baseId: string | null }) {
     const cancelled = e.type === 'pointercancel';
     const cur = g.current;
     const ed = useEditor.getState();
+    const rc = rightClick.current;
+    if (rc && rc.id === e.pointerId) {
+      rightClick.current = null;
+      if (!cancelled && !rc.moved) {
+        // Right-click: tool on -> back to select mode (Edit tab, same as the badge's Done); else deselect.
+        if (ed.sceneTool) ed.setTab('edit');
+        else ed.select(null);
+      }
+    }
     switch (cur.kind) {
       case 'tool':
         if (cur.id === e.pointerId) {
