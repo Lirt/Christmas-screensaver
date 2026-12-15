@@ -40,6 +40,11 @@
     "blurb": "Týn towers, stalls, big tree"
   },
   {
+    "id": "rink",
+    "name": "Hockey rink",
+    "blurb": "Free skating under the lights"
+  },
+  {
     "id": "workshop",
     "name": "Elf workshop",
     "blurb": "The North Pole factory"

@@ -283,8 +283,14 @@ Files in `content/`, served at `/content/...`.
 
 - **Base scenes:** `content/bases/<id>/` has `sky.svg`, `back.svg`, `middle.svg`, `front.svg` (1920x1080) and `base.json`:
   `{ id, name, description (for agents), palette, anchors }`. `content/bases/index.json` lists the bases in order with a
-  short `blurb` for the picker. Generated art uses no filters, text or animation and stays under about 30 KB a layer. Currently 15 bases:
-  village, forest, workshop, snowfield, tatras, telgart, stiavnica, bratislava, prague, hackerden, hackerlab, arctic, moon, underwater, beach.
+  short `blurb` for the picker. Generated art uses no filters or text and stays under about 30 KB a layer. Animation is
+  light: opacity / fill twinkles (cheap, see "Animated SVG") and at most one layer with a few small `animateTransform`
+  movers. Currently 16 bases:
+  village, forest, snowfield, tatras, telgart, stiavnica, bratislava, prague, rink, workshop, hackerden, hackerlab, arctic, moon, underwater, beach.
+- **Movers in base art** (workshop elves, rink skaters): the GL renderer re-rasters only the resting bounding box of
+  each animated element plus a margin, so a mover must stay inside it. The rink skaters glide back and forth (a short
+  `translate` loop with a discrete `scale(-1 1)` turn at each end) and each mover group holds a `fill="none"` rect
+  that spans its whole glide, which makes the measured box cover the path. The `?static=1` still is the resting pose.
 - **Anchors:** `{ name, kind: surface | area, x, y, w, h, layer, note }`. For a surface anchor `x, y` is where an item's bottom centre sits and
   `w` the usable width; for an area it is the centre of a `w` x `h` box. `resolveAt()` in `shared/anchors.ts` is the one
   placement code, used by both MCP and the editor.

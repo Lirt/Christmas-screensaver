@@ -38,7 +38,7 @@ and the app differ, the app wins.
 ## Glossary
 
 - **Scene**: what one nickname decorates. A base scene plus items.
-- **Base scene** (base): the ready-made background, 15 of them. It has 4 layers (sky, back, middle, front) and named anchors.
+- **Base scene** (base): the ready-made background, 16 of them. It has 4 layers (sky, back, middle, front) and named anchors.
 - **Stage**: the fixed 1920x1080 drawing area every scene uses, so it looks the same on a phone, a tile and the projector.
 - **Layer**: one of 4 planes (sky, back, middle, front). Items sit on a layer and have an order inside it.
 - **Item**: one thing in a scene. Kinds: sticker, svg, brush, lights, sketch, code, tixy. (An `image` kind exists in the data format, but nothing creates it.)
