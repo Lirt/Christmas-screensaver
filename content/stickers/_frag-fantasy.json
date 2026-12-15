@@ -1,0 +1,9 @@
+[
+  { "id": "angels", "name": "Angel choir", "tags": ["angels", "choir", "singing", "trumpet", "halo", "wings", "carol", "heaven"], "category": "Characters", "defaultWidth": 200 },
+  { "id": "pixie", "name": "Pixie", "tags": ["pixie", "fairy", "fae", "sparkle", "wings", "magic", "tiny", "flying"], "category": "Characters", "defaultWidth": 120 },
+  { "id": "sprite", "name": "Snow sprite", "tags": ["sprite", "ice", "snow", "spirit", "glow", "snowflake", "fairy", "frost"], "category": "Characters", "defaultWidth": 130 },
+  { "id": "yeti", "name": "Yeti", "tags": ["yeti", "abominable", "snowman", "monster", "furry", "waving", "scarf", "creature"], "category": "Characters", "defaultWidth": 170 },
+  { "id": "sasquatch", "name": "Sasquatch", "tags": ["sasquatch", "bigfoot", "monster", "furry", "santa hat", "feet", "creature", "ape"], "category": "Characters", "defaultWidth": 190 },
+  { "id": "kaiju", "name": "Kaiju", "tags": ["kaiju", "monster", "dinosaur", "lizard", "giant", "dragon", "santa hat", "snow"], "category": "Characters", "defaultWidth": 220 },
+  { "id": "candy-helper", "name": "Candy helper", "tags": ["helper", "worker", "factory", "candy", "chocolate", "lollipop", "sweets", "elf"], "category": "Characters", "defaultWidth": 130 }
+]
