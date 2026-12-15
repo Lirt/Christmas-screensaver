@@ -34,7 +34,7 @@ const INITIAL: CertUiState = { active: false, tool: 'walk', hasView: false, inVi
 
 /**
  * The Christmas surprise: a cute 2D Čert the admin steers around the wall. Walking is harmless; in a focused scene
- * he can smash things with coal hands (coal stays where he hit) or throw fire (hands and mouth in turn).
+ * he can throw coal (the ground cracks, things fly, coal stays) or throw fire (hands and mouth in turn).
  * Client-only; nothing is sent anywhere. See docs/spec/product.md.
  */
 export function ChristmasSurprise({
@@ -52,6 +52,7 @@ export function ChristmasSurprise({
   const [ui, setUi] = useState<CertUiState>(INITIAL);
   const overlayRef = useRef<HTMLDivElement>(null);
   const actorRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const ctrlRef = useRef<CertController | null>(null);
   const onExitedRef = useRef(onExited);
   onExitedRef.current = onExited;
@@ -66,11 +67,13 @@ export function ChristmasSurprise({
     if (!visible) return;
     const overlay = overlayRef.current;
     const actor = actorRef.current;
-    if (!overlay || !actor) return;
+    const canvas = canvasRef.current;
+    if (!overlay || !actor || !canvas) return;
     if (!ctrlRef.current) {
       ctrlRef.current = new CertController({
         overlay,
         actor,
+        canvas,
         getContainer: () => containerRef.current,
         stageSelector,
         focusSelector,
@@ -128,7 +131,7 @@ export function ChristmasSurprise({
       : tool === 'walk'
         ? 'Click to send him there'
         : tool === 'coal'
-          ? 'Click to smash with coal hands'
+          ? 'Click to throw coal'
           : `Click to throw fire (${ui.nextFire === 'hands' ? 'hands' : 'mouth'} next)`;
 
   // The classes of the overlay and the actor are owned by the controller: keep their className static here.
@@ -139,6 +142,7 @@ export function ChristmasSurprise({
           <CertSvg />
         </div>
       </div>
+      <canvas ref={canvasRef} className="cert-fx" aria-hidden="true" />
       {showBar ? (
         <div className="cert-bar" role="toolbar" aria-label="Christmas surprise controls">
           <div className="cert-bar__tools">

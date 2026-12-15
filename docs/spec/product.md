@@ -150,9 +150,15 @@ nothing is saved and nothing is sent to the server. Needs the PIN to switch on.
 - A small bar at the top: **Walk** (1), **Coal hands** (2), **Fire** (3), and **Call Čert here** (C) when he is
   not in the current view. A hint line says what a click does.
 - **Walking** is harmless. **Weapons** only work in the focus view (one scene), not in the grid.
-- **Coal hands:** click a point, he walks there and slams. Items within about 190 stage px fly off, the scene shakes, and coal lumps stay.
-- **Fire:** click a point, he throws fire from his hands or mouth, one after another. Hold the pointer down to keep firing. Items within about
-  210 px burn and turn charred, a second hit turns them to ash. Scorch marks fade.
+- He walks fast (about 640 px/s on a 1920 px wide wall); the walk cycle follows his speed and size so the feet keep up.
+- **Coal hands:** click a point, he throws a big coal lump from a distance (about a quarter of the wall's width; he only walks if he is
+  too close or too far). Where it lands the ground cracks into a crater (fades after about 10 s), rocks, coal bits, snow and dust fly,
+  the scene shakes, items within about 220 stage px fly off, items further out (to about 520 px) get knocked, tumble and settle back,
+  and coal lumps stay around the crater.
+- **Fire:** click a point, he throws fire from his hands (a fireball) or breathes it from his mouth, one after another. Hold the
+  pointer down to keep breathing fire at the pointer. Items within about 210 px burn and turn charred, a second hit turns them to ash.
+  Where fire lands, small flames burn for a few seconds, then smoke and a scorch mark fade.
+- The effects are canvas particles (flames with additive blending, embers, smoke, debris) with a cap that follows the quality tier.
 - Čert belongs to the view he was called into. Switching views leaves him behind. During the auto-tour he and the bar hide.
 - Damage is remembered per scene while the surprise is on, so it also shows on the grid tile. Turning it off: he waves, walks
   out, items fly back, char fades, coal pops away.
