@@ -531,6 +531,12 @@ button.ed-menu-item:focus-visible {
   transform-origin: 100% 0;
   padding: 8px;
   pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ed-layer-eye.ed-layer-open {
+  color: var(--navy);
 }
 .ed-layer-eye {
   pointer-events: auto;

@@ -69,7 +69,8 @@ Adding something never selects it. Tapping an item on the scene selects it and o
   gestures never select or move items by accident.
 - **Layers menu:** a popover with an eye and an "Only" button per layer, "All layers", and a 3D switch.
 - **3D view:** the four layers pull apart in 3D. Drag to orbit, pinch or wheel to zoom. Eye buttons float at each
-  layer to dim it. It is view only: nothing can be edited there.
+  layer to dim it, and next to each an "open" button that leaves 3D with only that layer shown (like "Only" in the
+  Layers menu), ready to edit. It is view only: nothing can be edited there.
 - **Undo and redo:** 100 steps. Undoing a delete brings the item back under a new id.
 - **Shortcuts (laptop):** Ctrl/Cmd+Z undo, Ctrl/Cmd+Shift+Z or Ctrl+Y redo, Ctrl/Cmd+S save, Delete, Ctrl/Cmd+D
   copy, arrows nudge 4 px (Shift 40), `[` and `]` order, H and V flip, 0 whole scene, Escape deselects or leaves 3D.

@@ -1,6 +1,7 @@
 // 3D view: an eye button (with the layer name when it fits) at the top-right corner of each layer plane. It lives in
 // the layer's 3D plane (Stage `layerExtra` slot), so it follows the tilt and orbit. Tap = show / hide the layer, the
 // same store action as the Layers popover. Hidden layers are drawn faint by the Stage; the button stays solid.
+// Next to it an "open" button: leave 3D with only that layer shown (new things then go on that layer).
 import { LAYERS, type Layer } from '@shared';
 import { LAYER_GAP_Z } from '../stage/Stage';
 import { useEditor } from './editorStore';
@@ -12,9 +13,20 @@ export function layerEyes(layer: Layer, k: number) {
   return <LayerEye layer={layer} k={k} />;
 }
 
-const GAP_NAMES = 104; // px between neighbouring buttons when each shows its name pill
-const GAP_ROUND = 52; // ... when they are round eye buttons with a 1-letter tag
-const PILL_W = 92;
+const OPEN_W = 40; // the round "open" button + its gap, left of the eye button
+const GAP_NAMES = 104 + OPEN_W; // px between neighbouring button pairs when each shows its name pill
+const GAP_ROUND = 52 + OPEN_W; // ... when they are round eye buttons with a 1-letter tag
+const PILL_W = 92 + OPEN_W;
+
+function OpenIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M13 4h7v7" />
+      <path d="M20 4l-9 9" />
+      <path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" />
+    </svg>
+  );
+}
 
 function LayerEye({ layer, k }: { layer: Layer; k: number }) {
   const shown = useEditor((s) => s.visibleLayers.includes(layer));
@@ -37,8 +49,23 @@ function LayerEye({ layer, k }: { layer: Layer; k: number }) {
     const { visibleLayers, setVisibleLayers } = useEditor.getState();
     setVisibleLayers(visibleLayers.includes(layer) ? visibleLayers.filter((l) => l !== layer) : [...visibleLayers, layer]);
   };
+  const open = () => {
+    const ed = useEditor.getState();
+    ed.setVisibleLayers([layer]);
+    ed.setView3d(false);
+  };
   return (
     <div className="ed-layer-eye-wrap" style={{ transform: `scale(${1 / k})`, paddingRight: 8 + steps * along }}>
+      <button
+        className="ed-layer-eye is-round ed-layer-open"
+        data-no-orbit
+        aria-label={`Open only the ${name} layer`}
+        title={`Open only ${name}`}
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={open}
+      >
+        <OpenIcon size={18} />
+      </button>
       <button
         className={`ed-layer-eye${shown ? '' : ' is-off'}${last ? ' is-last' : ''}${label ? '' : ' is-round'}`}
         data-no-orbit
