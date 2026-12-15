@@ -19,9 +19,11 @@
  *     gesture                 non-null while a pointer gesture runs on the scene (toolbar hides)
  *     sceneTool               the active one-finger tool (see below) or null
  *     undoCount, redoCount    entries on the undo stack / on the redo stack (undone changes)
+ *     historyRev              bumped after every undo/redo (live item editors re-read the item then)
+ *     editSub                 Edit tab sub-tab for tixy/code items: 'item' (Tixy/Code controls) or 'edit'; selecting resets it to 'item'
  *
  *   Store actions (call `useEditor.getState().x(...)`):
- *     setTab(tab)  toggleTab(tab)  setAiOpen(open)  setPanelOpen(open)  select(id | null)  
+ *     setTab(tab)  toggleTab(tab)  setAiOpen(open)  setPanelOpen(open)  select(id | null)  setEditSub(sub)
  *     setView3d(on)  zoomTo(z, anchor?)  zoomBy(f, anchor?)  panBy(dx, dy)  resetView() (whole)  goHome()  centerOn(stageX, stageY)
  *     setSceneTool(tool | null)  showToast(text)
  *
@@ -63,6 +65,8 @@ export type LayoutMode = 'portrait' | 'landscape' | 'laptop';
  * 'home' and 'whole' follow screen changes (rotation, panel open/close); 'free' keeps what the user set.
  */
 export type ViewMode = 'home' | 'whole' | 'free';
+/** Sub-tab of the Edit tab for a tixy or code item: its own controls ('item', shown first) or the common ones ('edit'). */
+export type EditSub = 'item' | 'edit';
 export type GestureKind = 'pan' | 'pinch' | 'move' | 'resize' | 'rotate' | 'tool';
 
 /** A rectangle in host (editor screen) px. */
@@ -123,6 +127,9 @@ export interface EditorState {
   toast: { id: number; text: string } | null;
   undoCount: number;
   redoCount: number;
+  /** Bumped after every undo and redo, so editors holding a draft of an item re-read it. */
+  historyRev: number;
+  editSub: EditSub;
 
   setTab: (tab: EditorTab) => void;
   /** Tab bar tap: open that tab, or collapse the panel if it is already the open tab (phones). */
@@ -130,7 +137,9 @@ export interface EditorState {
   /** The top-row AI button opens the MCP instructions dialog; Close / Escape / the backdrop close it. */
   setAiOpen: (open: boolean) => void;
   setPanelOpen: (open: boolean) => void;
+  /** Selecting another item (or none) shows the Tixy/Code sub-tab of the Edit tab first again. */
   select: (id: string | null) => void;
+  setEditSub: (sub: EditSub) => void;
   /** Back to automatic: each new thing goes on its natural layer (brushes/magic pen: front). */
   setView3d: (on: boolean) => void;
   /** Turns/tips/zooms the 3D stack (clamped). `live` = a drag is running (no easing). */
@@ -220,6 +229,8 @@ const initial = {
   toast: null as { id: number; text: string } | null,
   undoCount: 0,
   redoCount: 0,
+  historyRev: 0,
+  editSub: 'item' as EditSub,
 };
 
 /** What leaving the 3D view resets. */
@@ -240,8 +251,9 @@ export const useEditor = create<EditorState>()((set, get) => ({
   setAiOpen: (aiOpen) => set({ aiOpen }),
   setPanelOpen: (open) => set({ panelOpen: get().layout === 'laptop' ? true : open }),
   select: (id) => {
-    if (get().selectedId !== id) set({ selectedId: id });
+    if (get().selectedId !== id) set({ selectedId: id, editSub: 'item' });
   },
+  setEditSub: (editSub) => set({ editSub }),
   setView3d: (on) => {
     if (on) set({ ...settle(get().base, get().viewport, 1, { x: 0, y: 0 }), viewMode: 'whole', view3d: true, orbit: DEFAULT_ORBIT, selectedId: null });
     else set({ ...LEAVE_3D, ...homeState(get().base, get().viewport, get().homeZoom) });

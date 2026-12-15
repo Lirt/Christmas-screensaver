@@ -75,8 +75,10 @@ type InverseOp =
 
 interface UndoEntry {
   ops: InverseOp[];
-  /** Consecutive changes with the same key within COALESCE_MS share one entry (arrow nudges). */
+  /** Consecutive changes with the same key within `within` ms (default COALESCE_MS) share one entry (arrow nudges,
+   *  typing in the Edit tab's Tixy/Code sub-tab). */
   key?: string;
+  within?: number;
   at: number;
 }
 
@@ -90,14 +92,26 @@ function syncCounts() {
   useEditor.setState({ undoCount: stack.length, redoCount: redoStack.length });
 }
 
-function record(ops: InverseOp[], key?: string) {
+/** After an undo/redo: editors that keep a draft of an item (Edit tab, Tixy/Code) drop it and re-read the item. */
+function bumpHistory() {
+  useEditor.setState((s) => ({ historyRev: s.historyRev + 1 }));
+}
+
+function record(ops: InverseOp[], key?: string, within = COALESCE_MS) {
   const now = Date.now();
   const last = stack[stack.length - 1];
   redoStack.length = 0; // a new action ends the redo branch
-  if (key && last?.key === key && now - last.at < COALESCE_MS) {
+  if (key && last?.key === key && now - last.at < (last.within ?? COALESCE_MS)) {
     last.at = now; // keep the oldest inverse: undo goes back to before the whole run
+    // ...but a field the run had not touched yet still needs its value from before the run
+    for (const op of ops) {
+      if (op.type !== 'patch') continue;
+      const old = last.ops.find((o): o is Extract<InverseOp, { type: 'patch' }> => o.type === 'patch' && o.id === op.id);
+      if (!old) last.ops.push(op);
+      else old.fields = { ...op.fields, ...old.fields };
+    }
   } else {
-    stack.push({ ops, key, at: now });
+    stack.push({ ops, key, within, at: now });
     if (stack.length > MAX_UNDO) stack.shift();
   }
   syncCounts();
@@ -173,6 +187,7 @@ export async function undo(): Promise<boolean> {
   const mirror = await applyEntry(entry);
   if (mirror) redoStack.push(mirror);
   syncCounts();
+  bumpHistory();
   return true;
 }
 
@@ -188,6 +203,7 @@ export async function redo(): Promise<boolean> {
     if (stack.length > MAX_UNDO) stack.shift();
   }
   syncCounts();
+  bumpHistory();
   return true;
 }
 
@@ -281,6 +297,8 @@ export interface UpdateOptions {
   prev?: ItemPatch;
   /** Merge consecutive updates with the same key into one undo step (e.g. 'nudge:<id>'). */
   coalesceKey?: string;
+  /** How long after the previous update of the run the next one still merges (ms, default 1000). */
+  coalesceMs?: number;
   /** New svg markup (svg items). */
   svg?: string;
 }
@@ -292,7 +310,7 @@ export function updateItem(id: string, fields: ItemPatch, opts: UpdateOptions = 
   if (!cur) return;
   const prev: ItemPatch = opts.prev ?? pick(cur, Object.keys(fields) as (keyof ItemPatch)[]);
   patchItem(id, fields, opts.svg != null ? { svg: opts.svg } : undefined);
-  record([{ type: 'patch', id, fields: prev }], opts.coalesceKey);
+  record([{ type: 'patch', id, fields: prev }], opts.coalesceKey, opts.coalesceMs);
 }
 
 /** Several field-level changes (different items) as ONE undo step. No-op patches are skipped. */

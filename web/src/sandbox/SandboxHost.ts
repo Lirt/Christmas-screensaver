@@ -273,6 +273,9 @@ export class SandboxHost implements PoolClient {
       return;
     }
     rec.att.sig = sig;
+    // The worker reports the status again after every edit (also 'ok' after 'ok'): let it through, so a live
+    // editor (Edit tab, Tixy/Code) learns that the new source compiled.
+    rec.status = null;
     pool.clearHung(item.id);
     const { pixelW, pixelH } = pixelsFor(item, rec.reqCap, getQuality(), !!rec.onPixels);
     rec.pixelW = pixelW;

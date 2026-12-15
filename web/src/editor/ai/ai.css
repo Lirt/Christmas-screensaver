@@ -437,6 +437,17 @@
   user-select: text;
   -webkit-user-select: text;
 }
+.ai-problem .ai-problem-fix {
+  align-self: flex-start;
+  height: 32px;
+  margin-top: 4px;
+  background: #fff;
+  box-shadow: 0 3px 0 #f2b8b3;
+}
+/* Edit tab of a tixy / code item: the sub-tab folder sits flush under the item's panel title */
+.ed-edit-subs .ai-card > .ed-edit {
+  padding: 4px 2px 2px;
+}
 
 /* tixy */
 .ai-slider-label {

@@ -1,4 +1,5 @@
 // Drafts of the Gizmos tab. They live outside the components so switching editor tabs keeps what you typed.
+// Gizmos only adds new things; items already in the scene are edited live in the Edit tab (Tixy / Code sub-tab).
 import { create } from 'zustand';
 import type { TixyShape } from '@shared';
 import { CODE_STARTER, TIXY_EXAMPLES } from './examples';
@@ -20,7 +21,6 @@ export interface TixyDraft {
   rows: number;
   shape: TixyShape;
   colors: [string, string];
-  loadedId: string | null;
   /** Id of the example chip last used (for highlighting). */
   example: string | null;
 }
@@ -54,7 +54,6 @@ export const useAi = create<AiState>()((set) => ({
     rows: first.rows,
     shape: first.shape,
     colors: first.colors,
-    loadedId: null,
     example: first.id,
   },
   set: (p) => set(p),

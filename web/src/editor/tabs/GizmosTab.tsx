@@ -1,7 +1,7 @@
 // Gizmos tab (docs/spec/product.md): code and animated things. Three sub-tabs, one at a time: Tixy (default), Code and Paste.
-// Drafts live in ../ai/aiStore.ts and survive switching editor tabs. "Edit tixy" in the Edit tab opens this tab on the
-// Tixy sub-tab, which loads the selected item when it mounts; Code never binds to an item. The MCP instructions are not here:
-// the top-row AI button opens them in a dialog (../ai/AiDialog.tsx).
+// Drafts live in ../ai/aiStore.ts and survive switching editor tabs. Add-only: nothing here binds to the selection; a
+// tixy or code item in the scene is edited live in the Edit tab's Tixy / Code sub-tab (the controls are shared). The MCP
+// instructions are not here: the top-row AI button opens them in a dialog (../ai/AiDialog.tsx).
 import { useEffect, useRef } from 'react';
 import { useAi, type AiSub } from '../ai/aiStore';
 import { PasteSection } from '../ai/PasteSection';
