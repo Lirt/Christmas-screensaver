@@ -38,6 +38,15 @@ export interface ItemBase {
   h: number;
   rot: number;
   flip: boolean;
+  /**
+   * 3D lean, degrees, -MAX_TILT..MAX_TILT (absent = 0 = flat, exactly as without it). tiltX turns the item around its
+   * horizontal centre line: positive tips the top edge back (away from the viewer), like a sign leaning back.
+   * tiltY turns it around its vertical centre line: positive swings the right edge back, like a door opening.
+   * Drawn with perspective (the far edge gets smaller), around the item's centre, before `rot` (which stays a turn in
+   * the picture plane) and after `flip` (which only mirrors the picture). docs/spec/architecture.md "Item tilt".
+   */
+  tiltX?: number;
+  tiltY?: number;
   effects: Effect[];
   /** code/tixy runtime status: 'ok' | 'error: ...' | 'paused: ...'. */
   status?: string | null;

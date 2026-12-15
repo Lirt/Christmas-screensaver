@@ -65,6 +65,13 @@ body.ed-lock {
   outline-color: rgba(255, 255, 255, 0.85);
   pointer-events: none;
 }
+/* The flat (untilted) box of a tilted item: where the handles are. */
+.ed-sel-flat {
+  position: absolute;
+  border-style: dotted;
+  border-color: rgba(23, 50, 92, 0.45);
+  pointer-events: none;
+}
 .ed-sel-stem {
   position: absolute;
   background: #17325c;
@@ -1176,6 +1183,93 @@ button.ed-menu-item:focus-visible {
   accent-color: #d7322a;
   height: 28px;
   touch-action: pan-x;
+}
+/* 3D tilt group (TiltControls): a header with the "Flat" reset, then two compact slider rows. */
+.ed-tilt {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.ed-tilt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ed-soft-btn.ed-tilt-reset {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+  box-shadow: 0 2px 0 #cbe3f3;
+}
+.ed-tilt-reset:disabled {
+  opacity: 0.45;
+}
+.ed-tilt-row {
+  gap: 8px;
+}
+/* Tilt slider: a plain rail, a red fill from the centre (0) to the thumb and a tick at 0, all drawn as background
+   layers of the input. --a / --b (0..1, set inline) are the fill's ends; the thumb centre runs from --t/2 to
+   100% - --t/2, so the stops use the same mapping. */
+.ed-slider input.ed-tilt-range {
+  --t: 20px;
+  --rail: linear-gradient(#dbe7f2, #dbe7f2) center / 100% 6px no-repeat;
+  -webkit-appearance: none;
+  appearance: none;
+  background:
+    linear-gradient(rgba(23, 50, 92, 0.55), rgba(23, 50, 92, 0.55)) center / 2px 14px no-repeat,
+    linear-gradient(
+        to right,
+        transparent calc(var(--t) / 2 + (100% - var(--t)) * var(--a, 0.5)),
+        #d7322a 0,
+        #d7322a calc(var(--t) / 2 + (100% - var(--t)) * var(--b, 0.5)),
+        transparent 0
+      )
+      center / 100% 6px no-repeat,
+    var(--rail);
+}
+.ed-tilt-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--t);
+  height: var(--t);
+  border-radius: 50%;
+  background: #d7322a;
+  border: 3px solid #fff;
+  box-shadow: 0 1px 3px rgba(23, 50, 92, 0.45);
+}
+.ed-tilt-range::-moz-range-thumb {
+  width: var(--t);
+  height: var(--t);
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: #d7322a;
+  border: 3px solid #fff;
+  box-shadow: 0 1px 3px rgba(23, 50, 92, 0.45);
+}
+.ed-tilt-range::-moz-range-track {
+  background: transparent;
+}
+.ed-tilt-range:disabled {
+  opacity: 0.6;
+}
+.ed-tilt-range:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.ed-tilt-name {
+  flex: none;
+  width: 52px;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.ed-tilt-val {
+  flex: none;
+  width: 34px;
+  text-align: right;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
 }
 .ed-row {
   display: flex;

@@ -9,7 +9,7 @@ import { getQuality, type Quality } from '../quality';
 import { loadSvgInfo, peekSvgInfo, stillSrc } from '../svgInfo';
 import { defaultSvgSrc } from '../ItemView';
 import { begin, beginSolo, createTexture, drawQuad, getGl, glCanvasElement, present, upload, uploadPixels, deleteTexture, type PresentTarget } from './context';
-import { addFxBounce, around, effectPose, haloOpacity, itemMatrix, itemPhase, mul, scale as scaleM, translate, type Mat } from './effects';
+import { addFxBounce, around, effectPose, haloOpacity, itemMatrix, itemPhase, matScale, mul, scale as scaleM, translate, type Mat } from './effects';
 import { loadImage, rasterGlowLight, rasterMissing, rasterPicture, rasterShadow, rasterSketch, rasterSky, rasterSprite, rasterSvgBody } from './raster';
 import { animSource } from './svgAnim';
 import { evalTiming, peekBasePlan, type BasePlan } from './baseAnim';
@@ -413,7 +413,7 @@ export class GlScene {
           const effects = it.effects?.length ? it.effects : [];
           e = {
             item: it,
-            base: itemMatrix(it.x, it.y, it.w, it.h, it.rot, !!it.flip),
+            base: itemMatrix(it.x, it.y, it.w, it.h, it.rot, !!it.flip, it.tiltX || 0, it.tiltY || 0),
             effects,
             phase: itemPhase(it.id),
             parts: null,
@@ -589,8 +589,7 @@ export class GlScene {
     const drawTex = (req: TexReq, m: Mat, rect: Rect, alpha: number, res = 1, anim = false) => {
       const [rw, rh] = rectSize(rect);
       // needed px: the rect's size on the canvas
-      const sx = Math.hypot(m[0], m[1]);
-      const sy = Math.hypot(m[2], m[3]);
+      const [sx, sy] = matScale(m, rect[0], rect[1], rw, rh);
       const e: TexEntry | null = lookup(req, rw * sx * res, rh * sy * res, settled, now);
       if (!e || !e.tex) return;
       if (anim && t !== null) {
@@ -712,8 +711,7 @@ export class GlScene {
    */
   private drawNative(stillReq: TexReq, src0: string, still: string, plan: BasePlan, M: Mat, rect: Rect, alpha: number, settled: boolean, now: number, t: number | null): boolean {
     const [rw0, rh0] = rectSize(rect);
-    const kx = Math.hypot(M[0], M[1]);
-    const ky = Math.hypot(M[2], M[3]);
+    const [kx, ky] = matScale(M, rect[0], rect[1], rw0, rh0);
     const ux = rw0 / plan.vw; // item px per SVG unit
     const uy = rh0 / plan.vh;
     const [cx, cy, cw, ch] = plan.crop;

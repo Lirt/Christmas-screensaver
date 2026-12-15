@@ -106,4 +106,4 @@ BASE_URL=http://localhost:3201 SCENES_FILE=/tmp/perf-scenes.json [TRACE=1] [CPU=
 ```
 
 Unit tests exist for scoring (`npx tsx --test server/vote-score.test.ts`) and sync merging
-(`npx tsx --test web/src/sync/merge.test.ts`). There is no `npm test` script.
+(`npx tsx --test web/src/sync/merge.test.ts`) and the item schema's tilt limits (`npx tsx --test shared/schemas.test.ts`). There is no `npm test` script.

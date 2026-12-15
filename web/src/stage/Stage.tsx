@@ -17,6 +17,7 @@ import { LAYERS, SANDBOX, STAGE_H, STAGE_W, baseLayerUrl, type Item, type Layer,
 import { ItemView, defaultSvgSrc } from './ItemView';
 import { SandboxProvider } from '../sandbox';
 import { computeFit, type StageFit, type ViewTransform } from './geometry';
+import { itemTransform } from './tilt';
 import { useQuality } from './quality';
 import { stillSrc, useSvgInfo } from './svgInfo';
 import { glForGrid, useRenderer } from './gl/renderer';
@@ -446,7 +447,7 @@ const HitBox = memo(function HitBox({ item, onPointerDown }: { item: Item; onPoi
         width: item.w,
         height: item.h,
         pointerEvents: 'auto',
-        transform: `translate(${item.x - item.w / 2}px, ${item.y - item.h / 2}px) rotate(${item.rot || 0}deg)${item.flip ? ' scaleX(-1)' : ''}`,
+        transform: itemTransform(item),
       }}
       onPointerDown={(e) => onPointerDown(item, e)}
     />
@@ -468,7 +469,7 @@ function GlBadges({ items, status }: { items: Item[]; status: Record<string, str
             style={{
               width: it.w,
               height: it.h,
-              transform: `translate(${it.x - it.w / 2}px, ${it.y - it.h / 2}px) rotate(${it.rot || 0}deg)`,
+              transform: itemTransform(it, false),
             }}
           >
             <div className="stage-code-badge">{status[it.id]}</div>

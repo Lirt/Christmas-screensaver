@@ -1,4 +1,4 @@
-// Edit tab (docs/spec/product.md): selected item's name and layer, effect picker, layer, flip. Size, turn, order, copy and
+// Edit tab (docs/spec/product.md): selected item's name and layer, effect picker, layer, 3D tilt, flip. Size, turn, order, copy and
 // delete live on the item in the scene (handles + floating toolbar). A tixy or code item gets two folder sub-tabs (the
 // Gizmos look): "Tixy" / "Code" (shown first: its controls, bound to the item, every change applies at once) and "Edit"
 // (the common controls below).
@@ -12,6 +12,7 @@ import '../ai/ai.css';
 import { flipH, flipV, moveToLayer, updateItem } from '../actions';
 import { LAYER_NAMES, itemName } from '../stickers';
 import { SketchHint } from './SketchHint';
+import { TiltControls } from './TiltControls';
 
 const FX: { id: Effect; name: string }[] = [
   { id: 'sway', name: 'Sway' },
@@ -34,7 +35,7 @@ export function EditTab() {
           <path d="M5 3l14 8-6 1.5L10 19z" />
         </svg>
         <div className="ed-empty-title">Nothing selected</div>
-        <div className="ed-empty-text">Tap something in the scene to give it an effect, flip it or move it to another layer.</div>
+        <div className="ed-empty-text">Tap something in the scene to give it an effect, tilt or flip it, or move it to another layer.</div>
       </div>
     );
   }
@@ -47,6 +48,7 @@ export function EditTab() {
           Magic box <span>· waiting for your AI agent</span>
         </div>
         <SketchHint id={item.id} multiline />
+        <TiltControls item={item} />
       </div>
     );
   }
@@ -92,7 +94,7 @@ function GizmoItemEdit({ item }: { item: Extract<Item, { kind: 'tixy' | 'code' }
   );
 }
 
-/** The common controls: title, problem (tixy/code), effect, layer, flips. */
+/** The common controls: title, problem (tixy/code), effect, layer, 3D tilt, flips. */
 function ItemEdit({ item }: { item: Exclude<Item, { kind: 'sketch' }> }) {
   const readOnly = useEditor((s) => s.readOnly);
   const hasFx = item.kind !== 'tixy';
@@ -149,6 +151,7 @@ function ItemEdit({ item }: { item: Exclude<Item, { kind: 'sketch' }> }) {
           ))}
         </div>
       </div>
+      <TiltControls item={item} />
       <div className="ed-actions">
         <button className="ed-soft-btn" onClick={() => flipH(item.id)} disabled={readOnly} aria-label="Flip sideways" title="Flip sideways (H)">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

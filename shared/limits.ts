@@ -5,6 +5,8 @@ export const STAGE_W = 1920;
 export const STAGE_H = 1080;
 
 export const MAX_ITEMS_PER_SCENE = 300;
+/** Item tilt (`tiltX`, `tiltY`, degrees): at most this far either way, so a tilted item never turns edge-on. */
+export const MAX_TILT = 70;
 export const MAX_SVG_BYTES = 150 * 1024;
 export const MAX_SVG_ELEMENTS = 5000;
 export const MAX_SVG_BYTES_PER_SCENE = 3 * 1024 * 1024;
