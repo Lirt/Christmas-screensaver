@@ -211,7 +211,7 @@ Every call updates `agent_at`, which lights "Agent connected".
 |---|---|
 | `get_my_scene` | Base description, anchors, layers, items with status, vote state, the layer the user picked |
 | `get_guide` | Longer how-to: style, svg, code, tixy, placement |
-| `list_stickers` | Search the library |
+| `list_stickers` | Search the library (same matcher as the Add tab: `stickerMatches` in `shared/search.ts`, case- and diacritics-insensitive, also over the Slovak `sk` words) |
 | `add_sticker`, `add_svg`, `add_code`, `add_tixy` | Add things. Code and tixy are compiled (never run) first, so syntax errors come back |
 | `update_item`, `delete_item` | Fix or remove |
 | `get_sketches` | Each sketch: box, nearest anchor, description, strokes as one SVG path |
@@ -302,7 +302,7 @@ Files in `content/`, served at `/content/...`.
 - **Anchors:** `{ name, kind: surface | area, x, y, w, h, layer, note }`. For a surface anchor `x, y` is where an item's bottom centre sits and
   `w` the usable width; for an area it is the centre of a `w` x `h` box. `resolveAt()` in `shared/anchors.ts` is the one
   placement code, used by both MCP and the editor.
-- **Stickers:** `content/stickers/<id>.svg` plus `stickers.json`, a list of `{ id, name, tags, category, defaultWidth }`.
-  136 stickers in the categories Characters, People, Animals, Decor, Food, Scenery, Geeky and Weather (the editor adds "All", the default, and "My creations"). The first eight entries are the headline stickers (tree, star, gift, snowman, reindeer, sleigh, gingerbread, laptop-santa-hat) so they show first under "All".
+- **Stickers:** `content/stickers/<id>.svg` plus `stickers.json`, a list of `{ id, name, tags, sk, category, defaultWidth }`
+  (`sk`: Slovak search words with diacritics, never displayed). 137 stickers in the categories Characters, People, Animals, Decor, Food, Scenery, Geeky and Weather (the editor adds "All", the default, and "My creations"). The first eight entries are the headline stickers (tree, star, gift, snowman, reindeer, sleigh, gingerbread, laptop-santa-hat) so they show first under "All".
 - **Preview tool:** `content/preview.html` (open `/content/preview.html`) shows any base with its anchors drawn over it, and all stickers. Use it after changing content.
 - To swap or add a base: add the folder, add it to `index.json`. No code change.

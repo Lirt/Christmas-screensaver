@@ -359,7 +359,7 @@ export function buildServer(sceneId: string): McpServer {
   tool(
     'list_stickers',
     'List the ready-made sticker library (id, name, tags, category, default width). Stickers are the quickest way to add something nice; use add_sticker with the id.',
-    { query: z.string().optional().describe('Optional search words matched against id, name, tags and category, e.g. "tree" or "animal".') },
+    { query: z.string().optional().describe('Optional search words matched against id, name, tags, category and Slovak words (case and diacritics ignored), e.g. "tree", "animal" or "stromček".') },
     true,
     ({ query }) => {
       const list = searchStickers(query).map((s) => ({ id: s.id, name: s.name, tags: s.tags, category: s.category, defaultWidth: s.defaultWidth }));
