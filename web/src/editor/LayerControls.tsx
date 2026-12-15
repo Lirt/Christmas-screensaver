@@ -126,20 +126,6 @@ export function LayersMenu() {
                   onOnly={() => set([l])}
                 />
               ))}
-              <div className="ed-combo-sep" aria-hidden="true" />
-              <button
-                role="switch"
-                aria-checked={view3d}
-                className="ed-menu-item ed-combo-row"
-                onClick={() => {
-                  setOpen(false); // show the scene, not the popover
-                  useEditor.getState().setView3d(!view3d);
-                }}
-              >
-                <StackIcon size={20} />
-                3D view
-                <span className={`ed-combo-switch${view3d ? ' is-on' : ''}`} aria-hidden="true" />
-              </button>
             </div>
           </>
         ) : null}

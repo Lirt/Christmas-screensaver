@@ -483,7 +483,19 @@
 }
 .ai-colour-name {
   flex: 1;
+  min-width: 0;
   text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The compact pair in the Tixy top row: no chevron, so "Above 0" / "Below 0" fit on one line on phones. */
+.ai-top .ai-colour-btn {
+  padding: 0 8px;
+  gap: 6px;
+}
+.ai-top .ai-colour-btn > svg {
+  display: none;
 }
 .ai-colour-dot {
   flex: none;

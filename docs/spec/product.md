@@ -67,7 +67,7 @@ Adding something never selects it. Tapping an item on the scene selects it and o
   scene turns the active tool (brush, magic pen) off, or deselects the selected item when no tool is active; the browser
   context menu is suppressed on the scene. Two-finger
   gestures never select or move items by accident.
-- **Layers menu:** a popover with an eye and an "Only" button per layer, "All layers", and a 3D switch.
+- **Layers menu:** a popover with an eye and an "Only" button per layer, and "All layers". The 3D view has its own round button next to it.
 - **3D view:** the four layers pull apart in 3D. Drag to orbit, pinch or wheel to zoom. Eye buttons float at each
   layer to dim it, and next to each an "open" button that leaves 3D with only that layer shown (like "Only" in the
   Layers menu), ready to edit. It is view only: nothing can be edited there.

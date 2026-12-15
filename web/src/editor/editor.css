@@ -449,41 +449,6 @@ button.ed-menu-item:focus-visible {
   text-decoration: line-through;
   text-decoration-thickness: 2px;
 }
-.ed-combo-sep {
-  height: 2px;
-  margin: 4px 4px;
-  border-radius: 2px;
-  background: #e3eef7;
-  flex: none;
-}
-.ed-combo-switch {
-  width: 40px;
-  height: 24px;
-  margin-left: auto;
-  flex: none;
-  border-radius: 999px;
-  background: #cbe3f3;
-  position: relative;
-  transition: background-color 0.15s ease;
-}
-.ed-combo-switch::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(23, 50, 92, 0.3);
-  transition: transform 0.15s var(--ease-pop, ease);
-}
-.ed-combo-switch.is-on {
-  background: #ffc531;
-}
-.ed-combo-switch.is-on::after {
-  transform: translateX(16px);
-}
 .ed-combo-only {
   flex: none;
   height: 40px;
