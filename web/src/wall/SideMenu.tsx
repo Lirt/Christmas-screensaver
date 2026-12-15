@@ -78,7 +78,6 @@ export function SideMenu() {
               );
             })}
           </div>
-          <div className="wall-menu__hint">Click a name to focus, again to go back. The eye hides, the bin removes (PIN).</div>
         </>
       ) : null}
     </aside>

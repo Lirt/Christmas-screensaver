@@ -109,7 +109,8 @@
 
 /* ---------- side menu ---------- */
 .wall-menu {
-  width: calc(120 * var(--u));
+  /* wide enough for real nicknames: 260px on a laptop, up to 320px on a big projector; never more than ~46% of a phone */
+  width: min(46vw, clamp(260px, calc(200 * var(--u)), 320px));
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -226,12 +227,6 @@
 .wall-menu__eye--trash {
   width: calc(22 * var(--u));
   color: var(--red);
-}
-.wall-menu__hint {
-  padding: 0 calc(4 * var(--u));
-  font-size: calc(10 * var(--u));
-  font-weight: 700;
-  color: var(--ink-2);
 }
 
 /* ---------- grid + tiles ---------- */
