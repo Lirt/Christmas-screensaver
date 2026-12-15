@@ -5,6 +5,16 @@
     "blurb": "Cottages under the Tatras"
   },
   {
+    "id": "valley",
+    "name": "Mountain village",
+    "blurb": "A village seen from the hill"
+  },
+  {
+    "id": "room",
+    "name": "Cozy room",
+    "blurb": "Fireplace, tree and a sleepy cat"
+  },
+  {
     "id": "forest",
     "name": "Winter forest",
     "blurb": "Night pines, frozen lake"
@@ -20,6 +30,11 @@
     "blurb": "Stone hut below Tatra peaks"
   },
   {
+    "id": "strbske-pleso",
+    "name": "Štrbské Pleso",
+    "blurb": "Frozen tarn under the Tatras"
+  },
+  {
     "id": "telgart",
     "name": "Telgárt viaduct",
     "blurb": "Stone viaduct, little red train"
@@ -28,6 +43,16 @@
     "id": "stiavnica",
     "name": "Banská Štiavnica calvary",
     "blurb": "Calvary hill, snowy forest"
+  },
+  {
+    "id": "cicmany",
+    "name": "Čičmany",
+    "blurb": "Painted log houses in snow"
+  },
+  {
+    "id": "bojnice",
+    "name": "Bojnice castle",
+    "blurb": "Fairy-tale castle, snowy park"
   },
   {
     "id": "bratislava",
@@ -50,6 +75,11 @@
     "blurb": "The North Pole factory"
   },
   {
+    "id": "inventor-lab",
+    "name": "Inventor's castle lab",
+    "blurb": "Cookie machine, ice angel, gears"
+  },
+  {
     "id": "hackerden",
     "name": "Cosy hacker room",
     "blurb": "Coder attic, cat, bare tree"
@@ -65,6 +95,11 @@
     "blurb": "Aurora, igloo and husky"
   },
   {
+    "id": "domica",
+    "name": "Domica cave",
+    "blurb": "Underground river and dripstones"
+  },
+  {
     "id": "moon",
     "name": "On the Moon",
     "blurb": "Lilac craters, toy rocket"
@@ -78,5 +113,10 @@
     "id": "beach",
     "name": "Palm beach Christmas",
     "blurb": "Sunset palms, Santa chair"
+  },
+  {
+    "id": "halloween",
+    "name": "Halloween town",
+    "blurb": "Crooked houses, Santa pumpkin"
   }
 ]
