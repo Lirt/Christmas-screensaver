@@ -55,8 +55,8 @@ interface Held {
   op?: Animation;
   /** Filter animation holding a burnt item charred. */
   fl?: Animation;
-  /** Where a flown item ended up (item-local px), for the way back. */
-  flight?: { x: number; y: number; rot: number; s: number };
+  /** Where a flown item ended up (item-local px, or stage px when `screen`), for the way back. */
+  flight?: { x: number; y: number; rot: number; s: number; screen?: boolean };
 }
 
 export interface Hit {
@@ -88,11 +88,17 @@ function parseTransform(t: string) {
     y: tr ? parseFloat(tr[2]!) : 0,
     rot: rot ? parseFloat(rot[1]!) : 0,
     flip: /scaleX\(\s*-1\s*\)/.test(t),
+    /** 3D-tilted item (tilt.ts): moves go on the `translate` property, i.e. in the stage plane, not in its tilted plane. */
+    tilted: /rotate[XY]\(/.test(t),
   };
 }
 
 const tf = (x: number, y: number, rot: number, s: number) =>
   `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${rot.toFixed(1)}deg) scale(${s.toFixed(3)})`;
+/** A move keyframe. `screen` (tilted items): x, y are stage px on the `translate` property (applied before the item's
+ *  own transform, so the flight stays in the picture plane and never runs into the item's perspective). */
+const mv = (screen: boolean | undefined, x: number, y: number, rot: number, s: number, more?: Keyframe): Keyframe =>
+  screen ? { ...more, transform: tf(0, 0, rot, s), translate: `${x.toFixed(1)}px ${y.toFixed(1)}px` } : { ...more, transform: tf(x, y, rot, s) };
 
 /** Coal lump shapes (viewBox 0 0 40 34): body, a lighter facet, a shine. */
 const COAL_SHAPES = [
@@ -258,9 +264,9 @@ export class Damage {
         if (!reduced) {
           const kf = f
             ? [
-                { transform: tf(f.x, f.y, f.rot, f.s), easing: 'cubic-bezier(.3,.6,.3,1)' },
-                { transform: tf(f.x * 0.3, Math.min(f.y, 0) * 0.4 - 90, f.rot * 0.2, 1.1), offset: 0.62, easing: 'cubic-bezier(.4,0,.6,1)' },
-                { transform: tf(0, 0, 0, 1) },
+                mv(f.screen, f.x, f.y, f.rot, f.s, { easing: 'cubic-bezier(.3,.6,.3,1)' }),
+                mv(f.screen, f.x * 0.3, Math.min(f.y, 0) * 0.4 - 90, f.rot * 0.2, 1.1, { offset: 0.62, easing: 'cubic-bezier(.4,0,.6,1)' }),
+                mv(f.screen, 0, 0, 0, 1),
               ]
             : [{ transform: tf(0, -160, 0, 0.6) }, { transform: tf(0, 12, 0, 1.06), offset: 0.7 }, { transform: tf(0, 0, 0, 1) }];
           this.track(el.animate(kf, { duration: dur, delay, fill: 'backwards', composite: 'add' }));
@@ -384,17 +390,17 @@ export class Damage {
     const vx = ux * mag + rand(-160, 160);
     const vy = uy * mag * 0.45 + rand(350, 700); // gravity: they end up falling
     const peak = -rand(220, 420);
-    const [fx, fy] = this.toLocal(p, vx, vy);
-    const [mx, my] = this.toLocal(p, vx * 0.5, peak);
+    const [fx, fy] = p.tilted ? [vx, vy] : this.toLocal(p, vx, vy);
+    const [mx, my] = p.tilted ? [vx * 0.5, peak] : this.toLocal(p, vx * 0.5, peak);
     const rot = (Math.random() < 0.5 ? -1 : 1) * rand(240, 720);
     const s = rand(0.45, 1.1);
     const dur = rand(900, 1300);
-    h.flight = { x: fx, y: fy, rot, s };
+    h.flight = { x: fx, y: fy, rot, s, screen: p.tilted };
     const a = el.animate(
       [
-        { transform: tf(0, 0, 0, 1), easing: 'cubic-bezier(.2,.7,.4,1)' },
-        { transform: tf(mx, my, rot * 0.45, 1.12), offset: 0.38, easing: 'cubic-bezier(.55,0,.9,.55)' },
-        { transform: tf(fx, fy, rot, s) },
+        mv(p.tilted, 0, 0, 0, 1, { easing: 'cubic-bezier(.2,.7,.4,1)' }),
+        mv(p.tilted, mx, my, rot * 0.45, 1.12, { offset: 0.38, easing: 'cubic-bezier(.55,0,.9,.55)' }),
+        mv(p.tilted, fx, fy, rot, s),
       ],
       { duration: dur, delay, fill: 'forwards', composite: 'add' },
     );
@@ -421,17 +427,19 @@ export class Damage {
     const push = rand(70, 170) * s;
     const up = rand(110, 240) * s;
     const rot = (Math.random() < 0.5 ? -1 : 1) * rand(25, 85) * s;
-    const [ax, ay] = this.toLocal(p, ux * push * 0.55, uy * push * 0.2 - up);
-    const [bx, by] = this.toLocal(p, ux * push, uy * push * 0.35);
-    const [cx, cy] = this.toLocal(p, ux * push * 1.08, uy * push * 0.35 - up * 0.18);
+    const loc = (x: number, y: number): [number, number] => (p.tilted ? [x, y] : this.toLocal(p, x, y));
+    const [ax, ay] = loc(ux * push * 0.55, uy * push * 0.2 - up);
+    const [bx, by] = loc(ux * push, uy * push * 0.35);
+    const [cx, cy] = loc(ux * push * 1.08, uy * push * 0.35 - up * 0.18);
+    const T = p.tilted;
     const a = el.animate(
       [
-        { transform: tf(0, 0, 0, 1), easing: 'cubic-bezier(.2,.7,.4,1)' },
-        { transform: tf(ax, ay, rot * 0.6, 1.06), offset: 0.3, easing: 'cubic-bezier(.6,0,.9,.5)' },
-        { transform: tf(bx, by, rot, 0.94), offset: 0.52, easing: 'ease-out' },
-        { transform: tf(cx, cy, rot * 0.9, 1.02), offset: 0.62, easing: 'ease-in' },
-        { transform: tf(bx, by, rot * 0.92, 1), offset: 0.72, easing: 'cubic-bezier(.5,0,.3,1)' },
-        { transform: tf(0, 0, 0, 1) },
+        mv(T, 0, 0, 0, 1, { easing: 'cubic-bezier(.2,.7,.4,1)' }),
+        mv(T, ax, ay, rot * 0.6, 1.06, { offset: 0.3, easing: 'cubic-bezier(.6,0,.9,.5)' }),
+        mv(T, bx, by, rot, 0.94, { offset: 0.52, easing: 'ease-out' }),
+        mv(T, cx, cy, rot * 0.9, 1.02, { offset: 0.62, easing: 'ease-in' }),
+        mv(T, bx, by, rot * 0.92, 1, { offset: 0.72, easing: 'cubic-bezier(.5,0,.3,1)' }),
+        mv(T, 0, 0, 0, 1),
       ],
       { duration: rand(1300, 1650), delay: 40 + (1 - str) * 160, composite: 'add' },
     );

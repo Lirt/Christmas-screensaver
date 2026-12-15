@@ -2,7 +2,7 @@
 // and a "Flat" reset. Dragging previews the tilt live (setDragPreview, nothing sent); the value is committed when the
 // finger lets go, a key is released, the slider loses focus, or 400 ms after the last change (assistive tech). The
 // commits of one fiddling session share one undo step (coalesceKey).
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { MAX_TILT, type Item } from '@shared';
 import { setDragPreview, useSceneStore } from '../../sync';
 import { useEditor } from '../editorStore';
@@ -10,15 +10,23 @@ import { normTilt, updateItem } from '../actions';
 
 type Tilt = { tiltX: number; tiltY: number };
 const COMMIT_IDLE_MS = 400;
-/** Within this many degrees of 0 the slider snaps to flat (easy to get back to exactly 0 by hand). */
+/** While dragging, within this many degrees of 0 the slider snaps to flat (easy to get back to exactly 0 by hand).
+ *  Keys and assistive tech step exactly (from 0 a snap would never let them leave it). */
 const SNAP = 2;
 
 const tiltOf = (it: Item | undefined): Tilt => ({ tiltX: it?.tiltX || 0, tiltY: it?.tiltY || 0 });
+
+/** The slider's fill runs from the centre (0) to the thumb: its two ends as fractions of the track (editor.css). */
+function fill(v: number): CSSProperties {
+  const f = (v + MAX_TILT) / (2 * MAX_TILT);
+  return { '--a': Math.min(0.5, f), '--b': Math.max(0.5, f) } as CSSProperties;
+}
 
 export function TiltControls({ item }: { item: Item }) {
   const readOnly = useEditor((s) => s.readOnly);
   const pending = useRef<{ id: string; prev: Tilt; next: Tilt } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dragging = useRef(false);
 
   const commit = () => {
     if (timer.current) clearTimeout(timer.current);
@@ -38,7 +46,7 @@ export function TiltControls({ item }: { item: Item }) {
 
   const set = (key: keyof Tilt, raw: number) => {
     let v = normTilt(raw);
-    if (Math.abs(v) <= SNAP) v = 0;
+    if (dragging.current && Math.abs(v) <= SNAP) v = 0;
     if (!pending.current || pending.current.id !== item.id) {
       commit();
       const cur = tiltOf(useSceneStore.getState().items[item.id]);
@@ -52,7 +60,17 @@ export function TiltControls({ item }: { item: Item }) {
 
   const { tiltX, tiltY } = tiltOf(item);
   const flat = !tiltX && !tiltY;
-  const commitProps = { onPointerUp: commit, onPointerCancel: commit, onKeyUp: commit, onBlur: commit };
+  const endDrag = () => {
+    dragging.current = false;
+    commit();
+  };
+  const commitProps = {
+    onPointerDown: () => void (dragging.current = true),
+    onPointerUp: endDrag,
+    onPointerCancel: endDrag,
+    onKeyUp: commit,
+    onBlur: commit,
+  };
 
   return (
     <div className="ed-tilt" role="group" aria-label="3D tilt">
@@ -86,6 +104,8 @@ export function TiltControls({ item }: { item: Item }) {
           max={MAX_TILT}
           step={1}
           value={tiltX}
+          className="ed-tilt-range"
+          style={fill(tiltX)}
           disabled={readOnly}
           aria-label="Lean back or forward"
           aria-valuetext={tiltX === 0 ? 'upright' : `${Math.abs(tiltX)} degrees ${tiltX > 0 ? 'back' : 'forward'}`}
@@ -105,6 +125,8 @@ export function TiltControls({ item }: { item: Item }) {
           max={MAX_TILT}
           step={1}
           value={tiltY}
+          className="ed-tilt-range"
+          style={fill(tiltY)}
           disabled={readOnly}
           aria-label="Turn left or right"
           aria-valuetext={tiltY === 0 ? 'facing you' : `${Math.abs(tiltY)} degrees, ${tiltY > 0 ? 'right' : 'left'} side back`}

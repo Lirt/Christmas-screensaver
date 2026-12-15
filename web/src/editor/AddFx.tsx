@@ -9,6 +9,7 @@
 // Only transform/opacity are animated, in small elements sized to the item (no full-screen layers: iOS crash).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { stillSrc } from '../stage/svgInfo';
+import { tiltPerspective } from '../stage/tilt';
 import { stickerUrl, svgUrl, type Item } from '@shared';
 import { useSceneStore } from '../sync';
 import { sceneHostOrigin, useEditor } from './editorStore';
@@ -30,6 +31,9 @@ interface Box {
   w: number;
   h: number;
   rot: number;
+  /** The item's 3D tilt (degrees); the ghost leans into it as it lands. */
+  tiltX: number;
+  tiltY: number;
 }
 
 function ghostSrc(item: Item, preview: string | undefined): string | null {
@@ -115,7 +119,7 @@ function Run({ id, from, token }: { id: string; from: FxRect | null; token: numb
 
 function toBox(item: Item, scale: number, tx: number, ty: number): Box {
   const o = sceneHostOrigin();
-  return { cx: o.left + tx + item.x * scale, cy: o.top + ty + item.y * scale, w: item.w * scale, h: item.h * scale, rot: item.rot || 0 };
+  return { cx: o.left + tx + item.x * scale, cy: o.top + ty + item.y * scale, w: item.w * scale, h: item.h * scale, rot: item.rot || 0, tiltX: item.tiltX || 0, tiltY: item.tiltY || 0 };
 }
 
 function Ghost({
@@ -159,8 +163,12 @@ function Ghost({
       const c = u * u;
       return { x: a * sx + b * qx + c * t.cx, y: a * sy + b * qy + c * t.cy };
     };
-    const tf = (x: number, y: number, scale: number, rot: number) =>
-      `translate(${(x - t.w / 2).toFixed(1)}px, ${(y - t.h / 2).toFixed(1)}px) scale(${scale.toFixed(3)}) rotate(${rot.toFixed(1)}deg)`;
+    // A tilted item: the same tilt as tilt.ts (perspective from the on-screen size), growing in with the flight `k`.
+    // Every frame lists the same functions, so the browser interpolates them one by one.
+    const tilt = (k: number) =>
+      t.tiltX || t.tiltY ? ` perspective(${tiltPerspective(t.w, t.h).toFixed(1)}px) rotateX(${(t.tiltX * k).toFixed(1)}deg) rotateY(${(t.tiltY * k).toFixed(1)}deg)` : '';
+    const tf = (x: number, y: number, scale: number, rot: number, k = 1) =>
+      `translate(${(x - t.w / 2).toFixed(1)}px, ${(y - t.h / 2).toFixed(1)}px) scale(${scale.toFixed(3)}) rotate(${rot.toFixed(1)}deg)${tilt(k)}`;
     const spin = -200; // turns clockwise into the final rotation
     const FLY = 0.74; // share of the time spent travelling; the rest is the landing bounce
     const frames: Keyframe[] = [];
@@ -170,7 +178,7 @@ function Ghost({
       const u = 1 - Math.pow(1 - p, 2.2); // ease-out: fast start, soft arrival
       const pt = at(u);
       const scale = s0 + (1.22 - s0) * u;
-      frames.push({ offset: p * FLY, transform: tf(pt.x, pt.y, scale, t.rot + spin * (1 - u)) });
+      frames.push({ offset: p * FLY, transform: tf(pt.x, pt.y, scale, t.rot + spin * (1 - u), u) });
     }
     frames.push({ offset: 0.87, transform: tf(t.cx, t.cy, 0.93, t.rot) });
     frames.push({ offset: 1, transform: tf(t.cx, t.cy, 1, t.rot) });
