@@ -72,6 +72,7 @@ Stop adding features first. Then, with the server running:
 - Back up the data: stop the server (or copy all `data/christmas.db*` files together, the WAL holds recent writes).
 - Wall laptop: Chrome full screen, sleep and screen saver off, projector at 1920x1080, sound off.
 - Open `/wall` and check the QR code scans from the back of the room.
+- Render quality: the wall picks it itself (console `[quality] ...`). If the wall laptop stutters, open `/wall?quality=medium` (static art, tiles hold still; kept until `?quality=auto`). A phone that stutters can use `/?quality=low` the same way.
 - Seed a few demo scenes (`scripts/seed.ts`) so the wall is not empty when people arrive.
 - Test the venue Wi-Fi with a phone. Keep the tunnel command ready.
 - Connect one agent beforehand (Claude Code) for a live demo: "ask your agent to draw a reindeer on the roof".
@@ -94,6 +95,15 @@ The smoke tests expect a scratch database (fixed ids), not the real one. Start t
 | `mcp-smoke.ts` | Connects as an MCP client and uses the tools |
 | `seed.ts` | Creates about 8 demo scenes with stickers (safe to run again) |
 | `loadtest.ts` | 40 fake editors and a wall for 10 minutes, with latency and error stats |
+| `perf-seed.ts` | Creates `SCENES` (default 15) heavy scenes `perf-NN` (effects, lights, brushes, tixy, code, animated svg); writes `OUT` (JSON with ids and keys) |
+| `perf-measure.ts` | Chrome (Playwright + CDP) fps, long tasks and CPU for phone editor, picker, wall and tour |
+
+Performance check (uses system Google Chrome via `playwright-core`; use a scratch `DATA_DIR`, the server built with `npm run build:web`):
+
+```sh
+BASE_URL=http://localhost:3201 OUT=/tmp/perf-scenes.json npx tsx scripts/perf-seed.ts
+BASE_URL=http://localhost:3201 SCENES_FILE=/tmp/perf-scenes.json [TRACE=1] [CPU=6] [WALL_CPU=2] npx tsx scripts/perf-measure.ts [phone-editor|phone-landscape|phone-picker|wall|wall-tour]
+```
 
 Unit tests exist for scoring (`npx tsx --test server/vote-score.test.ts`) and sync merging
 (`npx tsx --test web/src/sync/merge.test.ts`). There is no `npm test` script.

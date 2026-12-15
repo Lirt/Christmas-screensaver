@@ -792,3 +792,11 @@
     transition: none;
   }
 }
+
+/* Covered by the opaque tour / voting screen: skip painting and freeze CSS animations (the code/tixy canvases are paused by <SandboxPause>). */
+.wall__area.is-covered {
+  visibility: hidden;
+}
+.wall__area.is-covered * {
+  animation-play-state: paused !important;
+}

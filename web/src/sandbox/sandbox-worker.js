@@ -10,11 +10,14 @@
  *   remove {id}
  *   fps    {id, fps}
  *   resize {id, pixelW, pixelH}                          backing store size only, state is kept
+ *   active {id, active}                                  false = offscreen / covered: no frames, canvas keeps its last picture
  *   pause / resume                                       all items (tab hidden)
  * Worker -> host messages:
  *   ready {}                                             script is up
  *   status {id, status}      'ok' | 'error: ReferenceError: foo is not defined (line 3)' | 'paused: too slow'
- *   heartbeat {now}          every frame tick and every 250 ms
+ *   heartbeat {now}          at most every 200 ms while ticking, and every 250 ms from a timer
+ * One worker serves many items (from several stages): the host passes a unique id per attachment. All items share one
+ * frame loop with a time budget per tick (CFG.tickBudgetMs): the items that waited longest are drawn first.
  *   busy {id}                posted right before user code runs, so the host knows the culprit of an endless loop
  *
  * This is not a boundary against a hostile user: it keeps accidents and AI mistakes (no network, no messaging to the
@@ -391,6 +394,7 @@
       data: msg.data,
       fps: msg.fps,
       status: null,
+      active: true,
     };
     sizeCanvas(it, msg.pixelW, msg.pixelH);
     items.set(it.id, it);
@@ -518,6 +522,23 @@
     }
   }
 
+  var HAS_PATH2D = typeof Path2D === 'function';
+
+  /** Fills the batched dots/squares (one fill per colour instead of one per cell). */
+  function flushBatch(it, b) {
+    var ctx = it.ctx;
+    if (b.p0) {
+      ctx.fillStyle = it.c0;
+      ctx.fill(b.p0);
+      b.p0 = null;
+    }
+    if (b.p1) {
+      ctx.fillStyle = it.c1;
+      ctx.fill(b.p1);
+      b.p1 = null;
+    }
+  }
+
   function drawTixy(it, t) {
     var ctx = it.ctx;
     resetContext(it);
@@ -526,12 +547,15 @@
     var cw = it.w / cols;
     var ch = it.h / rows;
     var cell = Math.min(cw, ch);
-    ctx.font = Math.max(2, Math.round(cell * 0.85)) + 'px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+    var fontSet = false;
+    var defShape = it.shape;
+    var batchable = HAS_PATH2D && (defShape === 'dot' || defShape === 'square');
+    var square = defShape === 'square';
+    var b = { p0: null, p1: null };
     var fn = it.fn;
     var i = 0;
     for (var y = 0; y < rows; y++) {
+      var cy = (y + 0.5) * ch;
       for (var x = 0; x < cols; x++, i++) {
         var v = fn(t, i, x, y);
         if (typeof v === 'function') {
@@ -541,23 +565,52 @@
         }
         if (v === undefined || v === null || v === false) continue;
         var cx = (x + 0.5) * cw;
-        var cy = (y + 0.5) * ch;
         var size = 1;
         var color = it.c0;
-        var shape = it.shape;
+        var shape = defShape;
         var type = typeof v;
         if (type === 'number') {
           if (v !== v || v === 0) continue;
           size = Math.min(1, Math.abs(v));
+          if (batchable) {
+            // fast path: the default shape in one of the two scene colours, collected into one path per colour
+            var r = (size * cell) / 2;
+            var p;
+            if (v > 0) p = b.p0 || (b.p0 = new Path2D());
+            else p = b.p1 || (b.p1 = new Path2D());
+            if (square) p.rect(cx - r, cy - r, r * 2, r * 2);
+            else {
+              p.moveTo(cx + r, cy);
+              p.arc(cx, cy, r, 0, TAU);
+            }
+            continue;
+          }
           color = v > 0 ? it.c0 : it.c1;
         } else if (type === 'boolean') {
           // true
+          if (batchable) {
+            var r2 = cell / 2;
+            var p2 = b.p0 || (b.p0 = new Path2D());
+            if (square) p2.rect(cx - r2, cy - r2, r2 * 2, r2 * 2);
+            else {
+              p2.moveTo(cx + r2, cy);
+              p2.arc(cx, cy, r2, 0, TAU);
+            }
+            continue;
+          }
         } else if (type === 'string') {
           if (v === '') continue;
           if (isColorString(it, v)) {
             color = v;
           } else {
             if (v.length > 12) v = v.slice(0, 12);
+            if (b.p0 || b.p1) flushBatch(it, b);
+            if (!fontSet) {
+              fontSet = true;
+              ctx.font = Math.max(2, Math.round(cell * 0.85)) + 'px sans-serif';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+            }
             ctx.fillStyle = '#000';
             ctx.fillText(v, cx, cy + cell * 0.04, cw * 1.5);
             continue;
@@ -572,9 +625,11 @@
         } else {
           continue;
         }
+        if (b.p0 || b.p1) flushBatch(it, b);
         drawShape(ctx, shape, cx, cy, (size * cell) / 2, color);
       }
     }
+    if (b.p0 || b.p1) flushBatch(it, b);
   }
 
   function frame(it, tNow) {
@@ -609,20 +664,38 @@
 
   // ---- the loop ----
   var scheduled = false;
+  var lastBeat = 0;
+  var due = [];
+
+  function byLast(a, b) {
+    return a.last < b.last ? -1 : a.last > b.last ? 1 : 0; // (-Infinity - -Infinity would be NaN)
+  }
 
   function tick() {
     scheduled = false;
     if (paused) return;
     var tNow = now();
-    post({ type: 'heartbeat', now: tNow });
+    if (tNow - lastBeat > 200) {
+      lastBeat = tNow;
+      post({ type: 'heartbeat', now: tNow });
+    }
+    due.length = 0;
     items.forEach(function (it) {
-      if (it.dead) return;
+      if (it.dead || !it.active) return;
       var interval = 1000 / effectiveFps(it);
       if (tNow - it.last < interval - 4) return;
+      due.push(it);
+    });
+    // Longest waiting first; when the budget of this tick is used up the rest stays due for the next tick.
+    if (due.length > 1) due.sort(byLast);
+    for (var k = 0; k < due.length; k++) {
+      var it = due[k];
+      if (k > 0 && now() - tNow > CFG.tickBudgetMs) break;
       it.last = tNow;
       post({ type: 'busy', id: it.id });
       frame(it, tNow);
-    });
+    }
+    due.length = 0;
     schedule();
   }
 
@@ -659,6 +732,16 @@
       case 'resize':
         it = items.get(msg.id);
         if (it) sizeCanvas(it, msg.pixelW, msg.pixelH);
+        break;
+      case 'active':
+        it = items.get(msg.id);
+        if (it && it.active !== !!msg.active) {
+          it.active = !!msg.active;
+          if (it.active) {
+            it.last = -Infinity; // draw soon
+            schedule();
+          }
+        }
         break;
       case 'pause':
         if (!paused) {

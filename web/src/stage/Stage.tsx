@@ -17,6 +17,8 @@ import { LAYERS, SANDBOX, STAGE_H, STAGE_W, baseLayerUrl, type Item, type Layer,
 import { ItemView, defaultSvgSrc } from './ItemView';
 import { SandboxProvider } from '../sandbox';
 import { computeFit, type StageFit, type ViewTransform } from './geometry';
+import { useQuality } from './quality';
+import { stillSrc, useSvgInfo } from './svgInfo';
 import './stage.css';
 
 /**
@@ -147,6 +149,33 @@ export function useStageFit(
   return useMemo(() => ({ ...computeFit(size.width, size.height, fit), ...size }), [size, fit]);
 }
 
+/**
+ * One shared IntersectionObserver for all stages: a stage scrolled out of view (wall grid, picker carousel, vote
+ * cards) gets `stage-off`, which pauses its CSS animations (stage.css). Set imperatively: no React render.
+ */
+let offscreenIO: IntersectionObserver | null = null;
+function observeOffscreen(el: HTMLElement): () => void {
+  if (typeof IntersectionObserver === 'undefined') return () => {};
+  offscreenIO ??= new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) e.target.classList.toggle('stage-off', !e.isIntersecting);
+    },
+    { rootMargin: '64px' },
+  );
+  offscreenIO.observe(el);
+  return () => {
+    offscreenIO?.unobserve(el);
+    el.classList.remove('stage-off');
+  };
+}
+
+/** Keeps a layer's item array identical while its items are (so LayerView's memo holds during a drag elsewhere). */
+function sameItems(a: Item[] | undefined, b: Item[]): boolean {
+  if (!a || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
 function setRef<T>(ref: Ref<T> | undefined, value: T | null) {
   if (!ref) return;
   if (typeof ref === 'function') ref(value);
@@ -188,13 +217,27 @@ export function Stage({
     },
     [hostRef],
   );
+  useEffect(() => {
+    const el = host.current;
+    return el ? observeOffscreen(el) : undefined;
+  }, []);
+  // Quality tier (quality.ts): static art on wall tiles and below `high`; lighter drawn decorations on `low`.
+  const quality = useQuality();
+  const still = mode === 'grid' || quality !== 'high';
+  const lite = mode === 'grid' || quality === 'low';
   const onStageEl = useCallback((el: HTMLDivElement | null) => setRef(stageRef, el), [stageRef]);
   const fps = mode === 'grid' ? SANDBOX.gridFps : 60;
 
+  const prevGroups = useRef<Record<Layer, Item[]> | null>(null);
   const byLayer = useMemo(() => {
     const groups: Record<Layer, Item[]> = { sky: [], back: [], middle: [], front: [] };
     for (const it of items) (groups[it.layer] ?? groups.middle).push(it);
-    for (const l of LAYERS) groups[l].sort((a, b) => a.z - b.z || (a.id < b.id ? -1 : 1));
+    for (const l of LAYERS) {
+      groups[l].sort((a, b) => a.z - b.z || (a.id < b.id ? -1 : 1));
+      const prev = prevGroups.current?.[l];
+      if (prev && sameItems(prev, groups[l])) groups[l] = prev;
+    }
+    prevGroups.current = groups;
     return groups;
   }, [items]);
 
@@ -236,7 +279,8 @@ export function Stage({
                   dimmed={view3d && (off || (dimmedLayers != null && dimmedLayers.includes(layer)))}
                   active={view3d && activeLayer === layer}
                   fps={fps}
-                  lite={mode === 'grid'}
+                  lite={lite}
+                  still={still}
                   scale={t.scale}
                   onItemPointerDown={onItemPointerDown}
                   resolveSvgSrc={resolveSvgSrc}
@@ -268,6 +312,7 @@ interface LayerViewProps {
   active: boolean;
   fps: number;
   lite: boolean;
+  still: boolean;
   scale: number;
   onItemPointerDown?: StageProps['onItemPointerDown'];
   resolveSvgSrc?: StageProps['resolveSvgSrc'];
@@ -283,6 +328,7 @@ const LayerView = memo(function LayerView({
   active,
   fps,
   lite,
+  still,
   scale,
   onItemPointerDown,
   resolveSvgSrc,
@@ -294,7 +340,7 @@ const LayerView = memo(function LayerView({
       data-layer={layer}
       style={z == null ? undefined : { transform: `translateZ(${z}px)` }}
     >
-      {baseId ? <BaseImg key={`${baseId}/${layer}`} src={baseLayerUrl(baseId, layer)} /> : null}
+      {baseId ? <BaseImg key={`${baseId}/${layer}`} src={baseLayerUrl(baseId, layer)} still={still} /> : null}
       {items.map((it) => (
         <ItemView
           key={it.id}
@@ -302,6 +348,7 @@ const LayerView = memo(function LayerView({
           svgSrc={it.kind === 'svg' ? (resolveSvgSrc?.(it) ?? defaultSvgSrc(it)) : undefined}
           fps={fps}
           lite={lite}
+          still={still}
           scale={scale}
           onPointerDown={onItemPointerDown}
         />
@@ -310,13 +357,19 @@ const LayerView = memo(function LayerView({
   );
 });
 
-/** Base scene layer art. Hidden if it fails to load (the sky layer keeps its gradient underneath). */
-function BaseImg({ src }: { src: string }) {
+/**
+ * Base scene layer art. Hidden if it fails to load (the sky layer keeps its gradient underneath). `still`: the static
+ * variant; otherwise an animated layer (twinkling sky, chimney smoke) is its own compositing layer (.stage-anim), so its
+ * repaints every frame do not re-raster the other layers' art and the items.
+ */
+function BaseImg({ src: src0, still }: { src: string; still: boolean }) {
   const [failed, setFailed] = useState(false);
+  const src = still ? stillSrc(src0) : src0;
+  const { animated } = useSvgInfo(still ? null : src);
   if (failed) return null;
   return (
     <img
-      className="stage-base"
+      className={`stage-base${animated ? ' stage-anim' : ''}`}
       src={src}
       alt=""
       draggable={false}

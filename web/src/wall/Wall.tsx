@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { WALL_UPDATED_GLOW_MS, WALL_POLL_MS } from '@shared';
+import { SandboxPause } from '../sandbox';
 import { useWallFeed } from '../sync';
 import { AdminPinDialog } from './adminAccess';
 import { AutoTour } from './AutoTour';
@@ -102,6 +103,11 @@ export function Wall({ onOpenVoting }: { onOpenVoting?: () => void }) {
   const grid = computeGrid(area.w - 2 * pad, area.h - 2 * pad, data.shown.length + 1, gap, 560 * u);
 
   const openVoting = onOpenVoting ?? defaultOpenVoting;
+  // Stable, so the memoised tiles do not re-render on every poll.
+  const hideTile = useCallback((id: string) => void setHidden(id, true), [setHidden]);
+  // The tour and the voting screen are opaque and cover everything: nothing below needs to draw (code/tixy stop, CSS
+  // animations pause, no paint). It comes back at once because the tiles stay mounted.
+  const covered = touring || feed.voteState === 'open';
 
   return (
     <WallDataContext.Provider value={data}>
@@ -109,7 +115,11 @@ export function Wall({ onOpenVoting }: { onOpenVoting?: () => void }) {
         <SideMenu />
         <div className="wall__main">
           <WallTitleBar onOpenVoting={openVoting} />
-          <div className={`wall__area${surprise ? ' wall__area--surprise' : ''}`} ref={areaRef}>
+          <div
+            className={`wall__area${surprise ? ' wall__area--surprise' : ''}${covered ? ' is-covered' : ''}`}
+            ref={areaRef}
+          >
+            <SandboxPause paused={covered}>
             {focusId ? (
               <FocusView />
             ) : (
@@ -126,12 +136,13 @@ export function Wall({ onOpenVoting }: { onOpenVoting?: () => void }) {
                     ws={ws}
                     updated={data.isUpdated(ws.scene.id)}
                     onFocus={focus}
-                    onHide={(id) => void setHidden(id, true)}
+                    onHide={hideTile}
                   />
                 ))}
                 <QrTile url={data.joinUrl} />
               </div>
             )}
+            </SandboxPause>
           </div>
         </div>
         {touring ? <AutoTour /> : null}

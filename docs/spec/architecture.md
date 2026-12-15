@@ -19,13 +19,59 @@
 - An item's `x, y` is its **centre**, `w, h` its size, `rot` in degrees, `flip` mirrors it sideways.
 - **4 layers**, back to front: sky, back, middle, front. Each layer first draws the base scene's SVG for that
   layer, then the items sorted by `z` (then id).
-- **sticker, svg:** `<img>`. SVG animation keeps running; scripts never run.
+- **sticker, svg:** `<img>`. SVG animation runs only where the quality tier allows it (see Performance); scripts never run.
 - **brush, lights, sketch:** inline SVG drawn from the stored numbers. Points are stored relative to a box (`data.box`),
   so resizing only changes `w, h` and the drawing scales with it.
 - **code, tixy:** a `<canvas>` drawn by a sandbox worker (below).
 - **Effects:** sway, bob, spin, blink, glow, pulse. CSS animations on the item wrapper.
 - **3D view:** the same layers with CSS perspective and a depth per layer.
-- **Wall grid** uses a cheaper mode: static glow, code and tixy at 10 fps.
+- **Grid mode** (wall tiles, picker cards, vote cards) is cheaper: static art, static glow, lighter lights and neon
+  sprites, code and tixy at 10 fps; below the high tier its decorations also hold still.
+
+## Performance
+
+Built for weak phones (e.g. Helio G85 / Mali-G52, DPR 2) and a wall with many tiles. What costs the most, measured
+with throttled Chrome traces: (1) animated SVG inside `<img>` (the base layers' twinkles, the candle and lamp-post
+stickers, AI SVGs): every animation frame restyles the SVG document and repaints the whole image, and everything
+sharing its paint layer is re-rastered with it; (2) every running CSS animation costs main-thread style work each
+frame, even a composited one, times every tile on the wall; (3) filters over animated content.
+
+- **Quality tier** (`web/src/stage/quality.ts`): `high`, `medium` or `low` for the whole page, as `getQuality()`,
+  `subscribeQuality()`, `useQuality()` and a `q-high|q-medium|q-low` class on `<html>`. Every device starts on
+  `high` (decided 2026-12-15); the governor below steps slow devices down. `?quality=high|medium|low` forces a tier (kept in localStorage; `?quality=auto`
+  clears it).
+- **Governor** (`startQualityGovernor()`, started once in `main.tsx` for the phone app and the wall): a
+  requestAnimationFrame sampler, only while the page is visible. It ignores the first 3 s and 3 s after a tier change
+  or becoming visible, and intervals over 1 s. A 2.5 s window is bad when its median frame interval is over 26 ms or
+  more than 25% of its frames take over 34 ms; two bad windows in a row step the tier down one level. It never steps
+  back up (no oscillation), is off when the tier is forced, and logs every change to the console (`[quality] ...`).
+- **Static art:** the server serves any base layer, sticker or stored svg item with `?static=1` without its
+  animations (`server/svg-static.ts`: SMIL elements and CSS `animation` declarations removed; an opacity twinkle is
+  frozen at its most visible value, a `display`/`visibility` toggle at visible). Cached in memory; same caching
+  headers and CSP as the original. The client picks the URL with `stillSrc()` (`stage/svgInfo.ts`).
+- **What each tier does:**
+
+  | | high | medium | low |
+  |---|---|---|---|
+  | SVG art in editor, focus, tour | animated, each animated `<img>` on its own compositing layer (`.stage-anim`, detected from the file) | static | static |
+  | SVG art in grid mode | static | static | static |
+  | Item effects (sway, bob, spin, blink, pulse) | animated | animated; paused in grid mode | animated; paused in grid mode |
+  | Glow | drop-shadow + pulsing light | same | static soft light, no filter |
+  | Lights, neon | 4 twinkle groups, fine sprites | same | 2 groups, coarse sprites, halos do not twinkle |
+  | Code, tixy | see the sandbox section | | |
+
+- **Offscreen stages** (one shared IntersectionObserver in `Stage.tsx`) get `stage-off`, which pauses their CSS
+  animations. The editor pauses decorations during a gesture (`stage-busy`) and makes the stage one layer while the
+  view moves (`stage-moving`).
+- **No permanent big layers:** `.stage-anim` uses `will-change: opacity` (a `will-change: transform` layer keeps its
+  raster scale and blurs on zoom), only on animated pictures and only on high. 3D styles stay off in the flat view
+  (many 1920x1080 layers crashed iOS Safari).
+- **React:** items are memoised by identity; a drag changes one item and one layer's array, so only that item
+  re-renders.
+- **Measuring:** `scripts/perf-seed.ts` and `scripts/perf-measure.ts` (operations.md). On a fast Mac with CPU
+  throttling (main thread busy, 10 s): phone editor at 6x 15% before, 14% / 3% / 2% on high / medium / low; base picker
+  9% -> 1%; wall with 15 heavy scenes at 2x 72% -> 24-29% on high, 2% on medium. Forced to 40x, the wall ran at 3 fps;
+  the governor stepped it to medium and it ran at 45 fps.
 
 ## Data model (SQLite)
 
@@ -121,13 +167,28 @@ inside the stage. Layer order of choice: explicit `layer`, the user's picked lay
 - **Code** defines `function draw(ctx, t, w, h)` (`t` in seconds). Top-level code runs once, so `let` state persists.
   Helpers: `lerp, ease, spring, loop, noise, rand, TAU, PALETTE`. The canvas is cleared each frame.
 - **Tixy** is `(t, i, x, y)` with all `Math` functions in scope. The result is a number (size, sign gives colour), a colour string, an emoji or `{size, color, shape}`.
-- **One worker per Stage**, loaded from `/sandbox.js` (a hand-written JS file the server serves with the limits
-  from `shared/limits.ts` prepended, with its own CSP: it may compile code but has no network).
+- **A page-wide worker pool** (`web/src/sandbox/SandboxPool.ts`), not one worker per Stage. Every `<Stage>` has a light
+  `SandboxHost` client; all hosts share a few workers loaded from `/sandbox.js` (a hand-written JS file the server serves
+  with the limits from `shared/limits.ts` prepended, with its own CSP: it may compile code but has no network). Workers
+  start lazily: a new one only when every worker already has 3 canvases, up to min(3, cores - 2) (2 on touch devices);
+  least-loaded worker wins. Spare workers end after 20 s idle, so tour/focus/picker stages start without a spawn.
+  Each canvas is an "attachment" with its own id (the same item can be on screen in two stages at once).
+- **One frame loop per worker** with a time budget (`SANDBOX.tickBudgetMs`, 12 ms): the items that waited longest are
+  drawn first, the rest wait for the next tick, so one heavy item cannot starve the others.
+- **Pause what is not seen:** `<SandboxCanvas>` watches its box with one shared IntersectionObserver and tells the worker
+  to skip the item while it is off screen (the canvas keeps its last picture). `<SandboxPause paused>` does the same for
+  a whole subtree; the wall uses it (plus `.is-covered`: `visibility:hidden`, CSS animations paused) for the grid/focus
+  view while the auto-tour or the "voting open" screen covers it. The tab being hidden pauses all workers.
+- **Quality tier** (`stage/quality.ts`): frame caps live (editor/focus/tour, asked for 60) high 60, medium 30, low 20;
+  grid (asked for 10) high 10, medium 8, low 6. Canvas pixels per stage px: high as asked, medium at most 1.25, low at
+  most 1; low also limits a canvas to 640x360. `CodeCanvas` caps the device pixel ratio per tier (2 / 1.5 / 1), which
+  matters on phones (dpr 2.5-3). A tier change updates running items without recompiling.
+- Tixy draws default dots/squares of one colour as one path per colour (one fill instead of one per cell).
 - The worker deletes or shadows `fetch`, `XMLHttpRequest`, `WebSocket`, `importScripts`, timers, `eval`, `Function`, workers and similar.
   This guards against accidents. It is not a boundary against hostile code.
-- Canvases are transferred as `OffscreenCanvas`, at most 960x540.
+- Canvases are transferred as `OffscreenCanvas`, at most 960x540 (640x360 on the low tier).
 - **Budget:** average over 8 ms per frame throttles an item to 15 fps. Over 25 ms pauses it ("paused: too slow").
-- **Watchdog:** no heartbeat for 1 second (an endless loop) terminates the worker. Only the item that was running is paused ("paused: endless loop?"), the rest restart. Editing an item clears its paused state.
+- **Watchdog:** no heartbeat from a worker for 1 second (an endless loop) terminates that worker. Only the item that was running is paused ("paused: endless loop?"), in every stage that shows it, until it is edited. Everything else on that worker, from any stage, gets a fresh canvas on another worker. Each Stage still reports statuses of its own items (`onCodeStatus`).
 - Errors show on the item and go to the server through the status endpoint, so agents can see them.
 
 ## Security and limits

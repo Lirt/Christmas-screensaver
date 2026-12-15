@@ -4,3 +4,5 @@ export { SandboxCanvas, type SandboxCanvasProps } from './SandboxCanvas';
 export { useSandbox } from './useSandbox';
 export { STATUS_ENDLESS_LOOP } from './protocol';
 export { SandboxProvider, useSandboxHost, type SandboxProviderProps } from './SandboxProvider';
+export { SandboxPause, useSandboxPaused } from './SandboxPause';
+export { getSandboxPool } from './SandboxPool';

@@ -8,6 +8,7 @@ import type { Express } from 'express';
 import { DOMParser } from '@xmldom/xmldom';
 import { MAX_SVG_BYTES, MAX_SVG_ELEMENTS } from '@shared';
 import { db } from './db';
+import { StaticCache, staticSvg, wantsStatic } from './svg-static';
 
 export type SanitizeResult = { ok: true; svg: string; warnings: string[] } | { ok: false; errors: string[] };
 
@@ -271,6 +272,7 @@ export function sanitizeSvg(markup: unknown): SanitizeResult {
 const getSvg = db.prepare(`SELECT body FROM svgs WHERE item_id = ? AND rev = ?`);
 
 export function register(app: Express): void {
+  const stills = new StaticCache(400);
   // Express 5 (path-to-regexp 8): `:rev` stops at the `.`, so `/svg/abc/12.svg` gives rev "12".
   app.get('/svg/:itemId/:rev.svg', (req, res) => {
     const rev = Number(req.params.rev);
@@ -285,6 +287,8 @@ export function register(app: Express): void {
       'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox",
       'X-Content-Type-Options': 'nosniff',
     });
-    res.send(row.body);
+    // ?static=1: the same picture without its animations (svg-static.ts). Same immutable caching: a rev never changes.
+    const still = wantsStatic(req.query.static);
+    res.send(still ? stills.get(`${req.params.itemId}/${rev}`, () => staticSvg(row.body)) : row.body);
   });
 }
