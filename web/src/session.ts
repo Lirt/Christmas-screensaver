@@ -65,3 +65,22 @@ export const useSession = create<SessionState>((set, get) => ({
   },
   dismissRemoved: () => set({ removed: false }),
 }));
+
+const TIPS_KEY = 'xmas.tipsSeen';
+
+/** First-visit tips show once per browser (not per nickname/scene): this flag survives sign-out. */
+export function tipsSeenInBrowser(): boolean {
+  try {
+    return localStorage.getItem(TIPS_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function markTipsSeen(): void {
+  try {
+    localStorage.setItem(TIPS_KEY, '1');
+  } catch {
+    /* private mode: fall back to the per-session flag */
+  }
+}
