@@ -6,6 +6,7 @@ import { forgetSceneLocal } from '../sync/store';
 import { Stage } from '../stage';
 import { stillSrc } from '../stage/svgInfo';
 import { Icon, Sheet, ToyButton, InstallOffer } from '../ui';
+import { loadEditor, loadPhoneVote, prefetchWhenIdle } from '../lazy';
 import { randomNickname } from './nicknames';
 import { Logo } from './Logo';
 import './join.css';
@@ -18,6 +19,8 @@ import './join.css';
  */
 export function JoinScreen() {
   const session = useSession((s) => s.session);
+  // The editor is a separate chunk: fetch it while the person types a nickname, so it opens at once after "Join".
+  useEffect(() => prefetchWhenIdle(async () => { await loadEditor(); await loadPhoneVote(); }, 600), []);
   if (session && !session.baseId) return <BasePicker />;
   return <NicknameStep />;
 }
@@ -388,9 +391,8 @@ function BasePicker() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
-  // Switch mode: how many items the scene has now (null = unknown yet; undefined fetch failure counts as "has items").
+  // Switch mode: how many items the scene has now (null = unknown yet or the fetch failed: counts as "has items").
   const [itemCount, setItemCount] = useState<number | null>(null);
-  const [countFailed, setCountFailed] = useState(false);
   const current = useMemo(() => bases.find((b) => b.id === picked) ?? bases[0], [bases, picked]);
   const oldBase = useMemo(() => (switchFrom ? bases.find((b) => b.id === switchFrom) : undefined), [bases, switchFrom]);
 
@@ -437,9 +439,7 @@ function BasePicker() {
     api
       .pollScene(session.sceneId, session.key, 0, ctrl.signal)
       .then((p) => setItemCount(p.items.length))
-      .catch(() => {
-        if (!ctrl.signal.aborted) setCountFailed(true);
-      });
+      .catch(() => {}); // count stays unknown: treated as "has items"
     return () => ctrl.abort();
   }, [switchFrom, session.sceneId, session.key]);
 

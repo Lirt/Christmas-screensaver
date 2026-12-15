@@ -15,7 +15,7 @@ const PALETTE_LINE =
   'wood brown #8A5A2B, pine green #187A43 / #2FA36B, Christmas red #D7322A (shade #9E1F19), warm yellow #FFC531 ' +
   '(shade #C98F00), bulb colours #FF5A5A #FFE27A #5AE08F, text navy #17325C.';
 
-export const STYLE_RULES = [
+const STYLE_RULES = [
   'Flat, chunky, toy-like: solid fills, simple rounded shapes, no gradients unless tiny, no photo realism.',
   `Use the palette: ${PALETTE_LINE.replace(/^Palette \(style "Toy workshop"\): /, '')}`,
   'Add a darker bottom shadow shape to important shapes (a "toy button" look) instead of blurry shadows.',
@@ -40,7 +40,7 @@ Limits: ${MAX_ITEMS_PER_SCENE} items per scene. Editing is paused while voting i
 // ---------- anchors and items ----------
 
 /** Does the item sit at this anchor? Area: centre inside the box. Surface: bottom centre on the line within the width. */
-export function itemAtAnchor(item: Pick<Item, 'x' | 'y' | 'h' | 'kind'>, a: Anchor): boolean {
+function itemAtAnchor(item: Pick<Item, 'x' | 'y' | 'h' | 'kind'>, a: Anchor): boolean {
   if (item.kind === 'brush' || item.kind === 'lights') return false;
   if (a.kind === 'area') {
     return Math.abs(item.x - a.x) <= a.w / 2 && Math.abs(item.y - a.y) <= a.h / 2;
@@ -83,7 +83,7 @@ export function itemName(it: Item): string {
 
 const r = (n: number) => Math.round(n * 10) / 10;
 
-export function anchorText(a: Anchor): string {
+function anchorText(a: Anchor): string {
   const box =
     a.kind === 'surface'
       ? `point (${r(a.x)}, ${r(a.y)}), usable width ${r(a.w)}, suggested max item height ${r(a.h)}`
@@ -91,13 +91,13 @@ export function anchorText(a: Anchor): string {
   return `${a.name} [${a.kind}, layer ${a.layer}] ${box}${a.note ? ` - ${a.note}` : ''}`;
 }
 
-export function anchorsList(base: BaseScene | undefined): string {
+function anchorsList(base: BaseScene | undefined): string {
   if (!base || !base.anchors.length) return '(no anchors: use absolute coordinates {x, y})';
   return base.anchors.map(anchorText).join('\n');
 }
 
 /** One line per item, for prompts. */
-export function itemsSummary(items: readonly Item[], base: BaseScene | undefined, max = 40): string {
+function itemsSummary(items: readonly Item[], base: BaseScene | undefined, max = 40): string {
   if (!items.length) return '(nothing yet)';
   const lines = items.slice(-max).map((it) => {
     const near = base ? nearestAnchor(it, base.anchors)?.name : undefined;
@@ -147,7 +147,7 @@ function draw(ctx, t, w, h) {
   }
 }`;
 
-export const TIXY_EXAMPLES = [
+const TIXY_EXAMPLES = [
   { name: 'Falling snow', expr: '(t*(2+x%3) - y + 16 + x*x*7) % 16 < 1 ? .7 : 0' },
   {
     name: 'Tree with blinking baubles and star',

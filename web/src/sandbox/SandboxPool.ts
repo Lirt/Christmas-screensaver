@@ -1,4 +1,5 @@
 import { SANDBOX } from '@shared';
+import { STATUS_CRASHED, clearSuspect, isSuspect, startCrashGuard } from './crashGuard';
 import { STATUS_ENDLESS_LOOP, type HostToWorker, type SandboxKind, type WorkerToHost } from './protocol';
 
 /**
@@ -14,6 +15,7 @@ import { STATUS_ENDLESS_LOOP, type HostToWorker, type SandboxKind, type WorkerTo
  *   until it is edited. Every other attachment of that worker gets `poolDead(att, false)` and must attach again with a
  *   fresh canvas (a new or another worker).
  * - Empty extra workers are terminated after IDLE_MS, the last one stays (a fresh stage then starts without spawning).
+ * - Crash guard (crashGuard.ts): items whose code made the last page crash (out of memory) are blocked like hung ones.
  */
 
 const WORKER_URL = '/sandbox.js';
@@ -72,6 +74,7 @@ export class SandboxPool {
   private hidden = false;
   private seq = 0;
   private readonly max = maxWorkers();
+  private readonly touchGuard = startCrashGuard(() => this.atts.values());
 
   constructor() {
     if (typeof document !== 'undefined') {
@@ -89,8 +92,14 @@ export class SandboxPool {
     return this.hung.get(itemId) === sig;
   }
 
+  /** Why this code must not run (it hung a worker, or crashed the last page), or null. */
+  blockedStatus(itemId: string, sig: string): string | null {
+    return this.isHung(itemId, sig) ? STATUS_ENDLESS_LOOP : isSuspect(itemId, sig) ? STATUS_CRASHED : null;
+  }
+
   clearHung(itemId: string): void {
     this.hung.delete(itemId);
+    clearSuspect(itemId);
   }
 
   /** Puts the item on the least loaded worker. `msg.canvas` (canvas mode) is transferred. */
@@ -104,17 +113,20 @@ export class SandboxPool {
     att.slot = slot;
     slot.atts.add(att);
     this.atts.set(att.id, att);
+    this.touchGuard();
     slot.worker.postMessage({ ...msg, id: att.id }, msg.canvas ? [msg.canvas] : []);
     return att;
   }
 
   send(att: Attachment, msg: HostToWorker, transfer: Transferable[] = []): void {
+    if (msg.type === 'update') this.touchGuard();
     att.slot?.worker.postMessage(msg, transfer);
   }
 
   detach(att: Attachment): void {
     const slot = att.slot;
     this.atts.delete(att.id);
+    this.touchGuard();
     if (!slot || slot.dead) return;
     att.slot = null;
     slot.atts.delete(att);

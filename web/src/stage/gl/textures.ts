@@ -88,7 +88,7 @@ export function setTextureReadyHandler(fn: () => void) {
 const coarse = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 
 /** Max texture side: phones 2048, desktop 4096, never over MAX_TEXTURE_SIZE. */
-export function maxSide(): number {
+function maxSide(): number {
   const c = getGl();
   return Math.min(c?.maxTex ?? 2048, coarse ? 2048 : 4096);
 }
@@ -102,7 +102,7 @@ function budget(): number {
 
 const STEP = 1.5;
 /** Size bucket: the needed px rounded up in x1.5 steps from 32 px. */
-export function bucket(px: number): number {
+function bucket(px: number): number {
   if (px <= 32) return 32;
   const n = Math.ceil(Math.log(px / 32) / Math.log(STEP) - 1e-6);
   return Math.round(32 * Math.pow(STEP, n));

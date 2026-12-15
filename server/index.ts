@@ -15,6 +15,7 @@ import { register as registerExport } from './api/export';
 import { register as registerMcp } from './mcp';
 import { register as registerSvg } from './svg-sanitize';
 import { register as registerSandbox } from './sandbox-route';
+import { compressedFiles, precompressedStatic, registerCompression } from './compress';
 import { register as registerStaticArt, CONTENT_MAX_AGE, contentCacheControl } from './svg-static';
 
 if (ADMIN_PIN_SET && !/^\d{6}$/.test(process.env.ADMIN_PIN ?? '')) {
@@ -28,10 +29,16 @@ if (!ADMIN_PIN_SET) {
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1); // Fly / cloudflared terminate TLS in front of us
-app.use((_req, res, next) => {
+app.use((req, res, next) => {
   res.set('X-Content-Type-Options', 'nosniff');
+  // Old-browser twin of CSP frame-ancestors 'none' (no page of ours is ever framed: no clickjacking of the PIN pad).
+  res.set('X-Frame-Options', 'DENY');
+  res.set('Referrer-Policy', 'same-origin');
+  // Fly forces https; tell browsers to stay there (req.secure honours X-Forwarded-Proto via trust proxy).
+  if (PROD && req.secure) res.set('Strict-Transport-Security', 'max-age=15552000');
   next();
 });
+registerCompression(app); // br/gzip for text responses, see compress.ts
 app.use(express.json({ limit: MAX_BODY }));
 
 app.get('/api/health', (_req, res) => {
@@ -41,6 +48,7 @@ app.get('/api/health', (_req, res) => {
 
 // Static game content: base scenes and stickers (not user data, so cache moderately).
 registerStaticArt(app); // ?static=1 variants of the SVGs (animations removed), see svg-static.ts
+app.use('/content', compressedFiles(CONTENT_DIR, contentCacheControl, PROD)); // br/gzip copies kept in memory
 app.use('/content', express.static(CONTENT_DIR, { maxAge: CONTENT_MAX_AGE * 1000, fallthrough: true, setHeaders: contentCacheControl }));
 
 // Feature modules. Each one registers its own routes; keep them in separate files.
@@ -62,7 +70,9 @@ app.use(['/api', '/svg', '/mcp', '/content'], (_req, res) => {
 if (PROD) {
   const indexHtml = path.join(WEB_DIST, 'index.html');
   if (!fs.existsSync(indexHtml)) console.warn(`[warn] ${indexHtml} is missing. Run "npm run build" first.`);
-  app.use(express.static(WEB_DIST, { index: false, maxAge: '1h' }));
+  // .br/.gz written by the build; /assets/* immutable, other files 1 h; /index.html straight from disk gets the same
+  // CSP (and no-cache) as the SPA fallback below.
+  app.use(precompressedStatic(WEB_DIST, { htmlCsp: APP_CSP }));
   // SPA fallback: /wall, /vote, / ... all get index.html, with the app CSP.
   app.use((req, res, next) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return next();

@@ -1,11 +1,9 @@
 // Connect: agent status light, the personal MCP URL, per-agent setup commands (docs/spec/architecture.md).
-import { useEffect, useState } from 'react';
-import { AGENT_CONNECTED_MS } from '@shared';
 import { Icon } from '../../ui';
 import { useSession } from '../../session';
-import { useScene } from '../../sync';
 import { useAi, type AgentId } from './aiStore';
 import { copyWithToast } from './clipboard';
+import { useAgentConnected } from './agentConnected';
 
 interface AgentInfo {
   id: AgentId;
@@ -19,7 +17,7 @@ interface AgentInfo {
   prose?: boolean;
 }
 
-export const AGENTS: AgentInfo[] = [
+const AGENTS: AgentInfo[] = [
   { id: 'claude-code', name: 'Claude Code', label: 'Run in a terminal', what: 'Command', text: (u) => `claude mcp add --transport http xmas ${u}` },
   { id: 'codex', name: 'Codex', label: 'Run in a terminal', what: 'Command', text: (u) => `codex mcp add xmas --url ${u}` },
   { id: 'gemini', name: 'Gemini CLI', label: 'Run in a terminal', what: 'Command', text: (u) => `gemini mcp add --transport http xmas ${u}` },
@@ -55,19 +53,8 @@ export const AGENTS: AgentInfo[] = [
   },
 ];
 
-export function mcpUrl(key: string | undefined): string {
+function mcpUrl(key: string | undefined): string {
   return `${location.origin}/mcp/${key ?? '…'}`;
-}
-
-/** True while an agent called a tool within AGENT_CONNECTED_MS. Re-checks every few seconds. */
-export function useAgentConnected(): boolean {
-  const { agentAt } = useScene();
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 4000);
-    return () => clearInterval(t);
-  }, []);
-  return agentAt != null && now - agentAt < AGENT_CONNECTED_MS;
 }
 
 export function ConnectSection() {

@@ -20,7 +20,7 @@ const DEMO_SVG =
       '<path d="M30 62q20 18 40 0" stroke="#17325C" stroke-width="7" fill="none" stroke-linecap="round"/></svg>',
   );
 
-export const DEMO_ITEMS: Item[] = [
+const DEMO_ITEMS: Item[] = [
   { ...base, id: 'moon', kind: 'sticker', layer: 'sky', z: 1, x: 1640, y: 200, w: 200, h: 200, data: { sticker: 'moon' }, effects: ['glow'] },
   { ...base, id: 'star', kind: 'sticker', layer: 'sky', z: 2, x: 360, y: 170, w: 140, h: 140, data: { sticker: 'star' }, effects: ['spin', 'glow'] },
   { ...base, id: 'tree', kind: 'sticker', layer: 'middle', z: 1, x: 960, y: 700, w: 300, h: 380, data: { sticker: 'tree' }, effects: ['sway'] },

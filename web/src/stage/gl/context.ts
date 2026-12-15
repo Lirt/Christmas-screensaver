@@ -11,7 +11,7 @@ import { markGlFailed, registerGlCheck, rendererPref } from './renderer';
 import { probeSvgAnimCapture } from './svgAnim';
 import type { Mat } from './effects';
 
-export type PresentMode = 'bitmap' | 'copy';
+type PresentMode = 'bitmap' | 'copy';
 
 export interface GlCore {
   gl: WebGLRenderingContext;
@@ -24,7 +24,6 @@ export interface GlCore {
 let core: GlCore | null = null;
 let tried = false;
 let lost = false;
-let prog: WebGLProgram | null = null;
 let uM: WebGLUniformLocation | null = null;
 let uUv: WebGLUniformLocation | null = null;
 let uA: WebGLUniformLocation | null = null;
@@ -107,7 +106,6 @@ function setup(c: GlCore) {
   gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) ?? 'link');
   gl.useProgram(p);
-  prog = p;
   uM = gl.getUniformLocation(p, 'm');
   uUv = gl.getUniformLocation(p, 'uv');
   uA = gl.getUniformLocation(p, 'al');
@@ -182,10 +180,6 @@ function runProbe() {
 }
 
 registerGlCheck((forcedGl) => init(forcedGl));
-
-export function isLost(): boolean {
-  return lost;
-}
 
 /** For testing the fallback: `__xmasGl.lose()` in the console. */
 if (typeof window !== 'undefined') {
@@ -376,12 +370,8 @@ export function present(t: PresentTarget): void {
 }
 
 /** The context type a stage canvas needs for `present`. */
-export function stageContext(canvas: HTMLCanvasElement): PresentTarget['ctx'] {
+function stageContext(canvas: HTMLCanvasElement): PresentTarget['ctx'] {
   const c = getGl();
   if (!c) return null;
   return c.mode === 'bitmap' ? canvas.getContext('bitmaprenderer') : canvas.getContext('2d');
-}
-
-export function unusedProgram() {
-  return prog;
 }

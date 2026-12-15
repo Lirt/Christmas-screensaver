@@ -1,19 +1,23 @@
 // The control panel: portrait bottom sheet, landscape rail + side panel, laptop docked panel (docs/spec/product.md).
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { useEditor, type EditorTab } from './editorStore';
 import { AddTab } from './tabs/AddTab';
 import { BrushesTab, PenTab } from './tabs/BrushesTab';
 import { EditTab } from './tabs/EditTab';
-import { GizmosTab, GIZMOS_NAME } from './tabs/GizmosTab';
+import { GIZMOS_NAME } from './tabs/gizmosName';
 import type { Geometry } from './geometry';
 
-export const TABS: { id: EditorTab; name: string; short: string; d: string }[] = [
+const TABS: { id: EditorTab; name: string; short: string; d: string }[] = [
   { id: 'add', name: 'Add', short: 'Add', d: 'M4 4h16v16H4zM12 8v8M8 12h8' },
   { id: 'brushes', name: 'Brushes', short: 'Brush', d: 'M18 3l3 3-9 9-3-3zM9 12c-3 0-5 2-5 5 0 1.5-1 3-2 3 4 1 9 0 9-5z' },
   { id: 'pen', name: 'Magic pen', short: 'Pen', d: 'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3' },
   { id: 'gizmos', name: GIZMOS_NAME, short: GIZMOS_NAME, d: 'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16' },
   { id: 'edit', name: 'Edit', short: 'Edit', d: 'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4' },
 ];
+
+// The Gizmos tab (tixy / code examples, ~120 KB) is its own chunk, prefetched when the editor is idle (AiButton).
+export const loadGizmos = () => import('./tabs/GizmosTab');
+const GizmosTab = lazy(() => loadGizmos().then((m) => ({ default: m.GizmosTab })));
 
 const TIP_TARGET: Partial<Record<EditorTab, string>> = { add: 'add-tab' };
 
@@ -28,7 +32,11 @@ function TabContent({ tab }: { tab: EditorTab }) {
     case 'edit':
       return <EditTab />;
     case 'gizmos':
-      return <GizmosTab />;
+      return (
+        <Suspense fallback={null}>
+          <GizmosTab />
+        </Suspense>
+      );
   }
 }
 

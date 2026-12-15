@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../../ui';
 import { useSession } from '../../session';
-import { api } from '../../sync';
 import { useEditor } from '../editorStore';
 import { addItemAtViewCenter } from '../actions';
 import { useAi, type PromptKind } from './aiStore';

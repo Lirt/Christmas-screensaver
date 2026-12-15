@@ -57,7 +57,7 @@ const escAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').re
  * Cleans CSS text or an attribute value: removes comments, backslash escapes (used to hide `url(`), `@import`, and
  * every url(...) that does not point to a local `#fragment`.
  */
-export function cleanCss(input: string): string {
+function cleanCss(input: string): string {
   // Removing a piece can glue the rest into a new one (`@imp@import;ort`), so repeat until nothing changes.
   let cur = input;
   for (let i = 0; i < 10; i++) {

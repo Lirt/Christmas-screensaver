@@ -228,8 +228,8 @@ function NeonGlow({ d, color, sz, box, w, h, lite }: { d: string; color: string;
 }
 
 /** Reach of one bulb's halo of the classic string, in the item's own px (it spills well past the item's box, which is fine: it overflows). */
-export const HALO_R = 110;
-export const TWINKLE_S = 1.6;
+const HALO_R = 110;
+const TWINKLE_S = 1.6;
 
 /** Per light style: bulb spacing along the stroke (px), the most bulbs, halo reach. */
 const LIGHT_CFG = {

@@ -1,5 +1,5 @@
 /** Fun Christmas / IT nicknames for the dice button. All 2-16 chars of letters, digits, space and - _ . & */
-export const FUN_NICKNAMES = [
+const FUN_NICKNAMES = [
   'Byte Elf', 'Rudolf.js', 'Jingle Bash', 'Tinsel Tom', 'Gingerbyte', 'Sparkly Mitten', 'Jolly Pinecone',
   'Captain Cocoa', 'Frosty Sock', 'Sleepy Reindeer', 'Snowy Owl', 'Merge Elf', 'Santa Claws', 'Null Pointer',
   'Candy Cane', 'Git Gnome', 'Elf on a Shelf', 'Pixel Elves', 'Snow Bug', 'Tinsel Bash', 'Bit Snowman',

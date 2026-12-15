@@ -1,7 +1,6 @@
 /* Admin wall (ToyWall.dc.html). Everything is sized in --u: 1px at 1280x720, 1.5px at 1920x1080 (set by <Wall/>). */
 
 .wall,
-.wall-frame,
 .wall-tour {
   --wall-dots: radial-gradient(rgba(255, 255, 255, 0.18) 1.5px, transparent 1.6px);
   background-color: var(--wall-bg);
@@ -41,6 +40,14 @@
 .wall__area--surprise > .wall-grid,
 .wall__area--surprise > .wall-focus {
   top: calc(92 * var(--u, 1px));
+}
+/* While Čert is out over the grid, the tiles' decorations (item effects, light halos) stop. Čert's animated parts
+   repaint every frame and every repaint re-layerizes the page; with ~640 running (or paused: they keep their layers)
+   decoration animations in 30 tiles, Čert ran at 25 fps on a fast Mac and the governor stepped the wall down for the
+   rest of the evening. Without them: 57 fps. Čert's damage effects are Web Animations and keep running. */
+.wall__area--surprise .stage--grid .fx,
+.wall__area--surprise .stage--grid .stage-halo {
+  animation: none !important;
 }
 
 /* ---------- title bar ---------- */
@@ -229,6 +236,35 @@
   color: var(--red);
 }
 
+.wall-menu__crash {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(4 * var(--u));
+  padding: calc(6 * var(--u)) calc(8 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: #fff1c7;
+  font-size: calc(11 * var(--u));
+  font-weight: 700;
+  color: var(--navy);
+  flex-shrink: 0;
+}
+.wall-menu__crash b {
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+.wall-menu__crash-btn {
+  height: calc(22 * var(--u));
+  padding: 0 calc(10 * var(--u));
+  border: 0;
+  border-radius: calc(8 * var(--u));
+  background: var(--yellow);
+  box-shadow: 0 calc(2 * var(--u)) 0 var(--yellow-shadow);
+  font-size: calc(11 * var(--u));
+  font-weight: 800;
+  color: var(--navy);
+}
+
 /* ---------- grid + tiles ---------- */
 .wall-grid {
   position: absolute;
@@ -240,15 +276,18 @@
 }
 .wall-tile {
   position: relative;
-  overflow: hidden;
   border-radius: calc(18 * var(--u));
   border: calc(5 * var(--u)) solid #fff;
   background: #3a86e8;
   container-type: size;
 }
+/* The scene is clipped here, not on the tile, so the "Updated" glow (pseudo-elements below) can sit outside the tile.
+   Radius = the tile's radius minus its border: the same clip the tile's padding box had. */
 .wall-tile__stage {
   position: absolute;
   inset: 0;
+  overflow: hidden;
+  border-radius: calc(13 * var(--u));
 }
 .wall-tile__hit {
   position: absolute;
@@ -301,16 +340,45 @@
   width: 56%;
   height: 56%;
 }
+/* "Updated" glow: a steady yellow ring plus a pulsing soft glow. The pulse cross-fades two pre-drawn shadows (the big
+   and the small one) by opacity, which the compositor animates. Animating box-shadow itself repainted the whole tile
+   (all its scene pictures) every frame: with edits coming in, 2-5 glowing tiles took a 30-tile wall from 59 to 42 fps
+   on a fast Mac and made the quality governor step down. */
 .wall-tile.is-updated {
+  box-shadow: 0 0 0 calc(4 * var(--u)) var(--yellow);
+}
+.wall-tile.is-updated::before,
+.wall-tile.is-updated::after {
+  content: '';
+  position: absolute;
+  inset: calc(-5 * var(--u));
+  border-radius: inherit;
+  pointer-events: none;
   animation: wall-pulse 1.6s ease-in-out infinite;
+}
+.wall-tile.is-updated::before {
+  box-shadow: 0 0 0 calc(4 * var(--u)) var(--yellow), 0 0 calc(24 * var(--u)) calc(6 * var(--u)) rgba(255, 197, 49, 0.8);
+}
+.wall-tile.is-updated::after {
+  box-shadow: 0 0 0 calc(4 * var(--u)) var(--yellow), 0 0 calc(6 * var(--u)) calc(2 * var(--u)) rgba(255, 197, 49, 0.3);
+  animation-name: wall-pulse-small;
 }
 @keyframes wall-pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 calc(4 * var(--u)) var(--yellow), 0 0 calc(24 * var(--u)) calc(6 * var(--u)) rgba(255, 197, 49, 0.8);
+    opacity: 1;
   }
   50% {
-    box-shadow: 0 0 0 calc(4 * var(--u)) var(--yellow), 0 0 calc(6 * var(--u)) calc(2 * var(--u)) rgba(255, 197, 49, 0.3);
+    opacity: 0;
+  }
+}
+@keyframes wall-pulse-small {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
   }
 }
 
@@ -528,12 +596,6 @@
 }
 
 /* ---------- PIN screen (also the admin PIN dialog over the wall) ---------- */
-.wall-frame {
-  min-height: 100dvh;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-}
 .wall-pin-modal {
   position: fixed;
   inset: 0;
@@ -773,8 +835,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .wall-tile.is-updated {
-    animation: none;
     box-shadow: 0 0 0 calc(4 * var(--u)) var(--yellow), 0 0 calc(14 * var(--u)) calc(3 * var(--u)) rgba(255, 197, 49, 0.6);
+  }
+  .wall-tile.is-updated::before,
+  .wall-tile.is-updated::after {
+    display: none;
   }
   .wall-tour__layer.is-entering,
   .pin__slots.is-shaking {
@@ -792,6 +857,8 @@
 .wall__area.is-covered {
   visibility: hidden;
 }
-.wall__area.is-covered * {
+.wall__area.is-covered *,
+.wall__area.is-covered *::before,
+.wall__area.is-covered *::after {
   animation-play-state: paused !important;
 }

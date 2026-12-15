@@ -6,7 +6,8 @@
 - **Server:** Express 5, `node:sqlite` (WAL mode), Zod for validation, `@modelcontextprotocol/sdk`, `@xmldom/xmldom`
   (SVG cleaning), `qrcode`, `nanoid`. Run with `tsx`, no server build.
 - **Web:** Vite, React 19, TypeScript, `zustand`. No router: `App.tsx` switches on the path (`/` phone app, `/wall`,
-  and the dev pages). The wall and dev pages are lazy chunks, so phones download less.
+  and the dev pages). The wall, the dev pages, the editor and the AI / Gizmos code are lazy chunks, so phones download less
+  (see "Load performance").
 - **Layout:** `shared/` (types, Zod schemas, limits, anchor placement), `server/`, `web/src/`, `content/`, `scripts/`.
   Imported as `@shared`. One `package.json`, one `tsconfig.json` (`npm run typecheck`).
 - **Why SQLite on one machine:** about 50 people need nothing more, and it avoids a database service. The cost is one machine and a few seconds offline per deploy.
@@ -59,7 +60,7 @@ frame, even a composited one, times every tile on the wall; (3) filters over ani
 - **Governor** (`startQualityGovernor()`, started once in `main.tsx` for the phone app and the wall): a
   requestAnimationFrame sampler, only while the page is visible. It ignores the first 3 s and 3 s after a tier change
   or becoming visible, and intervals over 1 s. A 2.5 s window is bad when its median frame interval is over 26 ms or
-  more than 25% of its frames take over 34 ms; two bad windows in a row step the tier down one level. It never steps
+  more than 25% of its frames take over 34 ms; two bad windows in a row step the tier down one level. It is paused while a hold is open (`holdQualityGovernor()`, the wall's Christmas surprise). It never steps
   back up (no oscillation), is off when the tier is forced, and logs every change to the console (`[quality] ...`).
 - **Static art:** the server serves any base layer, sticker or stored svg item with `?static=1` without its
   animations (`server/svg-static.ts`: SMIL elements and CSS `animation` declarations removed; an opacity twinkle is
@@ -97,6 +98,56 @@ frame, even a composited one, times every tile on the wall; (3) filters over ani
   throttling (main thread busy, 10 s): phone editor at 6x 15% before, 14% / 3% / 2% on high / medium / low; base picker
   9% -> 1%; wall with 15 heavy scenes at 2x 72% -> 24-29% on high, 2% on medium. Forced to 40x, the wall ran at 3 fps;
   the governor stepped it to medium and it ran at 45 fps.
+- **Long wall runs (2026-12-15, 30 heavy scenes, M4 Mac, headed Chrome, 12 min soak: grid, tour, focus, vote,
+  surprise, an edit every 4 s):** no leaks (JS heap back to 13-25 MB, documents ~300, workers 3, blob URLs ~250
+  bounded by the sprite cache, GL textures held at the 256 MB budget, server RSS ~100 MB, wall poll 0.5 KB idle /
+  ~15 KB per changed scene). What made the wall drop to `low` for the rest of the evening was not the steady state:
+  - the tile "Updated" pulse animated `box-shadow`, which repainted the whole tile every frame: with 2-5 glowing tiles
+    the grid went 59 -> 42 fps (main thread 98%). Now a steady ring plus two pre-drawn glows cross-faded by opacity
+    (compositor only); the scene clip moved from `.wall-tile` to `.wall-tile__stage` so the glow sits outside the tile.
+    Grid with edits: 42 -> 59 fps at 1x.
+  - Čert over the grid: his animated SVG parts repaint every frame and each repaint re-layerizes the whole page;
+    with ~640 decoration animations in 30 tiles (paused ones keep their layers too, so the lower tiers do not help)
+    he ran at 21-25 fps. While the surprise is on, grid tiles' item effects and light halos are `animation: none`
+    (decided 2026-12-15: a minute of still tiles beats a stuttering show; damage effects are WAAPI and keep
+    running): 57 fps at 1x, ~26 fps at 2x CPU.
+  - The governor is held during the surprise (`holdQualityGovernor()`, `WallSurpriseSlot`), then settles 3 s.
+  After the fixes the soak stays on `high` through grid, tour (60 fps), focus (57-58) and vote (60).
+
+### Load performance
+
+People scan a QR code and open the app on venue Wi-Fi or mobile data, so the first load is kept small.
+
+- **Chunks** (`web/src/lazy.ts`): the entry (`index-*.js`: React, join screen, stage with the GL code, sync, ui; about 100 KB
+  brotli) is all a new phone needs for the join screen. The editor (`EditorScreen`, panel, tabs, brushes; ~25 KB br) and
+  the vote layer are separate chunks that `JoinScreen` prefetches when the browser is idle (600 ms after it shows), so
+  they are there when the person taps "Start decorating"; a returning phone asks for the editor straight away
+  (`Suspense` fallback: the plain `bg-phone` background). The AI dialog, the Gizmos tab and the tixy / code item editors
+  with their examples (`examples-*.js`, ~25 KB br) are lazy too and `AiButton` prefetches them 2.5 s after the editor
+  shows (not when the browser says `saveData`). `useAgentConnected` lives in its own file so the always-visible AI button
+  does not pull the dialog in. The GL renderer stays in the entry: the join screen's stage and the renderer choice
+  (`stage/gl/renderer.ts`) need it at start.
+- **Stale chunks:** after a redeploy an open page may ask for a chunk that no longer exists. `main.tsx` reloads the page
+  once (at most once a minute) on `vite:preloadError`; `/assets/*` that do not exist answer a real 404, never `index.html`.
+- **Compression** (`server/compress.ts`, no dependency): `npm run build:web` writes `.br` (quality 11) and `.gz` (level 9)
+  next to every text file of `web/dist` of 1 KB or more (a Vite plugin in `web/vite.config.ts`, so the Docker build
+  does it too). `precompressedStatic` serves them with the right `Content-Type`, `Content-Encoding` and
+  `Vary: Accept-Encoding` (brotli first, then gzip). `/content` files are compressed in memory in the background after
+  start (brotli 9 / gzip 9); a request that beats its file gets the plain one. Dynamic text responses (JSON API incl.
+  the wall feed, `/sandbox.js`, `/svg/...`, `?static=1` SVG) are compressed by a wrapper around `res.send` (brotli
+  quality 4, gzip for bodies over 256 KB, nothing under 1 KB or over 8 MB); `/svg` and `/content` results are cached.
+  ETag/304 and Content-Length are Express's own, computed on the compressed bytes. Images, fonts and MCP / streaming
+  responses are never touched.
+- **Caching:** `/assets/*` (hashed names) `public, max-age=31536000, immutable`; icons and manifest `public, max-age=3600`;
+  `index.html` `no-cache`; `/content` 1 h + stale-while-revalidate (svg-static.ts); `/svg/...` immutable.
+- **First paint:** `index.html` paints the phone background colour inline (no white flash before the CSS arrives) and
+  preloads the three font files the first screen uses (Lilita One 400 latin, Nunito 700 and 800 latin: the build
+  plugin `preloadFonts` finds their hashed names). The `@fontsource` CSS only declares unicode-range subsets, so a page
+  downloads latin files (plus latin-ext when a sticker name needs it), never cyrillic or vietnamese.
+- **Measured** (desktop Chrome, cache off, Pixel UA, CPU 4x, 9 Mbit/s / 60 ms "fast 4G" and 1.6 Mbit/s / 150 ms
+  "slow"; bytes on the wire including headers, 3 s after the screen is ready): join screen of a new phone 780 KB ->
+  212 KB, ready 0.90 s -> 0.50 s (slow: 4.0 s -> 1.5 s); returning phone, editor drawn 1.29 MB -> 440 KB, ready
+  1.10 s -> 0.87 s (slow: 4.6 s -> 2.2 s); wall 1.14 MB -> 299 KB, tiles drawn 2.1 s -> 1.6 s (slow: 7.2 s -> 3.9 s).
 
 ### WebGL renderer
 
@@ -186,7 +237,7 @@ indexed query for both the editor and the wall.
 - **Editor:** applies a change locally, keeps it in an outbox in `localStorage`, sends it 2 seconds after the last change
   (or at once on Save). It polls `GET /api/scenes/:id?since=rev` every 2 seconds and re-applies unsent ops on top of the server state.
   Voting returns 423, so the outbox waits and retries when editing reopens. A rejected op is dropped and logged. A 403 or 404 on save stops the retry loop.
-- **Wall:** polls `GET /api/wall?since=seq` every 3 seconds (not while the tab is hidden). It gets changed scenes with all their items, and the ids of all scenes, so removed scenes disappear.
+- **Wall:** polls `GET /api/wall?since=seq` every 3 seconds (not while the tab is hidden). It gets changed scenes with all their items (hidden scenes without items: the wall never draws them), and the ids of all scenes, so removed scenes disappear.
 - **Phone voting** polls `GET /api/vote` every 3 seconds, and fetches the candidates' items once.
 - Raw SVG travels in an op as a write-only `data.svg`. The server cleans it, stores it under a new revision and strips the field.
 - Requests time out after 15 seconds. Each device sends an `X-Client-Id` so the server can count editors.
@@ -282,13 +333,36 @@ inside the stage. Layer order of choice: explicit `layer`, the user's picked lay
 - Canvases are transferred as `OffscreenCanvas`, at most 960x540 (640x360 on the low tier).
 - **Budget:** average over 8 ms per frame throttles an item to 15 fps. Over 25 ms pauses it ("paused: too slow").
 - **Watchdog:** no heartbeat from a worker for 1 second (an endless loop) terminates that worker. Only the item that was running is paused ("paused: endless loop?"), in every stage that shows it, until it is edited. Everything else on that worker, from any stage, gets a fresh canvas on another worker. Each Stage still reports statuses of its own items (`onCodeStatus`).
+- **Crash guard** (`sandbox/crashGuard.ts`, hooked into the pool): user code that keeps allocating makes the worker run
+  out of memory and Chrome kills the whole tab ("Aw, Snap"); after a reload it would run and crash again. While the page is
+  visible and code is attached, localStorage `xmas.sandbox.running.<first path part>` holds the running (item id, code
+  hash, first seen) pairs and a heartbeat (written on change, coalesced to one write per task, and every 2 s; nothing per
+  frame). A hidden page, `pagehide` or nothing running marks the record clean (the pool pauses code while hidden, so a
+  phone that kills a background tab is not a crash). A record that is not clean and less than 30 min old at pool start
+  means the last page died while running code: its pairs first seen in this browser less than 3 min before the crash
+  become suspects (all its pairs if none is that young), in `xmas.sandbox.suspects` for 4 h. A suspect is treated like a
+  hung item: not run, status "paused: crashed the page" (on the stage, and reported to the server so agents see it),
+  until the item is edited (new code hash). Decision: "young" keeps the blame narrow on a wall that ran for hours (the
+  new item is blamed, not everyone); a crash right after a page load blames every item that page ran, a slow leak that
+  needs more than 3 min blames everything that ran. Known gap: two visible tabs of the same page kind in one browser
+  share the record, so a crash in one can blame young items of the other. The wall's side menu shows "Code paused after
+  a crash: <nicknames>" with "Run code again" (clears the suspects and reloads). Measured with Chrome at
+  `--max-old-space-size=256`: the bomb crashed the wall 1.5 s after it was added, the reloaded wall stayed up with the
+  bomb paused and the other code running.
 - Errors show on the item and go to the server through the status endpoint, so agents can see them.
 
 ## Security and limits
 
 Numbers are in `shared/limits.ts`. Limits are per scene or global, **never per IP**, because the whole meetup shares one Wi-Fi address.
 
-- **App CSP:** `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self'; frame-ancestors 'none'` (plus fonts from self and data).
+- **App CSP:** `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob:; worker-src 'self'; frame-ancestors 'none'` (plus fonts from self and data;
+  `blob:` in connect-src because the editor reads the markup of a not-yet-uploaded SVG from its own blob: preview URL),
+  on every HTML response (the SPA fallback and `/index.html` from disk).
+- **Headers on every response:** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`,
+  no `X-Powered-By`; in production over https also `Strict-Transport-Security` (180 days). `trust proxy` is 1: Fly's
+  proxy appends the real client address to `X-Forwarded-For` (and sets `X-Forwarded-Proto`), so `req.ip` and
+  `req.secure` are right there. Without a proxy in front (a laptop) `X-Forwarded-For` can be faked; only the PIN
+  lockout uses the IP.
 - **SVG cleaning** (server, before storing): parse as XML, root must be `<svg>`, keep only an allowlist of elements, drop scripts, `foreignObject`, `on*`
   attributes, external references and `@import`, clamp heavy filter values. Max 150 KB and 5000 elements. User SVGs are shown through `<img>`, and `/svg/` has its own CSP, so a miss still cannot run script.
 - **Per scene:** 300 items, 2000 item rows ever created, 3 MB of SVG, 1.5 MB of item data, 20 KB per code item, 2000 points per stroke, sketches 40 strokes, 4000 points and a 1500-character description (the editor shows "N letters left" from 200 left).
@@ -296,8 +370,19 @@ Numbers are in `shared/limits.ts`. Limits are per scene or global, **never per I
 - **Whole wall:** 400 scenes. New scenes are limited to 30 per minute (burst 60). Joining an existing nickname is never limited.
 - **Status writes:** 2 changes per item per 5 seconds. Ignored while voting.
 - **Tombstones:** deleted items lose their data and SVG after 10 minutes.
-- **Admin PIN:** exactly 6 digits, set in `ADMIN_PIN`. Five wrong tries lock that IP for 60 seconds; 50 wrong tries in 10 minutes lock everyone out for 60 seconds. A valid cookie is never blocked. The
-  cookie is HttpOnly and SameSite=Strict, lasts 3 days, and sessions survive a server restart.
+- **Admin PIN:** exactly 6 digits, set in `ADMIN_PIN`, compared in constant time. Five wrong tries lock that IP for 60 seconds. Globally, once the last 10 minutes hold 50 wrong
+  tries, every further wrong try locks everyone out for another 60 seconds (the window slides, a lock does not clear it), so even an attacker with
+  many IPs gets about 60 PINs checked per 10 minutes (measured: 60/min before this rule). A valid cookie is never blocked, so log the wall in
+  before the event. The cookie is a random 24-byte token (stored as a SHA-256 hash), HttpOnly, SameSite=Strict, Secure over https, lasts 3 days,
+  and sessions survive a server restart.
+- **Code and tixy memory is not limited.** The worker guards time (budget, watchdog) but not memory: an item that keeps
+  allocating crashes the whole tab that draws it (measured: the wall tab died within seconds). The crash guard (see
+  "Code and tixy sandbox") makes it one crash per browser: after the reload the item stays paused until it is edited.
+  Plan B is hiding the scene without opening the wall: see operations.md "Emergency". A real fix would run the sandbox
+  in a cross-site iframe (own process); not done.
+- **Floods:** there is no per-IP request limit (the venue is one NAT). Scripted joins can use up the new-scene bucket and
+  the 400 scene cap, and a few scenes full of data (1.5 MB each) make every wall poll big. Admin hide and remove are the
+  answer: a hidden scene is sent to the wall without items. Editor presence counts at most 50 devices per scene.
 - **Nicknames** are only ever shown as text. Admin hide and remove are the moderation tools. Anyone who types a nickname edits that scene: that is the team feature, on purpose.
 - **Ballots:** one per scene, only scenes with a base and at least one item may vote.
 

@@ -1,4 +1,4 @@
-/* Gizmos tab (style A). Builds on the editor's .ed-seg, .ed-cat, .ed-fx, .ed-slider, .ed-chips. */
+/* Gizmos tab (style A). Builds on the editor's .ed-seg, .ed-cat, .ed-slider, .ed-chips. */
 .ai {
   display: flex;
   flex-direction: column;
@@ -368,13 +368,6 @@
 }
 
 /* previews */
-.ai-sticky {
-  position: sticky;
-  top: 38px;
-  z-index: 2;
-  background: #fff;
-  padding-bottom: 2px;
-}
 .ai-preview {
   --pv-h: 96px;
   display: flex;
@@ -454,15 +447,6 @@
   flex: none;
   width: 84px;
 }
-.ai-swatches {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.ai-swatches .ed-row-label {
-  width: 44px;
-}
 .ai-swatch {
   width: 26px;
   height: 26px;
@@ -476,10 +460,6 @@
 }
 
 /* portrait: the sheet is short, so the preview scrolls with the content */
-[data-layout='portrait'] .ai-sticky,
-[data-layout='landscape'] .ai-sticky {
-  position: static;
-}
 [data-layout='landscape'] .ai-preview {
   --pv-h: 90px;
 }
@@ -497,12 +477,6 @@
 }
 .ai-pair .ai-slider-label {
   width: auto;
-}
-.ai-field {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
 }
 .ai-colour-row {
   display: grid;

@@ -29,7 +29,7 @@ import './stage.css';
  * full: focus view, auto-tour, editor without editing; grid: wall tile (code at 10 fps, cheaper effects);
  * edit: the editor (same look, items may take pointer events).
  */
-export type StageMode = 'full' | 'grid' | 'edit';
+type StageMode = 'full' | 'grid' | 'edit';
 
 export interface StageProps {
   baseId: string | null;
@@ -61,7 +61,7 @@ export interface StageProps {
   onItemPointerDown?: (item: Item, e: ReactPointerEvent<HTMLDivElement>) => void;
   /** Src for svg items, e.g. a local blob preview before the server has the file. Return null/undefined for the default. */
   resolveSvgSrc?: (item: SvgItem) => string | null | undefined;
-  /** The 1920x1080 element (for clientToStageEl). */
+  /** The 1920x1080 element. */
   stageRef?: Ref<HTMLDivElement>;
   /** The container element (what fills the parent, overflow hidden). */
   hostRef?: Ref<HTMLDivElement>;
@@ -132,7 +132,7 @@ function use3dPhase(view3d: boolean): Phase3d {
 }
 
 /** Tracks an element's size and returns the stage fit transform for it. */
-export function useStageFit(
+function useStageFit(
   ref: RefObject<HTMLElement | null>,
   fit: StageFit = 'contain',
 ): ViewTransform & { width: number; height: number } {

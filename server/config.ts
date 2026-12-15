@@ -17,5 +17,5 @@ export const ADMIN_PIN: string | null = process.env.ADMIN_PIN || null;
 /** Content-Security-Policy for the app's HTML responses (docs/spec/architecture.md). */
 export const APP_CSP =
   "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; " +
-  "connect-src 'self'; worker-src 'self'; frame-ancestors 'none'";
+  "connect-src 'self' blob:; worker-src 'self'; frame-ancestors 'none'";
 

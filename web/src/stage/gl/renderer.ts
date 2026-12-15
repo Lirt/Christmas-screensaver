@@ -59,11 +59,11 @@ function recompute() {
 }
 
 /** 'gl' or 'dom' for the stages of this page right now. */
-export function getRenderer(): Renderer {
+function getRenderer(): Renderer {
   return current;
 }
 
-export function subscribeRenderer(l: () => void): () => void {
+function subscribeRenderer(l: () => void): () => void {
   listeners.add(l);
   return () => listeners.delete(l);
 }
@@ -78,10 +78,6 @@ export function markGlFailed(reason: string) {
   failed = reason;
   console.warn(`[renderer] dom (${reason})`);
   recompute();
-}
-
-export function glFailure(): string | null {
-  return failed;
 }
 
 /** Was the renderer forced with ?renderer= (or localStorage)? */

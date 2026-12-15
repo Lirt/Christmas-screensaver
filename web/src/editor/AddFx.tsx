@@ -18,7 +18,7 @@ import { pickItem } from './actions';
 import { bounceStageItem, hideStageItem } from '../stage/gl/itemFx';
 
 const FLIGHT_MS = 650;
-export const HIGHLIGHT_MS = 3000;
+const HIGHLIGHT_MS = 3000;
 
 export function AddFx() {
   const cur = useAddFx((s) => s.current);

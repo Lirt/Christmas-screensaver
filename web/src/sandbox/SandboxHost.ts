@@ -1,7 +1,6 @@
 import type { CodeItem, TixyItem } from '@shared';
 import { SANDBOX } from '@shared';
 import { getQuality, subscribeQuality, type Quality } from '../stage/quality';
-import { STATUS_ENDLESS_LOOP } from './protocol';
 import { getSandboxPool, type Attachment, type PoolClient } from './SandboxPool';
 
 export type SandboxItem = CodeItem | TixyItem;
@@ -57,7 +56,7 @@ interface Rec {
 // ---- quality tier (web/src/stage/quality.ts): lower frame rates and smaller canvases on weak devices ----
 
 /** Frame cap of the tier. `req` >= 30 is a live view (editor, focus, tour), below that the wall grid. */
-export function tierFps(req: number, q: Quality): number {
+function tierFps(req: number, q: Quality): number {
   if (q === 'high') return req;
   const live = req >= 30;
   return Math.min(req, q === 'medium' ? (live ? 30 : 8) : live ? 20 : 6);
@@ -73,7 +72,7 @@ function tierMax(q: Quality): { w: number; h: number } {
 const PIXELS_MAX = { w: 640, h: 360 };
 
 /** Canvas size in px for an item box of w x h stage px. */
-export function canvasPixels(
+function canvasPixels(
   w: number,
   h: number,
   cap = 1,
@@ -226,9 +225,10 @@ export class SandboxHost implements PoolClient {
     this.recs.set(item.id, rec);
     trackHost(this);
     const pool = getSandboxPool();
-    if (pool.isHung(item.id, rec.sig)) {
-      // The same code already hung a worker: do not run it again until it is edited.
-      this.setStatus(item.id, STATUS_ENDLESS_LOOP);
+    const blocked = pool.blockedStatus(item.id, rec.sig);
+    if (blocked) {
+      // The same code already hung a worker or crashed the page: do not run it again until it is edited.
+      this.setStatus(item.id, blocked);
       return;
     }
     pool.clearHung(item.id);

@@ -8,7 +8,7 @@ Needs Node 22.13+ (built-in `node:sqlite`).
 npm install
 npm run dev        # server on :3000 (tsx watch) + Vite on :5173 (proxies /api /mcp /svg /content /sandbox.js)
 npm run typecheck  # shared/, server/, web/ and scripts/
-npm run build      # Vite -> web/dist, esbuild -> dist-server/index.mjs (the whole server in one file)
+npm run build      # Vite -> web/dist (plus .br/.gz copies of the text files), esbuild -> dist-server/index.mjs (the whole server in one file)
 npm start          # production mode via tsx: serves web/dist, /content and /api on :3000
 npm run start:bundle  # same, but runs the bundle with plain node (what the Docker image does)
 ```
@@ -50,7 +50,7 @@ fly deploy -a <app> --primary-region fra --vm-size performance-1x --ha=false
 
 Later: `fly deploy -a <app>`. Check: `curl https://<app>.fly.dev/api/health`.
 
-The Docker image is multi-stage. The build stage (`node:24-slim`) runs `npm ci` with dev dependencies, builds the web app with Vite and bundles the server with esbuild into `dist-server/index.mjs` (all npm dependencies inside, so no `tsx` and no `node_modules` at runtime). The final `node:24-slim` stage holds only `dist-server/`, `web/dist/`, `content/` and `web/src/sandbox/sandbox-worker.js` (served as-is by `/sandbox.js`) and runs `node dist-server/index.mjs`. The server resolves `content/`, `web/dist` and the worker relative to the bundle's parent directory (`ROOT_DIR` in `server/config.ts`), so the bundle must stay one level below the app root. `node:24-alpine` should shrink it further (`node:sqlite` is part of the node binary) but has not been tested.
+The Docker image is multi-stage. The build stage (`node:24-slim`) runs `npm ci` with dev dependencies, builds the web app with Vite (the build also writes the `.br` / `.gz` copies that the server sends, so the final stage just copies `web/dist/`) and bundles the server with esbuild into `dist-server/index.mjs` (all npm dependencies inside, so no `tsx` and no `node_modules` at runtime). The final `node:24-slim` stage holds only `dist-server/`, `web/dist/`, `content/` and `web/src/sandbox/sandbox-worker.js` (served as-is by `/sandbox.js`) and runs `node dist-server/index.mjs`. The server resolves `content/`, `web/dist` and the worker relative to the bundle's parent directory (`ROOT_DIR` in `server/config.ts`), so the bundle must stay one level below the app root. `node:24-alpine` should shrink it further (`node:sqlite` is part of the node binary) but has not been tested.
 
 ## Backup: run on a laptop
 
@@ -76,7 +76,32 @@ Stop adding features first. Then, with the server running:
 - Seed a few demo scenes (`scripts/seed.ts`) so the wall is not empty when people arrive.
 - Test the venue Wi-Fi with a phone. Keep the tunnel command ready.
 - Connect one agent beforehand (Claude Code) for a live demo: "ask your agent to draw a reindeer on the roof".
-- Have the PIN ready. Log in once on the wall browser (the cookie lasts 3 days).
+- Have the PIN ready. Log in once on the wall browser (the cookie lasts 3 days). Use a fresh random PIN: not `123456`
+  and not `122512` (an old dev default that is in the public git history).
+
+## Emergency: a scene breaks the wall
+
+A code or tixy item that eats memory crashes the tab that draws it ("Aw, Snap"). Click Reload: the crash guard
+(architecture.md "Code and tixy sandbox") pauses the code that was new when the tab died, and the side menu says
+"Code paused after a crash: <nickname>". Leave it paused (the owner sees "paused: crashed the page" and can fix it by
+editing), or hide / remove the scene from the side menu. "Run code again" runs it again (and it will likely crash again).
+A crash within 3 minutes of loading the wall pauses every item that tab ran (the guard cannot tell them apart): hide
+the likely bad scene first, then "Run code again" brings the others back. If the wall crashes again after the reload (a slow leak that
+the guard blamed wrongly), use plan B.
+
+Plan B, also for spam scenes from a script: hide the scene without opening the wall (a hidden scene is never drawn and
+comes to the wall without items):
+
+```sh
+B=https://<app>.fly.dev
+curl -s $B/api/wall | jq -r '.scenes[] | "\(.scene.id)  \(.scene.nickname)"'           # find the id
+curl -s -c /tmp/xmas-jar -H 'content-type: application/json' -d '{"pin":"<PIN>"}' $B/api/admin/login
+curl -s -b /tmp/xmas-jar -H 'content-type: application/json' -d '{"hidden":true}' $B/api/admin/scenes/<id>/hide
+curl -s -b /tmp/xmas-jar -X DELETE $B/api/admin/scenes/<id>                              # or remove it for good
+```
+
+Then reload the wall. Hidden scenes still have their ballot; removing a scene also deletes its ballot and its picks on
+other ballots, so remove (not hide) spam scenes that voted.
 
 ## After the event
 
@@ -86,7 +111,7 @@ Stop adding features first. Then, with the server running:
 ## Scripts
 
 All run with `npx tsx scripts/<name>.ts` against a running server, with `BASE_URL` set (default `http://localhost:3000`).
-The smoke tests expect a scratch database (fixed ids), not the real one. Start the server with `ADMIN_PIN=123456` and run the scripts with the same `ADMIN_PIN` in the environment (there is no default PIN).
+The smoke tests expect a fresh scratch database (fixed ids, counts), not the real one: restart the server with an empty `DATA_DIR` before each of `smoke.ts`, `vote-smoke.ts` and `mcp-smoke.ts`. Start the server with `ADMIN_PIN=123456` and run the scripts with the same `ADMIN_PIN` in the environment (there is no default PIN).
 
 | Script | What it does |
 |---|---|

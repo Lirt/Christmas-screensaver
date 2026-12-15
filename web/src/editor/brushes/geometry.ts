@@ -22,7 +22,7 @@ function distToSegment(p: Point, a: Point, b: Point): number {
 }
 
 /** Ramer-Douglas-Peucker. Iterative (no recursion limit on long strokes). Keeps the first and last point. */
-export function rdp(pts: readonly Point[], epsilon: number): Point[] {
+function rdp(pts: readonly Point[], epsilon: number): Point[] {
   const n = pts.length;
   if (n <= 2) return pts.map((p) => [p[0], p[1]]);
   const keep = new Uint8Array(n);
@@ -61,14 +61,14 @@ export function simplifyStroke(pts: readonly Point[], epsilon: number, max: numb
   return out;
 }
 
-export interface Bounds {
+interface Bounds {
   minX: number;
   minY: number;
   maxX: number;
   maxY: number;
 }
 
-export function boundsOf(strokes: readonly (readonly Point[])[]): Bounds {
+function boundsOf(strokes: readonly (readonly Point[])[]): Bounds {
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;

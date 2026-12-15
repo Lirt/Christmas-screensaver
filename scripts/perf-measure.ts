@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { chromium, type Browser, type BrowserContext, type CDPSession, type Page } from 'playwright-core';
+import { chromium, type Browser, type BrowserContext, type CDPSession, type ConsoleMessage, type Page } from 'playwright-core';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:3201';
 const SCENES_FILE = process.env.SCENES_FILE ?? process.env.OUT ?? join(tmpdir(), 'perf-scenes.json');
@@ -44,7 +44,7 @@ async function getMetrics(cdp: CDPSession): Promise<Metrics> {
 
 const pct = (a: number[], p: number) => {
   if (!a.length) return 0;
-  const s = [...a].sort((x, y) => x - y);
+  const s = [...a].sort((x: number, y: number) => x - y);
   return s[Math.min(s.length - 1, Math.floor((p / 100) * s.length))]!;
 };
 
@@ -63,15 +63,15 @@ async function measure(page: Page, cdp: CDPSession, seconds: number): Promise<Re
   const wall = (Date.now() - t0) / 1000;
   const m1 = await getMetrics(cdp);
   const { frames, lts } = await page.evaluate(() => ({ frames: (window as any).__frames.slice() as number[], lts: (window as any).__longtasks.slice() as number[] }));
-  const ivs = frames.slice(1).map((t, i) => t - frames[i]!);
+  const ivs = frames.slice(1).map((t: number, i: number) => t - frames[i]!);
   const d = (k: string) => ((m1[k]! - m0[k]!) / wall) * 100; // % of wall time
   return {
     fps: frames.length / wall,
     p95: pct(ivs, 95),
-    slowPct: ivs.length ? (ivs.filter((x) => x > 33).length / ivs.length) * 100 : 0,
+    slowPct: ivs.length ? (ivs.filter((x: number) => x > 33).length / ivs.length) * 100 : 0,
     frames: frames.length,
     longTasks: lts.length,
-    longTaskMs: lts.reduce((a, b) => a + b, 0),
+    longTaskMs: lts.reduce((a: number, b: number) => a + b, 0),
     task: d('TaskDuration'), script: d('ScriptDuration'), layout: d('LayoutDuration'), style: d('RecalcStyleDuration'),
     heapMB: m1['JSHeapUsedSize']! / 1048576,
     workers: page.workers().length,
@@ -195,7 +195,7 @@ const SCENARIOS: Scenario[] = [
     name: 'wall', ctx: { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 }, cpu: WALL_CPU,
     setup: async (_ctx, page) => {
       await page.goto(BASE + '/wall' + Q, { waitUntil: 'load' });
-      await page.waitForFunction((n) => document.querySelectorAll('[data-wall-tile]').length >= n, Math.min(15, scenes.length), { timeout: 30000 }).catch(() => console.log('  (not all tiles found)'));
+      await page.waitForFunction((n: number) => document.querySelectorAll('[data-wall-tile]').length >= n, Math.min(15, scenes.length), { timeout: 30000 }).catch(() => console.log('  (not all tiles found)'));
       await sleep(8000);
     },
   },
@@ -203,7 +203,7 @@ const SCENARIOS: Scenario[] = [
     name: 'wall-tour', ctx: { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 }, cpu: WALL_CPU,
     setup: async (_ctx, page) => {
       await page.goto(BASE + '/wall' + Q, { waitUntil: 'load' });
-      await page.waitForFunction((n) => document.querySelectorAll('[data-wall-tile]').length >= n, Math.min(15, scenes.length), { timeout: 30000 }).catch(() => {});
+      await page.waitForFunction((n: number) => document.querySelectorAll('[data-wall-tile]').length >= n, Math.min(15, scenes.length), { timeout: 30000 }).catch(() => {});
       await sleep(4000);
       await page.getByRole('button', { name: /Auto-tour/ }).click();
       await sleep(4000);
@@ -212,12 +212,12 @@ const SCENARIOS: Scenario[] = [
 ];
 
 async function runScenario(browser: Browser, sc: Scenario): Promise<{ r: Result; events?: TraceEv[] } | null> {
-  const ctx = await browser.newContext({ ...sc.ctx, ignoreHTTPSErrors: true });
+  const ctx = await browser.newContext({ ...(sc.ctx ?? {}), ignoreHTTPSErrors: true });
   try {
     const page = await ctx.newPage();
     page.setDefaultTimeout(30000);
     await page.addInitScript(INIT);
-    page.on('console', (m) => { if (/\[renderer\]/.test(m.text())) console.log('  ' + m.text()); });
+    page.on('console', (m: ConsoleMessage) => { if (/\[renderer\]/.test(m.text())) console.log('  ' + m.text()); });
     const cdp = await ctx.newCDPSession(page);
     await cdp.send('Performance.enable');
     await sc.setup(ctx, page, cdp);

@@ -96,7 +96,7 @@ function ColourPair({ colors, disabled, onChange }: { colors: [string, string]; 
 }
 
 /** The look of a tixy besides its formula. */
-export interface TixyLook {
+interface TixyLook {
   cols: number;
   rows: number;
   shape: TixyShape;

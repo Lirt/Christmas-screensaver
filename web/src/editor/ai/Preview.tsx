@@ -21,7 +21,7 @@ function toItem(spec: PreviewSpec, id: string): CodeItem | TixyItem {
   };
 }
 
-export function statusLabel(status: string | null): { text: string; tone: 'ok' | 'bad' | 'idle' } {
+function statusLabel(status: string | null): { text: string; tone: 'ok' | 'bad' | 'idle' } {
   if (!status) return { text: 'Starting…', tone: 'idle' };
   if (status === 'ok') return { text: 'Running', tone: 'ok' };
   return { text: status, tone: 'bad' };

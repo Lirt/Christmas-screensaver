@@ -3,8 +3,8 @@
 // Part classes (see surprise.css): cert-bob, cert-tail, cert-leg-a/b, cert-arm-front/back, cert-chain, cert-sack,
 // cert-head, cert-eye (blink), cert-hand (sooty black with the coal weapon), cert-mouth-open (fire breath).
 
-export const CERT_VIEW_W = 240;
-export const CERT_VIEW_H = 300;
+const CERT_VIEW_W = 240;
+const CERT_VIEW_H = 300;
 
 const FUR = '#D7322A';
 const FUR_DARK = '#9E1F19';
