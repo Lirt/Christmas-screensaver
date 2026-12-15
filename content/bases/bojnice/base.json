@@ -1,7 +1,7 @@
 {
   "id": "bojnice",
   "name": "Bojnice castle",
-  "description": "A snowy castle park on a starry Christmas evening, looking up at Bojnice Castle in Slovakia, a romantic fairy-tale castle. Sky: deep blue night with stars and a few snowflakes, a big yellow moon at the top left (250, 165) and a small cloud at the top right (1560, 140). Back: far snowy blue ridges with little pines (y 520-650); in the centre a rocky lavender-grey hill (x 290-1670, top y 575) wooded with snowy round trees and spruces on its slopes (y 620-790). Bojnice Castle stands on top (x 575-1420, y 0-585), floodlit with a warm glow: cream walls, steep grey-blue slate roofs with snowy dormers, many slender round towers with pointed spires and gold finials (big left tower x 612, big right tower x 1298, slim towers at x 838, 862 and 1166), two Gothic gables with pinnacles (x 660-790 and 1030-1140) and the tall square main keep in the middle (x 905-1015, roof tip y 70) with four little corner turrets and a golden Christmas star on top (960, 30). A crenellated front wall runs along y 500-585 with strings of coloured bulbs over it, and a small gate tower in the middle (x 920-1000) has a lit arched gate and a green wreath (960, 483). Windows glow warm yellow. Middle: the snowy castle park. A frozen moat lies at the foot of the hill (x 400-1520, y 730-790). Two old lamp posts with glowing lanterns and holly stand at x 540 and x 1380 (lantern y 660-695, foot y 930). Two little Christmas market stalls with snowy roofs: a mulled-wine stall with a red and white awning and steaming mugs at the left (x 250-440, ground y 900) and a gingerbread stall with a green and white awning, gingerbread hearts and baubles at the right (x 1490-1670, ground y 896). Big old bare trees with snowy branches stand at both edges (trunks x 150 and x 1760) with big snowy spruces beside them (x 40 and x 1880). Front: a snowy path with footprints along the bottom (y 1030-1070) and wooden fences with green garlands, coloured bulbs and red bows at the left (x 0-480) and right (x 1446-1920), top of the posts y 920; berry bushes in both bottom corners. Free: the sky left and right of the castle (x 0-560 and 1440-1920, y 0-450) and the wide open snowy park between the lamp posts (x 580-1340, y 810-990); stand things in the park at y=930, skaters can go on the frozen moat at y=770.",
+  "description": "A snowy castle park on a starry Christmas evening, looking up at Bojnice Castle in Slovakia, a romantic fairy-tale castle. Sky: deep blue night with stars and a few snowflakes, a big yellow moon at the top left (250, 165) and a small cloud at the top right (1560, 140). Back: far snowy blue ridges with little pines (y 520-650); in the centre the grey travertine castle rock (x 290-1670, top y 575) wooded with snowy round trees and spruces on its slopes (y 620-790). Bojnice Castle stands on top (x 565-1430, y 0-590), drawn after the real romantic castle and floodlit with a warm glow: warm cream walls and a crowd of round towers with corbelled galleries and steep verdigris-teal cone roofs with gold finials. The tall slender donjon (main tower) is at the left of centre (x 838, spire tip y 60) with four little teal spirelets round its base and a golden Christmas star on top (838, 31); a medium round tower stands left of it (x 705, tip y 168), a slim tall tower at the right (x 1222, tip y 90) and a smaller round tower at the far right (x 1338, tip y 228). In the middle behind them rises the big inner palace with a wide teal hip roof full of little dormers and two spirelets (x 892-1198, y 180-292). In front are lower palace wings with rows of small lit windows: teal-roofed wings at x 728-930 and x 1120-1290, terracotta-roofed wings and a square tower with a terracotta pyramid roof at the far left (x 574-700) and right (x 1300-1420), a front block with a dark slate pyramid roof and a big lit Gothic chapel window (x 945-1105, window at 1025, 480) and a tiny teal-domed turret (1115, 480). A crenellated terrace wall runs along the rock edge (x 590-1420, top y 527) with strings of coloured bulbs, and the gatehouse with a terracotta pyramid roof (x 860-936, roof tip y 412) has a lit arched gate and a green wreath (898, 497). Windows glow warm yellow. Middle: the snowy castle park. A frozen moat lies at the foot of the hill (x 400-1520, y 730-790). Two old lamp posts with glowing lanterns and holly stand at x 540 and x 1380 (lantern y 660-695, foot y 930). Two little Christmas market stalls with snowy roofs: a mulled-wine stall with a red and white awning and steaming mugs at the left (x 250-440, ground y 900) and a gingerbread stall with a green and white awning, gingerbread hearts and baubles at the right (x 1490-1670, ground y 896). Big old bare trees with snowy branches stand at both edges (trunks x 150 and x 1760) with big snowy spruces beside them (x 40 and x 1880). Front: a snowy path with footprints along the bottom (y 1030-1070) and wooden fences with green garlands, coloured bulbs and red bows at the left (x 0-480) and right (x 1446-1920), top of the posts y 920; berry bushes in both bottom corners. Free: the sky left and right of the castle (x 0-560 and 1440-1920, y 0-450) and the wide open snowy park between the lamp posts (x 580-1340, y 810-990); stand things in the park at y=930, skaters can go on the frozen moat at y=770.",
   "palette": [
     "#0E1F55",
     "#22428E",
@@ -9,11 +9,13 @@
     "#FFE27A",
     "#FFFFFF",
     "#E6F6FF",
-    "#F4EBDD",
-    "#E0D0B8",
-    "#4F6690",
-    "#3A4D72",
-    "#9A93B5",
+    "#F6E2C6",
+    "#E6C9A5",
+    "#3E9C96",
+    "#79C9BC",
+    "#C65B3F",
+    "#4A5D80",
+    "#A99FAF",
     "#2F5F7E",
     "#187A43",
     "#9FCDEF",
@@ -66,71 +68,101 @@
       "name": "castle",
       "kind": "area",
       "x": 1000,
-      "y": 330,
-      "w": 860,
-      "h": 500,
+      "y": 320,
+      "w": 870,
+      "h": 540,
       "layer": "back",
-      "note": "Bojnice Castle: cream walls, grey-blue slate roofs and many pointed towers on the hilltop"
+      "note": "Bojnice Castle: cream walls, round towers with steep teal cone roofs, teal and terracotta palace roofs on the hilltop"
     },
     {
       "name": "keep",
       "kind": "area",
-      "x": 960,
-      "y": 310,
-      "w": 130,
-      "h": 480,
+      "x": 838,
+      "y": 320,
+      "w": 110,
+      "h": 540,
       "layer": "back",
-      "note": "the tall square main keep in the middle with a pointed slate roof and corner turrets"
+      "note": "the tall slender donjon (main tower) with a teal needle spire and four little spirelets"
     },
     {
       "name": "keep_star",
       "kind": "area",
-      "x": 960,
-      "y": 30,
+      "x": 838,
+      "y": 31,
       "w": 60,
       "h": 60,
       "layer": "back",
-      "note": "the golden Christmas star on top of the keep"
+      "note": "the golden Christmas star on top of the donjon"
     },
     {
       "name": "tower_left",
       "kind": "area",
-      "x": 612,
-      "y": 330,
-      "w": 100,
-      "h": 330,
+      "x": 705,
+      "y": 380,
+      "w": 90,
+      "h": 420,
       "layer": "back",
-      "note": "the big round left tower with a tall pointed spire"
+      "note": "the round tower left of the donjon with a teal cone roof"
     },
     {
       "name": "tower_right",
       "kind": "area",
-      "x": 1298,
+      "x": 1222,
       "y": 340,
-      "w": 104,
-      "h": 340,
+      "w": 80,
+      "h": 500,
       "layer": "back",
-      "note": "the big round right tower with a tall pointed spire"
+      "note": "the slim tall round tower at the right with a teal cone roof"
+    },
+    {
+      "name": "tower_far_right",
+      "kind": "area",
+      "x": 1338,
+      "y": 410,
+      "w": 86,
+      "h": 360,
+      "layer": "back",
+      "note": "the smaller round tower at the far right with a teal cone roof"
+    },
+    {
+      "name": "palace_roof",
+      "kind": "area",
+      "x": 1045,
+      "y": 236,
+      "w": 300,
+      "h": 112,
+      "layer": "back",
+      "note": "the wide teal hip roof of the inner palace with little dormers"
+    },
+    {
+      "name": "chapel_window",
+      "kind": "area",
+      "x": 1025,
+      "y": 480,
+      "w": 60,
+      "h": 84,
+      "layer": "back",
+      "note": "the big lit Gothic chapel window under the dark slate roof"
     },
     {
       "name": "battlements",
       "kind": "surface",
-      "x": 1000,
-      "y": 498,
-      "w": 780,
-      "h": 60,
+      "x": 1005,
+      "y": 527,
+      "w": 820,
+      "h": 50,
       "layer": "back",
-      "note": "top of the crenellated front wall with coloured bulbs; small things can sit on it"
+      "note": "top of the crenellated terrace wall with coloured bulbs; small things can sit on it"
     },
     {
       "name": "gate",
       "kind": "area",
-      "x": 960,
-      "y": 515,
+      "x": 898,
+      "y": 530,
       "w": 80,
       "h": 120,
       "layer": "back",
-      "note": "the lit arched castle gate with a green wreath above it"
+      "note": "the gatehouse with a lit arched gate and a green wreath above it"
     },
     {
       "name": "hill",
