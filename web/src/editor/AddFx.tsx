@@ -3,6 +3,8 @@
 //    little spin and a bounce at landing. The real item is hidden (a tiny <style> rule) until the ghost lands.
 //  - Highlight (3 s): a golden dashed ring with twinkling sparkles in a small box over the item (it follows pan and
 //    zoom), and the item's picture bounces a few times. It ends early when the item is selected, moved or deleted.
+//  - Tapping the flying ghost selects the item at once, but only where the tap would land on the scene: over the sheet or
+//    the tapped tile the ghost lets taps through (people tap a tile several times to add several things).
 //  - prefers-reduced-motion: no flight, no bounce, just a static ring that fades.
 // Only transform/opacity are animated, in small elements sized to the item (no full-screen layers: iOS crash).
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -11,6 +13,7 @@ import { stickerUrl, svgUrl, type Item } from '@shared';
 import { useSceneStore } from '../sync';
 import { sceneHostOrigin, useEditor } from './editorStore';
 import { useAddFx, type FxRect } from './addFxStore';
+import { pickItem } from './actions';
 import { bounceStageItem, hideStageItem } from '../stage/gl/itemFx';
 
 const FLIGHT_MS = 650;
@@ -187,9 +190,31 @@ function Ghost({
     };
   }, [from, viewport]);
 
+  // The ghost itself is pointer-events:none (taps on the tile / sheet / buttons under it must work). The item is hidden
+  // during the flight, so a tap on the flying picture that would land on the scene selects the item instead. (A tap on
+  // its final spot already works: the hit box is there from the start.)
+  useEffect(() => {
+    const down = (e: PointerEvent) => {
+      const el = ref.current;
+      if (!el || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      const r = el.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+      if (!document.elementFromPoint(e.clientX, e.clientY)?.closest('.ed-scene')) return;
+      e.stopPropagation(); // the scene must not also see this press (on empty space it would deselect again)
+      pickItem(item.id);
+    };
+    window.addEventListener('pointerdown', down, true);
+    return () => window.removeEventListener('pointerdown', down, true);
+  }, [item.id]);
+
   const t = target.current;
   return (
-    <div ref={ref} className="ed-addfx-ghost" style={{ width: t.w, height: t.h, transform: 'translate(-9999px, -9999px)' }} aria-hidden="true">
+    <div
+      ref={ref}
+      className="ed-addfx-ghost"
+      style={{ width: t.w, height: t.h, transform: 'translate(-9999px, -9999px)' }}
+      aria-hidden="true"
+    >
       {src ? <img src={src} alt="" draggable={false} /> : <div className="ed-addfx-card">{item.kind === 'tixy' ? 'tixy' : '{ }'}</div>}
     </div>
   );
