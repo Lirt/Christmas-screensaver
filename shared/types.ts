@@ -9,8 +9,11 @@ export type Layer = (typeof LAYERS)[number];
 export const EFFECTS = ['sway', 'bob', 'spin', 'blink', 'glow', 'pulse'] as const;
 export type Effect = (typeof EFFECTS)[number];
 
-export const BRUSHES = ['snow', 'grass', 'neon', 'garland'] as const;
+export const BRUSHES = ['snow', 'grass', 'neon', 'garland', 'poop', 'ice', 'sand', 'gravel', 'rock'] as const;
 export type BrushName = (typeof BRUSHES)[number];
+/** Looks of a `lights` item: the classic string with sockets (default), cable-less fairy lights, dense LED points. */
+export const LIGHT_STYLES = ['string', 'fairy', 'led'] as const;
+export type LightStyle = (typeof LIGHT_STYLES)[number];
 
 export const TIXY_SHAPES = ['dot', 'square', 'star', 'flake', 'bulb'] as const;
 export type TixyShape = (typeof TIXY_SHAPES)[number];
@@ -59,7 +62,7 @@ export interface SvgData { name: string; svgRev: number; svg?: string }
  * (uniformly, centred) without rewriting the points.
  */
 export interface BrushData { brush: BrushName; color: string; size: number; points: Point[]; box?: [number, number] }
-export interface LightsData { points: Point[]; colors: string[]; twinkle: boolean; box?: [number, number] }
+export interface LightsData { points: Point[]; colors: string[]; twinkle: boolean; style?: LightStyle; box?: [number, number] }
 /**
  * Magic-pen sketch. `strokes` holds every stroke (multi-stroke sketches); `points` is the first stroke (or empty), kept
  * for older clients and agents. Renderers use `strokes` when present, else `points`.

@@ -144,8 +144,8 @@ indexed query for both the editor and the wall.
 |---|---|
 | `sticker` | `{ sticker }` id from the library |
 | `svg` | `{ name, svgRev }`. The markup is in `svgs` and served as a file |
-| `brush` | `{ brush: snow / grass / neon / garland, color, size, points, box }` |
-| `lights` | `{ points, colors, twinkle, box }` a string of bulbs along a path (the Light string brush) |
+| `brush` | `{ brush: snow / grass / neon / garland / poop / ice / sand / gravel / rock, color, size, points, box }`. Renderers (`stage/Drawn.tsx`, `stage/brushArt.tsx`) pick stamps by the index of the sample along the stroke (`hash01`), many small things share one `<path>`, and the sample count is capped (poop 90, rock 100, pebbles about 1500) |
+| `lights` | `{ points, colors, twinkle, style?, box }` bulbs along a path. `style`: `string` (default, the Light string brush), `fairy` (Fairy lights, no cable), `led` (LED lights, dense points). Halo reach and bulb spacing depend on the style |
 | `sketch` | `{ points, strokes, hint, box }` a magic-pen scribble (`points` is the first stroke, `strokes` all of them, `hint` the free-text description) |
 | `code` | `{ name, code }` (max 20 KB) |
 | `tixy` | `{ name, expr, cols, rows, shape: dot / square / star / flake / bulb, colors: [positive, negative] }` |

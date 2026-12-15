@@ -3,6 +3,7 @@ import { useId, type ReactNode } from 'react';
 import type { BrushItem, LightsItem, Point, SketchItem } from '@shared';
 import { hash01, samplePolyline, smoothPath } from './geometry';
 import { SPRITE_RES, SPRITE_RES_LITE, Sprite, rgba, spriteFrame, toRgb } from './Sprite';
+import { gravelArt, iceArt, poopArt, rockArt, sampleEven, sandArt } from './brushArt';
 
 const BULB_COLORS = ['#FF5A5A', '#FFE27A', '#5AE08F', '#6CB8F5'];
 const BAUBLE_COLORS = ['#D7322A', '#FFC531', '#FFFFFF', '#6CB8F5'];
@@ -131,6 +132,21 @@ export function brushParts(item: BrushItem): { vw: number; vh: number; body: Rea
       );
       break;
     }
+    case 'poop':
+      body = poopArt(points, color, sz);
+      break;
+    case 'ice':
+      body = iceArt(points, color, sz);
+      break;
+    case 'sand':
+      body = sandArt(points, color, sz);
+      break;
+    case 'gravel':
+      body = gravelArt(points, color, sz);
+      break;
+    case 'rock':
+      body = rockArt(points, color, sz);
+      break;
     case 'garland':
     default: {
       const single = color && color !== GARLAND_MIXED ? color : null;
@@ -211,9 +227,16 @@ function NeonGlow({ d, color, sz, box, w, h, lite }: { d: string; color: string;
   return <Sprite frame={g.frame} res={lite ? SPRITE_RES_LITE : SPRITE_RES} drawKey={g.key} draw={g.draw} />;
 }
 
-/** Reach of one bulb's halo, in the item's own px (it spills well past the item's box, which is fine: it overflows). */
+/** Reach of one bulb's halo of the classic string, in the item's own px (it spills well past the item's box, which is fine: it overflows). */
 export const HALO_R = 110;
 export const TWINKLE_S = 1.6;
+
+/** Per light style: bulb spacing along the stroke (px), the most bulbs, halo reach. */
+const LIGHT_CFG = {
+  string: { step: 40, start: 20, max: 2000, haloR: HALO_R },
+  fairy: { step: 30, start: 15, max: 160, haloR: 72 },
+  led: { step: 13, start: 6.5, max: 320, haloR: 30 },
+} as const;
 
 /**
  * A string of lit bulbs. Per bulb: a white-hot core in a coloured glass bulb, and a soft halo that spreads far beyond
@@ -223,13 +246,27 @@ export const TWINKLE_S = 1.6;
  * animation, which the compositor runs without any main-thread work (the old per-bulb SVG animations restyled and
  * repainted the whole string 60 times a second). The glow never takes pointer events.
  * `twinkle=false`: static halos (one sprite), e.g. the live preview while drawing.
+ * Styles: `string` (default) hangs bulbs with sockets under a dark wire; `fairy` has no visible cable, just small
+ * glowing orbs on the stroke; `led` has dense tiny bright points on a nearly invisible cable. Fairy and LED bulbs are
+ * grouped by colour into a few paths, so a dense stroke is still few nodes.
  */
 export function lightsParts(item: LightsItem, twinkle: boolean, lite: boolean, uid: string) {
   const { colors, box } = item.data;
+  const style = item.data.style && item.data.style in LIGHT_CFG ? item.data.style : 'string';
+  const cfg = LIGHT_CFG[style];
   const points = stretched(item.data.points, box, item.w, item.h);
   const cs = colors && colors.length ? colors : BULB_COLORS;
   const d = smoothPath(points);
-  const bulbs = samplePolyline(points, 40, 20).map((b) => {
+  const samples = style === 'string' ? samplePolyline(points, cfg.step, cfg.start) : sampleEven(points, cfg.step, cfg.max);
+  const bulbs = samples.map((b) => {
+    if (style !== 'string') {
+      // Fairy / LED: on the stroke, fairy bulbs a little off it and in different sizes.
+      const nx = -Math.sin(b.angle);
+      const ny = Math.cos(b.angle);
+      const off = style === 'fairy' ? (hash01(b.i * 5 + 11) - 0.5) * 9 : 0;
+      const r = style === 'fairy' ? 5.5 + hash01(b.i * 3 + 17) * 3 : 3.8;
+      return { b, c: cs[b.i % cs.length], cx: b.x + nx * off, cy: b.y + ny * off, deg: 0, r };
+    }
     // Bulbs hang below the wire, perpendicular to it (always on the lower side).
     let nx = -Math.sin(b.angle);
     let ny = Math.cos(b.angle);
@@ -239,28 +276,45 @@ export function lightsParts(item: LightsItem, twinkle: boolean, lite: boolean, u
     }
     const cx = b.x + nx * 11;
     const cy = b.y + ny * 11;
-    return { b, c: cs[b.i % cs.length], cx, cy, deg: (Math.atan2(ny, nx) * 180) / Math.PI - 90 };
+    return { b, c: cs[b.i % cs.length], cx, cy, deg: (Math.atan2(ny, nx) * 180) / Math.PI - 90, r: 0 };
   });
+  const haloR = cfg.haloR;
+  const hy = style === 'string' ? 3 : 0;
   const on = twinkle && item.data.twinkle;
   const groups = on ? (lite ? 2 : 4) : 1;
   const groupOf = (i: number) => (groups === 1 ? 0 : Math.min(groups - 1, Math.floor((((i * 0.37) % TWINKLE_S) / TWINKLE_S) * groups)));
   const { vw, vh } = drawnFrame(box, item.w, item.h);
-  const frame = spriteFrame(vw, vh, item.w, item.h, HALO_R);
-  const haloKey = `${bulbs.map(({ cx, cy, c }) => `${cx.toFixed(1)},${cy.toFixed(1)},${c}`).join(';')}|${vw}|${vh}|${item.w}|${item.h}`;
+  const frame = spriteFrame(vw, vh, item.w, item.h, haloR);
+  const haloKey = `${style}|${bulbs.map(({ cx, cy, c }) => `${cx.toFixed(1)},${cy.toFixed(1)},${c}`).join(';')}|${vw}|${vh}|${item.w}|${item.h}`;
   const drawGroup = (g: number) => (ctx: CanvasRenderingContext2D) => {
-    const u = frame.width / (vw + 2 * HALO_R);
-    const r = HALO_R * u;
+    const u = frame.width / (vw + 2 * haloR);
+    const r = haloR * u;
     for (const { b, c, cx, cy } of bulbs) {
       if (groupOf(b.i) !== g) continue;
-      const x = (cx + HALO_R) * u;
-      const y = (cy + 3 + HALO_R) * u;
+      const x = (cx + haloR) * u;
+      const y = (cy + hy + haloR) * u;
       const rgb = toRgb(c);
       const grd = ctx.createRadialGradient(x, y, 0, x, y, r);
-      grd.addColorStop(0, 'rgba(255,255,255,0.9)');
-      grd.addColorStop(0.09, rgba(rgb, 0.85));
-      grd.addColorStop(0.26, rgba(rgb, 0.45));
-      grd.addColorStop(0.58, rgba(rgb, 0.15));
-      grd.addColorStop(1, rgba(rgb, 0));
+      if (style === 'led') {
+        // small and crisp: a hot core, a tight coloured glow, then a quick fade
+        grd.addColorStop(0, 'rgba(255,255,255,1)');
+        grd.addColorStop(0.14, rgba(rgb, 1));
+        grd.addColorStop(0.3, rgba(rgb, 0.45));
+        grd.addColorStop(0.55, rgba(rgb, 0.1));
+        grd.addColorStop(1, rgba(rgb, 0));
+      } else if (style === 'fairy') {
+        grd.addColorStop(0, 'rgba(255,255,255,0.95)');
+        grd.addColorStop(0.1, rgba(rgb, 0.9));
+        grd.addColorStop(0.3, rgba(rgb, 0.4));
+        grd.addColorStop(0.62, rgba(rgb, 0.11));
+        grd.addColorStop(1, rgba(rgb, 0));
+      } else {
+        grd.addColorStop(0, 'rgba(255,255,255,0.9)');
+        grd.addColorStop(0.09, rgba(rgb, 0.85));
+        grd.addColorStop(0.26, rgba(rgb, 0.45));
+        grd.addColorStop(0.58, rgba(rgb, 0.15));
+        grd.addColorStop(1, rgba(rgb, 0));
+      }
       ctx.fillStyle = grd;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -269,30 +323,66 @@ export function lightsParts(item: LightsItem, twinkle: boolean, lite: boolean, u
   };
   /** animation-delay of group g's twinkle, seconds (negative). */
   const delay = (g: number) => -((g + 0.5) / groups) * TWINKLE_S;
-  const body = (
-    <>
-      <defs>
-        <radialGradient id={`lw${uid}`} cx="0.42" cy="0.38" r="0.62">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity={1} />
-          <stop offset="0.45" stopColor="#FFFFFF" stopOpacity={0.75} />
-          <stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
-        </radialGradient>
-      </defs>
-      {/* Light on the surroundings: a pale wide band along the string (no blur); the halos are the sprites. */}
-      <g pointerEvents="none">
-        <path d={d} fill="none" stroke="#FFF6D6" strokeWidth={92} strokeLinecap="round" strokeLinejoin="round" opacity={0.09} />
-        <path d={d} fill="none" stroke="#FFF6D6" strokeWidth={44} strokeLinecap="round" strokeLinejoin="round" opacity={0.13} />
-      </g>
-      <path d={d} fill="none" stroke="#17325C" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" />
-      {bulbs.map(({ b, c, cx, cy, deg }) => (
-        <g key={b.i} transform={`rotate(${deg} ${cx} ${cy})`}>
-          <rect x={cx - 4.5} y={cy - 12} width={9} height={7} rx={2} fill="#2C4A70" />
-          <ellipse cx={cx} cy={cy + 3} rx={8} ry={10} fill={c} />
-          <ellipse cx={cx - 0.5} cy={cy + 2} rx={6.2} ry={7.8} fill={`url(#lw${uid})`} />
+  let body: ReactNode;
+  if (style === 'led') {
+    const byColour = new Map<string, string>();
+    let all = '';
+    for (const { c, cx, cy } of bulbs) {
+      const p = `M${cx.toFixed(1)} ${cy.toFixed(1)}h0`;
+      byColour.set(c, (byColour.get(c) ?? '') + p);
+      all += p;
+    }
+    body = (
+      <>
+        <path d={d} fill="none" stroke="#E4EEF9" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" opacity={0.3} />
+        {[...byColour].map(([c, p]) => (
+          <path key={c} d={p} stroke={c} strokeWidth={8} strokeLinecap="round" />
+        ))}
+        <path d={all} stroke="#FFFFFF" strokeWidth={3.6} strokeLinecap="round" opacity={0.95} />
+      </>
+    );
+  } else if (style === 'fairy') {
+    let glints = '';
+    for (const { b, cx, cy, r } of bulbs) if (b.i % 3 === 0) glints += `M${(cx - r * 1.5).toFixed(1)} ${cy.toFixed(1)}h${(r * 3).toFixed(1)}M${cx.toFixed(1)} ${(cy - r * 1.5).toFixed(1)}v${(r * 3).toFixed(1)}`;
+    body = (
+      <>
+        <path d={d} fill="none" stroke="#FFF1C9" strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round" opacity={0.28} />
+        {bulbs.map(({ b, c, cx, cy, r }) => (
+          <g key={b.i}>
+            <circle cx={cx} cy={cy} r={r} fill={c} />
+            <circle cx={cx} cy={cy} r={r * 0.55} fill="#FFFFFF" opacity={0.92} />
+            <circle cx={cx - r * 0.3} cy={cy - r * 0.32} r={r * 0.2} fill="#FFFFFF" />
+          </g>
+        ))}
+        <path d={glints} stroke="#FFFFFF" strokeWidth={1.2} strokeLinecap="round" opacity={0.7} />
+      </>
+    );
+  } else {
+    body = (
+      <>
+        <defs>
+          <radialGradient id={`lw${uid}`} cx="0.42" cy="0.38" r="0.62">
+            <stop offset="0" stopColor="#FFFFFF" stopOpacity={1} />
+            <stop offset="0.45" stopColor="#FFFFFF" stopOpacity={0.75} />
+            <stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+          </radialGradient>
+        </defs>
+        {/* Light on the surroundings: a pale wide band along the string (no blur); the halos are the sprites. */}
+        <g pointerEvents="none">
+          <path d={d} fill="none" stroke="#FFF6D6" strokeWidth={92} strokeLinecap="round" strokeLinejoin="round" opacity={0.09} />
+          <path d={d} fill="none" stroke="#FFF6D6" strokeWidth={44} strokeLinecap="round" strokeLinejoin="round" opacity={0.13} />
         </g>
-      ))}
-    </>
-  );
+        <path d={d} fill="none" stroke="#17325C" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" />
+        {bulbs.map(({ b, c, cx, cy, deg }) => (
+          <g key={b.i} transform={`rotate(${deg} ${cx} ${cy})`}>
+            <rect x={cx - 4.5} y={cy - 12} width={9} height={7} rx={2} fill="#2C4A70" />
+            <ellipse cx={cx} cy={cy + 3} rx={8} ry={10} fill={c} />
+            <ellipse cx={cx - 0.5} cy={cy + 2} rx={6.2} ry={7.8} fill={`url(#lw${uid})`} />
+          </g>
+        ))}
+      </>
+    );
+  }
   return { vw, vh, body, on, groups, frame, haloKey, drawGroup, delay, pad: 50 };
 }
 
