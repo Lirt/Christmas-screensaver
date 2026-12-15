@@ -56,12 +56,12 @@ export function EditTab() {
         {itemName(item)} <span>· {LAYER_NAMES[item.layer]} layer</span>
       </div>
       {item.kind === 'code' || item.kind === 'tixy' ? <ItemProblem status={item.status} what={`"${item.data.name}"`} /> : null}
-      {item.kind === 'code' || item.kind === 'tixy' ? (
+      {item.kind === 'tixy' ? (
         <button
           className="ed-soft-btn ed-edit-code"
           onClick={() => {
-            // The Code / Tixy section loads the selected item when it opens.
-            useAi.getState().set({ sub: item.kind as 'code' | 'tixy' });
+            // The Tixy section loads the selected item when it opens.
+            useAi.getState().set({ sub: 'tixy' });
             useEditor.getState().setTab('gizmos');
           }}
           data-testid="edit-code"
@@ -69,7 +69,7 @@ export function EditTab() {
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" />
           </svg>
-          Edit {item.kind === 'code' ? 'code' : 'tixy'}
+          Edit tixy
         </button>
       ) : null}
       {hasFx ? (

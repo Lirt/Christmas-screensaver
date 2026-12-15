@@ -7,14 +7,10 @@ export type AiSub = 'tixy' | 'code' | 'paste';
 export type AgentId = 'claude-code' | 'codex' | 'gemini' | 'cursor' | 'vscode' | 'claude-app' | 'other';
 export type PromptKind = 'svg' | 'code' | 'tixy';
 
+/** The Code sub-tab never binds to a scene item: it only adds new ones. The draft survives switching tabs. */
 export interface CodeDraft {
-  name: string;
   /** What is in the textarea. */
   src: string;
-  /** What the preview runs (set by Run). */
-  running: string;
-  /** The scene item this draft was loaded from, or null for a new one. */
-  loadedId: string | null;
 }
 
 export interface TixyDraft {
@@ -50,7 +46,7 @@ export const useAi = create<AiState>()((set) => ({
   promptKind: 'svg',
   pasteText: '',
   pasteName: '',
-  code: { name: 'My code', src: CODE_STARTER, running: CODE_STARTER, loadedId: null },
+  code: { src: CODE_STARTER },
   tixy: {
     name: first.name,
     expr: first.expr,

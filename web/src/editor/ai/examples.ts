@@ -1,7 +1,7 @@
 // Starter code and tixy examples for the Gizmos tab.
 import type { TixyShape } from '@shared';
 
-export const CODE_STARTER = `// A bouncing bauble. Edit it and press Run.
+export const CODE_STARTER = `// A bouncing bauble. Edit it and watch the preview.
 // Helpers: lerp, ease, spring, loop, noise, rand, TAU, PALETTE
 function draw(ctx, t, w, h) {
   const k = ease(Math.abs(loop(t, 2) * 2 - 1));
