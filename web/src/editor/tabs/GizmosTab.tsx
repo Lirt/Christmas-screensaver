@@ -28,7 +28,7 @@ export function GizmosTab() {
   }, [sub]);
   return (
     <div className="ai" ref={ref}>
-      <div className="ed-seg ai-subs" role="tablist" aria-label={GIZMOS_NAME}>
+      <div className="ai-subs" role="tablist" aria-label={GIZMOS_NAME}>
         {SUBS.map((s) => (
           <button
             key={s.id}
@@ -41,7 +41,9 @@ export function GizmosTab() {
           </button>
         ))}
       </div>
-      {sub === 'paste' ? <PasteSection /> : sub === 'code' ? <CodeSection /> : <TixySection />}
+      <div className="ai-card" role="tabpanel">
+        {sub === 'paste' ? <PasteSection /> : sub === 'code' ? <CodeSection /> : <TixySection />}
+      </div>
     </div>
   );
 }
