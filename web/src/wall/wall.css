@@ -42,6 +42,14 @@
 .wall__area--surprise > .wall-focus {
   top: calc(92 * var(--u, 1px));
 }
+/* While Čert is out over the grid, the tiles' decorations (item effects, light halos) stop. Čert's animated parts
+   repaint every frame and every repaint re-layerizes the page; with ~640 running (or paused: they keep their layers)
+   decoration animations in 30 tiles, Čert ran at 25 fps on a fast Mac and the governor stepped the wall down for the
+   rest of the evening. Without them: 57 fps. Čert's damage effects are Web Animations and keep running. */
+.wall__area--surprise .stage--grid .fx,
+.wall__area--surprise .stage--grid .stage-halo {
+  animation: none !important;
+}
 
 /* ---------- title bar ---------- */
 .wall-title {
