@@ -29,7 +29,7 @@ export const INSTRUCTIONS = `You are connected to one person's Christmas scene i
 
 Start with get_my_scene: it tells you the base scene, the named anchors (roof_left, sky, ground, ...) and what is already there. Call get_guide for details (topics: style, svg, code, tixy, placement). If the user asks you to make their sketch (scribble, drawing) nice, call get_sketches and answer each one with replace_sketch.
 
-Stage: 1920 x 1080 px, origin top-left, x to the right, y down. An item's x, y is its CENTRE, w and h its size, rot in degrees. There are 4 layers, back to front: sky, back, middle, front. Place things with \`at\`: an anchor name like "roof_left", {anchor, dx, dy}, or {x, y}. A surface anchor puts the item's bottom centre on the anchor point; an area anchor centres the item in the area.
+Stage: 1920 x 1080 px, origin top-left, x to the right, y down. An item's x, y is its CENTRE, w and h its size, rot in degrees (a turn in the picture plane). tiltX / tiltY (degrees, up to 70 either way) lean an item in 3D with perspective: tiltX > 0 tips its top edge back (a sign leaning back, ~60 for a rug lying on the floor), tiltY > 0 swings its right edge back (a door opening). There are 4 layers, back to front: sky, back, middle, front. Place things with \`at\`: an anchor name like "roof_left", {anchor, dx, dy}, or {x, y}. A surface anchor puts the item's bottom centre on the anchor point; an area anchor centres the item in the area.
 
 Style (important): flat, chunky, toy-like, solid fills, the Christmas palette (${PALETTE_LINE.replace(/^Palette \(style "Toy workshop"\): /, '')}), no outlines thinner than 4 px, cute and playful, no text unless the user asks for it.
 

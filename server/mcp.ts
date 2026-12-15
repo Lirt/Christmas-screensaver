@@ -14,6 +14,7 @@ import {
   MAX_ITEMS_PER_SCENE,
   MAX_ITEM_SIZE,
   MAX_NAME_CHARS,
+  MAX_TILT,
   MAX_TIXY_EXPR_CHARS,
   STAGE_H,
   STAGE_W,
@@ -81,6 +82,26 @@ const layerField = z
   .optional()
   .describe('Layer, back to front: sky, back, middle, front. Default: the layer the user picked in the Layers tab (get_my_scene -> userPickedLayer) if they picked one, else the layer of the anchor, else middle. Pass it to override.');
 const nameField = z.string().min(1).max(MAX_NAME_CHARS).describe('Short name of the item, e.g. "Twinkling bauble"');
+const tiltXField = z
+  .number()
+  .min(-180)
+  .max(180)
+  .optional()
+  .describe(`3D lean back/forward in degrees (-${MAX_TILT}..${MAX_TILT}, larger values are clamped; 0 = flat): positive tips the top edge away from the viewer (a sign leaning back, a rug on the floor at ~60), negative tips it forward. Drawn with perspective.`);
+const tiltYField = z
+  .number()
+  .min(-180)
+  .max(180)
+  .optional()
+  .describe(`3D turn left/right in degrees (-${MAX_TILT}..${MAX_TILT}, clamped; 0 = flat): positive swings the right edge away from the viewer (like a door opening), negative the left edge.`);
+/** Agent tilt input -> stored value (clamped, rounded, 0 when flat). */
+const tiltValue = (v: number) => Math.round(Math.max(-MAX_TILT, Math.min(MAX_TILT, v)) * 10) / 10;
+/** Tilt fields for a new item (only the non-zero ones). */
+function tiltOf(a: { tiltX?: number; tiltY?: number }): { tiltX?: number; tiltY?: number } {
+  const x = a.tiltX === undefined ? 0 : tiltValue(a.tiltX);
+  const y = a.tiltY === undefined ? 0 : tiltValue(a.tiltY);
+  return { ...(x ? { tiltX: x } : {}), ...(y ? { tiltY: y } : {}) };
+}
 const sizeField = (what: string) => z.number().min(4).max(MAX_ITEM_SIZE).describe(what);
 
 /** `at` as the agent may have sent it: some clients send objects as JSON strings. */
@@ -165,6 +186,8 @@ function describeItem(it: Item, base: BaseScene | undefined) {
     w: r1(it.w),
     h: r1(it.h),
     rot: it.rot,
+    ...(it.tiltX ? { tiltX: it.tiltX } : {}),
+    ...(it.tiltY ? { tiltY: it.tiltY } : {}),
     effects: it.effects,
     ...(it.status ? { status: it.status } : {}),
     ...(near ? { near } : {}),
@@ -235,7 +258,14 @@ function commit(sceneId: string, ops: Op[]): OpResult[] {
 
 const opId = () => `mcp-${newItemId()}`;
 
-function baseItem(c: Ctx, id: string, p: { x: number; y: number; layer: Layer }, size: { w: number; h: number }, effects: Effect[] | undefined) {
+function baseItem(
+  c: Ctx,
+  id: string,
+  p: { x: number; y: number; layer: Layer },
+  size: { w: number; h: number },
+  effects: Effect[] | undefined,
+  tilt: { tiltX?: number; tiltY?: number } = {},
+) {
   return {
     id,
     layer: p.layer,
@@ -246,6 +276,7 @@ function baseItem(c: Ctx, id: string, p: { x: number; y: number; layer: Layer },
     h: r1(size.h),
     rot: 0,
     flip: false,
+    ...tiltOf(tilt),
     effects: effects ?? [],
   };
 }
@@ -382,6 +413,8 @@ export function buildServer(sceneId: string): McpServer {
       width: sizeField('Width in stage px. Default: the sticker\'s default width. Height follows its aspect ratio.').optional(),
       layer: layerField,
       effects: effectsField,
+      tiltX: tiltXField,
+      tiltY: tiltYField,
     },
     false,
     (a, c) => {
@@ -401,7 +434,7 @@ export function buildServer(sceneId: string): McpServer {
       const size = fitSize(w, w / stickerAspect(s.id));
       const p = place(c, a.at, size, a.layer);
       const id = newItemId();
-      commit(sceneId, [{ opId: opId(), type: 'put', item: { ...baseItem(c, id, p, size, a.effects), kind: 'sticker', data: { sticker: s.id } } }]);
+      commit(sceneId, [{ opId: opId(), type: 'put', item: { ...baseItem(c, id, p, size, a.effects, a), kind: 'sticker', data: { sticker: s.id } } }]);
       return ok(addedSummary('sticker', s.name, id, p, size), { id, x: r1(p.x), y: r1(p.y), w: r1(size.w), h: r1(size.h), layer: p.layer });
     },
   );
@@ -416,6 +449,8 @@ export function buildServer(sceneId: string): McpServer {
       width: sizeField('Width in stage px (e.g. 100 for a bauble, 250 for a tree); height follows the viewBox aspect ratio.'),
       layer: layerField,
       effects: effectsField,
+      tiltX: tiltXField,
+      tiltY: tiltYField,
     },
     false,
     (a, c) => {
@@ -424,7 +459,7 @@ export function buildServer(sceneId: string): McpServer {
       const p = place(c, a.at, size, a.layer);
       const id = newItemId();
       const results = commit(sceneId, [
-        { opId: opId(), type: 'put', item: { ...baseItem(c, id, p, size, a.effects), kind: 'svg', data: { name: a.name, svgRev: 0, svg: a.svg } } },
+        { opId: opId(), type: 'put', item: { ...baseItem(c, id, p, size, a.effects, a), kind: 'svg', data: { name: a.name, svgRev: 0, svg: a.svg } } },
       ]);
       const w = [...warnings, ...(results[0]?.warnings ?? [])];
       return ok(
@@ -444,6 +479,8 @@ export function buildServer(sceneId: string): McpServer {
       width: sizeField('Item width in stage px (also the canvas width, at most 960 px are rendered)'),
       height: sizeField('Item height in stage px'),
       layer: layerField,
+      tiltX: tiltXField,
+      tiltY: tiltYField,
     },
     false,
     (a, c) => {
@@ -452,7 +489,7 @@ export function buildServer(sceneId: string): McpServer {
       const size = fitSize(a.width, a.height);
       const p = place(c, a.at, size, a.layer);
       const id = newItemId();
-      commit(sceneId, [{ opId: opId(), type: 'put', item: { ...baseItem(c, id, p, size, undefined), kind: 'code', data: { name: a.name, code: a.code } } }]);
+      commit(sceneId, [{ opId: opId(), type: 'put', item: { ...baseItem(c, id, p, size, undefined, a), kind: 'code', data: { name: a.name, code: a.code } } }]);
       return ok(addedSummary('code', a.name, id, p, size) + ' It compiles; call get_my_scene later to see its runtime status.', { id, x: r1(p.x), y: r1(p.y), w: r1(size.w), h: r1(size.h), layer: p.layer });
     },
   );
@@ -471,6 +508,8 @@ export function buildServer(sceneId: string): McpServer {
       shape: z.enum(TIXY_SHAPES).optional().describe('Cell shape, default dot'),
       colors: z.array(z.string().min(1).max(64)).length(2).optional().describe('[positive colour, negative colour], default ["#FFFFFF", "#D7322A"]'),
       layer: layerField,
+      tiltX: tiltXField,
+      tiltY: tiltYField,
     },
     false,
     (a, c) => {
@@ -484,7 +523,7 @@ export function buildServer(sceneId: string): McpServer {
         {
           opId: opId(),
           type: 'put',
-          item: { ...baseItem(c, id, p, size, undefined), kind: 'tixy', data: { name: a.name, expr: a.expr, cols: a.cols ?? 16, rows: a.rows ?? 16, shape: a.shape ?? 'dot', colors } },
+          item: { ...baseItem(c, id, p, size, undefined, a), kind: 'tixy', data: { name: a.name, expr: a.expr, cols: a.cols ?? 16, rows: a.rows ?? 16, shape: a.shape ?? 'dot', colors } },
         },
       ]);
       return ok(addedSummary('tixy', a.name, id, p, size), { id, x: r1(p.x), y: r1(p.y), w: r1(size.w), h: r1(size.h), layer: p.layer });
@@ -495,7 +534,7 @@ export function buildServer(sceneId: string): McpServer {
 
   tool(
     'update_item',
-    `Change an item you (or the user) added: move (at, or x/y of the centre), resize (width/height), rot, layer, effects, order (z, bring_to_front), name, and the content: svg (svg items), code (code items), expr/cols/rows/shape/colors (tixy items). ${UPDATABLE_NOTE} Moving with \`at\` uses the item's current size and, if you also pass layer, the new layer. Not available while voting is open.`,
+    `Change an item you (or the user) added: move (at, or x/y of the centre), resize (width/height), rot, 3D tilt (tiltX lean back, tiltY turn; 0 = flat again), layer, effects, order (z, bring_to_front), name, and the content: svg (svg items), code (code items), expr/cols/rows/shape/colors (tixy items). ${UPDATABLE_NOTE} Moving with \`at\` uses the item's current size and, if you also pass layer, the new layer. Not available while voting is open.`,
     {
       id: z.string().describe('Item id from get_my_scene'),
       at: AtSchema.optional(),
@@ -505,6 +544,8 @@ export function buildServer(sceneId: string): McpServer {
       height: sizeField('New height. If width is not given it follows the current aspect ratio.').optional(),
       rot: z.number().min(-3600).max(3600).optional().describe('Rotation in degrees'),
       flip: z.boolean().optional().describe('Mirror horizontally'),
+      tiltX: tiltXField,
+      tiltY: tiltYField,
       layer: layerField,
       effects: effectsField,
       z: z.number().optional().describe('Order inside the layer (higher = in front)'),
@@ -555,6 +596,8 @@ export function buildServer(sceneId: string): McpServer {
       if (a.y !== undefined) f.y = a.y;
       if (a.rot !== undefined) f.rot = a.rot;
       if (a.flip !== undefined) f.flip = a.flip;
+      if (a.tiltX !== undefined) f.tiltX = tiltValue(a.tiltX);
+      if (a.tiltY !== undefined) f.tiltY = tiltValue(a.tiltY);
       if (a.effects !== undefined) f.effects = a.effects as Effect[];
       if (a.z !== undefined) f.z = a.z;
       else if (a.bring_to_front || f.layer) f.z = nextZ(sceneId, layer);
@@ -678,6 +721,7 @@ export function buildServer(sceneId: string): McpServer {
             h: cur.h,
             rot: cur.rot,
             flip: cur.flip,
+            ...tiltOf(cur),
             effects: cur.effects,
             data: { name, svgRev: 0, svg: a.svg },
           },

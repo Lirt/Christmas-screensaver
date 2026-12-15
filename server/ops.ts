@@ -44,6 +44,8 @@ interface ItemRow {
   h: number;
   rot: number;
   flip: number;
+  tilt_x: number | null;
+  tilt_y: number | null;
   effects: string;
   data: string;
   status: string | null;
@@ -75,6 +77,9 @@ export function rowToItem(r: ItemRow): Item {
     h: r.h,
     rot: r.rot,
     flip: r.flip === 1,
+    // Flat items carry no tilt fields at all (same JSON as before tilt existed).
+    ...(r.tilt_x ? { tiltX: r.tilt_x } : {}),
+    ...(r.tilt_y ? { tiltY: r.tilt_y } : {}),
     effects: JSON.parse(r.effects),
     data: JSON.parse(r.data),
     rev: r.rev,
@@ -93,10 +98,11 @@ const q = {
   touchAgent: db.prepare(`UPDATE scenes SET agent_at = ? WHERE id = ?`),
   setSceneRev: db.prepare(`UPDATE scenes SET rev = ? WHERE id = ?`),
   upsertItem: db.prepare(
-    `INSERT INTO items (id, scene_id, layer, z, kind, x, y, w, h, rot, flip, effects, data, status, rev, deleted)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+    `INSERT INTO items (id, scene_id, layer, z, kind, x, y, w, h, rot, flip, tilt_x, tilt_y, effects, data, status, rev, deleted)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
      ON CONFLICT(id) DO UPDATE SET layer = excluded.layer, z = excluded.z, kind = excluded.kind, x = excluded.x,
        y = excluded.y, w = excluded.w, h = excluded.h, rot = excluded.rot, flip = excluded.flip,
+       tilt_x = excluded.tilt_x, tilt_y = excluded.tilt_y,
        effects = excluded.effects, data = excluded.data, status = excluded.status, rev = excluded.rev`,
   ),
   tombstone: db.prepare(`UPDATE items SET deleted = 1, rev = ?, deleted_at = ? WHERE id = ?`),
@@ -324,6 +330,8 @@ function writeItem(sceneId: string, item: Item, body: string | undefined, existi
     item.h,
     item.rot,
     item.flip ? 1 : 0,
+    item.tiltX || null,
+    item.tiltY || null,
     JSON.stringify(item.effects),
     JSON.stringify(item.data),
     item.status ?? null,
