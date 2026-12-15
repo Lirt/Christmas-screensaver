@@ -1,0 +1,40 @@
+{
+  "id": "domica",
+  "name": "Domica cave",
+  "description": "Inside the Domica cave in Slovakia, a karst cave with an underground river. No snow and no sky: the whole background is the dark plum rock of the cave's back wall and ceiling, softly lit by coloured uplights (amber at the left, teal in the middle, magenta at the right). Sky layer: the dark wall with soft glows, a wavy dark ceiling along the top (y 0-110) with short stalactites in the middle and a few glinting water drops at their tips. Back: an amber flowstone curtain hangs from the ceiling at the top left (x 200-520, down to y ~330) and a magenta one at the top right (x 1380-1760, down to y ~400); thin far columns stand at both edges; distant muted stalagmites line the far floor (y ~650), with two small teal-lit pagoda formations at (760, top y 470) and (1250, top y 500). Middle: the main chamber. On the far bank (y ~700) at the left stands the big amber-lit Domica 'pagoda', a stalagmite with six stacked scalloped shields (centre x 420, base y 714, round tip at y 300), with stalagmites around it (x 240, 590, 650); a big teal-lit column runs from the ceiling to the floor at the right (x 1570, narrowest at y 400) with pink-lit stalagmites beside it (x 1400, 1740, 1850); a few low teal stalagmites sit in the middle of the bank (x 830, 1130). Three cute purple bats fly at the upper left (380, 270), (520, 200) and the upper right (1400, 230). The underground river Styx flows across the whole scene from y 716 down to the walkway (y 868), with coloured reflections of the formations. A small wooden tourist boat with a red stripe floats in the middle (hull x 812-1184, waterline y 772): a little lantern on a pole and a holly wreath at the bow (left), three benches, and a boatman in a green coat and Santa hat with a punting pole at the stern (x 1134, hat top y 580). In front runs a wooden walkway: a railing along the river side (top rail y 790, posts every 160 px) draped with a string of coloured Christmas bulbs, a red lantern hanging from a taller post at (664, 744), and the plank deck from y 868 to y 950 (front edge to y 978). Below the walkway is the dark cave floor (y 978-1080). Front: big stalactites hang from the ceiling in both top corners (x 20-310 and x 1420-1930, down to y ~290; a sleeping bat hangs upside down at (1700, 212-300)), and near stalagmites frame both sides (left x 0-370 up to y 670, right x 1540-1940 up to y 640). Free: the open cave air in the upper middle (x 580-1340, y 140-440), the walkway deck (x 380-1540; stand things on it at y=935), the river surface left and right of the boat, the boat's benches (y 722) and the cave floor below the walkway (y 1050).",
+  "palette": [
+    "#1A1130",
+    "#2C1D46",
+    "#4E3868",
+    "#F2B866",
+    "#FFE3A8",
+    "#7FDCCB",
+    "#E68BC8",
+    "#1F9AA6",
+    "#A36A32",
+    "#D7322A",
+    "#FFE27A",
+    "#5AE08F",
+    "#5A3F8C"
+  ],
+  "anchors": [
+    { "name": "sky", "kind": "area", "x": 960, "y": 290, "w": 760, "h": 300, "layer": "sky", "note": "open dark cave air in the upper middle (there is no sky in the cave); good for bats, floating lights, stars, ornaments or a flying sleigh" },
+    { "name": "ceiling", "kind": "area", "x": 960, "y": 85, "w": 820, "h": 110, "layer": "sky", "note": "short dark stalactites along the cave ceiling; hang lights, ornaments or bats here" },
+    { "name": "pagoda", "kind": "area", "x": 420, "y": 510, "w": 270, "h": 410, "layer": "middle", "note": "the big amber-lit Domica pagoda formation with six stacked shields; hang baubles or lights on it like a tree" },
+    { "name": "pagoda_top", "kind": "surface", "x": 420, "y": 302, "w": 30, "h": 80, "layer": "middle", "note": "the round tip of the pagoda; a star fits here" },
+    { "name": "column", "kind": "area", "x": 1570, "y": 420, "w": 130, "h": 560, "layer": "middle", "note": "the big teal-lit column from the ceiling to the floor at the right; wrap it with a garland or lights" },
+    { "name": "curtain_left", "kind": "area", "x": 360, "y": 150, "w": 320, "h": 280, "layer": "back", "note": "amber flowstone curtain hanging from the ceiling at the top left" },
+    { "name": "curtain_right", "kind": "area", "x": 1570, "y": 180, "w": 380, "h": 340, "layer": "back", "note": "magenta flowstone curtain hanging from the ceiling at the top right" },
+    { "name": "bats", "kind": "area", "x": 450, "y": 235, "w": 260, "h": 150, "layer": "middle", "note": "two cute purple bats flying at the upper left; add more bats or give them Santa hats" },
+    { "name": "far_bank", "kind": "surface", "x": 730, "y": 705, "w": 110, "h": 110, "layer": "middle", "note": "a small free spot on the far bank across the river, between the pagoda's stalagmites and the low teal ones; small things look far away here" },
+    { "name": "river", "kind": "area", "x": 960, "y": 752, "w": 1500, "h": 60, "layer": "middle", "note": "the surface of the underground river Styx above the railing; ducks, floating lanterns or another boat" },
+    { "name": "boat", "kind": "surface", "x": 980, "y": 722, "w": 220, "h": 120, "layer": "middle", "note": "the benches of the little tourist boat between the bow lantern and the boatman; seat Santa, elves or a gift here" },
+    { "name": "railing", "kind": "area", "x": 960, "y": 812, "w": 1500, "h": 50, "layer": "middle", "note": "the walkway railing with its string of coloured bulbs; garlands, bows or more lights" },
+    { "name": "lantern", "kind": "area", "x": 664, "y": 744, "w": 60, "h": 70, "layer": "middle", "note": "the red lantern hanging from a post on the walkway" },
+    { "name": "walkway", "kind": "surface", "x": 960, "y": 935, "w": 1160, "h": 260, "layer": "middle", "note": "the wooden walkway deck along the river; stand people, a tree, a snowman or presents here" },
+    { "name": "cave_floor", "kind": "surface", "x": 960, "y": 1050, "w": 1000, "h": 220, "layer": "middle", "note": "the dark cave floor below the walkway, nearest to the viewer" },
+    { "name": "near_left", "kind": "area", "x": 150, "y": 880, "w": 300, "h": 380, "layer": "front", "note": "the near stalagmites framing the left side" },
+    { "name": "near_right", "kind": "area", "x": 1760, "y": 870, "w": 340, "h": 400, "layer": "front", "note": "the near stalagmites framing the right side" },
+    { "name": "ground", "kind": "surface", "x": 960, "y": 935, "w": 1160, "h": 260, "layer": "middle", "note": "the wooden walkway (same as walkway); stand things here" }
+  ]
+}
