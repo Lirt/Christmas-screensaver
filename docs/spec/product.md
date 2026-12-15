@@ -54,7 +54,10 @@ Adding something never selects it. Tapping an item on the scene selects it and o
 
 ### Working on the scene
 
-- **Select and move:** one finger on an item selects and drags it. On empty space a tap deselects, drag pans when zoomed.
+- **Select and move:** with a mouse or pen, press-drag on any item selects and moves it. With a finger, tap an item to
+  select it first; then a drag that starts on the selected item moves it. A finger drag that starts on an item that is
+  not selected pans the view, exactly like a drag on empty space (it only pans when zoomed in; at whole view nothing
+  happens), and never selects or moves that item. On empty space a tap deselects. Drawing tools still own one-finger input.
 - **Handles on the selected item:** a corner handle resizes (keeps the shape), side handles stretch one way, a handle above rotates (snaps to 90 degrees, Shift for 15).
 - **Floating toolbar** next to the selected item: effects, forward, back, copy, delete. Size, turn, order, copy and delete live here and on the handles, not in the Edit tab.
 - **Order:** forward moves an item above the next item that overlaps it in the layer; if nothing covers it, it moves to the bottom of the next layer up (and says so).
