@@ -715,6 +715,30 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* Code: a wider preview, and the right column is as tall as the preview: the button sits on the preview's top edge,
+   the note on its bottom edge (a lone note, in the Edit tab, is centred). Narrow panels stack them (the note under the button is dropped). */
+.ai-top--code {
+  grid-template-columns: 120px minmax(0, 1fr);
+  align-items: stretch;
+}
+.ai-top--code .ai-top-right {
+  justify-content: space-between;
+}
+.ai-top--code .ai-top-right > .ai-tip:only-child {
+  margin: auto 0;
+}
+@container (max-width: 250px) {
+  .ai-top--code {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ai-top--code .ai-go ~ .ai-tip {
+    display: none;
+  }
+  /* the preview as wide as the button under it (16:9 at the narrow side panel's width) */
+  .ai-top--code .ai-preview {
+    --pv-h: 108px;
+  }
+}
 .ai-colours {
   position: relative;
 }
