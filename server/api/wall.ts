@@ -19,7 +19,8 @@ export function register(app: Express): void {
     const body: WallPollResponse = {
       seq,
       sceneIds: (allSceneIds.all() as unknown as { id: string }[]).map((r) => r.id),
-      scenes: rows.map((r) => ({ scene: rowToScene(r), items: getSceneItems(r.id) })),
+      // Hidden scenes come without items: the wall never draws them, and hiding a spam scene stops it costing bandwidth.
+      scenes: rows.map((r) => ({ scene: rowToScene(r), items: r.hidden ? [] : getSceneItems(r.id) })),
       voteState,
       publicUrl: publicUrl(req),
       ...(voteState !== 'closed' ? { ballotCount: (ballotCount.get() as { n: number }).n } : {}),

@@ -35,7 +35,12 @@ const saveSessions = () => putSetting('admin_sessions', JSON.stringify([...sessi
 function readCookie(req: Request, name: string): string | undefined {
   for (const part of (req.headers.cookie ?? '').split(';')) {
     const i = part.indexOf('=');
-    if (i > 0 && part.slice(0, i).trim() === name) return decodeURIComponent(part.slice(i + 1).trim());
+    if (i <= 0 || part.slice(0, i).trim() !== name) continue;
+    try {
+      return decodeURIComponent(part.slice(i + 1).trim());
+    } catch {
+      return undefined; // malformed %-escape: not our cookie (was a 500 with a stack trace in the log)
+    }
   }
   return undefined;
 }
@@ -60,8 +65,10 @@ export function requireAdmin(req: Request, res: Response, next: NextFunction): v
 }
 
 // Lockout: 5 wrong PINs from one IP lock that IP for 60 s. Everyone at the meetup shares one NAT IP, so a second, much
-// higher global limit (50 wrong tries in 10 min) is only a safety net. A request with a valid admin cookie is never
-// blocked by either.
+// higher global limit (50 wrong tries in 10 min) is the real cap against an attacker with many IPs (an IPv6 /64 is
+// plenty). The global window slides and is NOT cleared by a lock: once it holds 50 failures, every further wrong try
+// locks everyone for another 60 s, so at most ~60 PINs per 10 min get checked (~0.15 % of the 6-digit space in a 4 h
+// evening). A request with a valid admin cookie is never blocked by either.
 const perIp = new Map<string, { fails: number; lockedUntil: number }>();
 let globalFails: number[] = [];
 let globalLockedUntil = 0;
@@ -80,10 +87,7 @@ function recordFailure(ip: string, now: number): void {
   perIp.set(ip, e);
   globalFails = globalFails.filter((t) => now - t < ADMIN_PIN_GLOBAL_WINDOW_MS);
   globalFails.push(now);
-  if (globalFails.length >= ADMIN_PIN_GLOBAL_MAX_TRIES) {
-    globalFails = [];
-    globalLockedUntil = now + ADMIN_PIN_LOCK_MS;
-  }
+  if (globalFails.length >= ADMIN_PIN_GLOBAL_MAX_TRIES) globalLockedUntil = now + ADMIN_PIN_LOCK_MS;
 }
 
 const setHidden = db.prepare(`UPDATE scenes SET hidden = ?, rev = ? WHERE id = ?`);
