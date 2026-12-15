@@ -29,8 +29,13 @@ if (!ADMIN_PIN_SET) {
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1); // Fly / cloudflared terminate TLS in front of us
-app.use((_req, res, next) => {
+app.use((req, res, next) => {
   res.set('X-Content-Type-Options', 'nosniff');
+  // Old-browser twin of CSP frame-ancestors 'none' (no page of ours is ever framed: no clickjacking of the PIN pad).
+  res.set('X-Frame-Options', 'DENY');
+  res.set('Referrer-Policy', 'same-origin');
+  // Fly forces https; tell browsers to stay there (req.secure honours X-Forwarded-Proto via trust proxy).
+  if (PROD && req.secure) res.set('Strict-Transport-Security', 'max-age=15552000');
   next();
 });
 registerCompression(app); // br/gzip for text responses, see compress.ts
@@ -65,7 +70,9 @@ app.use(['/api', '/svg', '/mcp', '/content'], (_req, res) => {
 if (PROD) {
   const indexHtml = path.join(WEB_DIST, 'index.html');
   if (!fs.existsSync(indexHtml)) console.warn(`[warn] ${indexHtml} is missing. Run "npm run build" first.`);
-  app.use(precompressedStatic(WEB_DIST)); // .br/.gz written by the build; /assets/* immutable, other files 1 h
+  // .br/.gz written by the build; /assets/* immutable, other files 1 h; /index.html straight from disk gets the same
+  // CSP (and no-cache) as the SPA fallback below.
+  app.use(precompressedStatic(WEB_DIST, { htmlCsp: APP_CSP }));
   // SPA fallback: /wall, /vote, / ... all get index.html, with the app CSP.
   app.use((req, res, next) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return next();

@@ -222,7 +222,7 @@ indexed query for both the editor and the wall.
 - **Editor:** applies a change locally, keeps it in an outbox in `localStorage`, sends it 2 seconds after the last change
   (or at once on Save). It polls `GET /api/scenes/:id?since=rev` every 2 seconds and re-applies unsent ops on top of the server state.
   Voting returns 423, so the outbox waits and retries when editing reopens. A rejected op is dropped and logged. A 403 or 404 on save stops the retry loop.
-- **Wall:** polls `GET /api/wall?since=seq` every 3 seconds (not while the tab is hidden). It gets changed scenes with all their items, and the ids of all scenes, so removed scenes disappear.
+- **Wall:** polls `GET /api/wall?since=seq` every 3 seconds (not while the tab is hidden). It gets changed scenes with all their items (hidden scenes without items: the wall never draws them), and the ids of all scenes, so removed scenes disappear.
 - **Phone voting** polls `GET /api/vote` every 3 seconds, and fetches the candidates' items once.
 - Raw SVG travels in an op as a write-only `data.svg`. The server cleans it, stores it under a new revision and strips the field.
 - Requests time out after 15 seconds. Each device sends an `X-Client-Id` so the server can count editors.
@@ -324,7 +324,13 @@ inside the stage. Layer order of choice: explicit `layer`, the user's picked lay
 
 Numbers are in `shared/limits.ts`. Limits are per scene or global, **never per IP**, because the whole meetup shares one Wi-Fi address.
 
-- **App CSP:** `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self'; frame-ancestors 'none'` (plus fonts from self and data).
+- **App CSP:** `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self'; frame-ancestors 'none'` (plus fonts from self and data),
+  on every HTML response (the SPA fallback and `/index.html` from disk).
+- **Headers on every response:** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`,
+  no `X-Powered-By`; in production over https also `Strict-Transport-Security` (180 days). `trust proxy` is 1: Fly's
+  proxy appends the real client address to `X-Forwarded-For` (and sets `X-Forwarded-Proto`), so `req.ip` and
+  `req.secure` are right there. Without a proxy in front (a laptop) `X-Forwarded-For` can be faked; only the PIN
+  lockout uses the IP.
 - **SVG cleaning** (server, before storing): parse as XML, root must be `<svg>`, keep only an allowlist of elements, drop scripts, `foreignObject`, `on*`
   attributes, external references and `@import`, clamp heavy filter values. Max 150 KB and 5000 elements. User SVGs are shown through `<img>`, and `/svg/` has its own CSP, so a miss still cannot run script.
 - **Per scene:** 300 items, 2000 item rows ever created, 3 MB of SVG, 1.5 MB of item data, 20 KB per code item, 2000 points per stroke, sketches 40 strokes, 4000 points and a 1500-character description (the editor shows "N letters left" from 200 left).
@@ -332,8 +338,18 @@ Numbers are in `shared/limits.ts`. Limits are per scene or global, **never per I
 - **Whole wall:** 400 scenes. New scenes are limited to 30 per minute (burst 60). Joining an existing nickname is never limited.
 - **Status writes:** 2 changes per item per 5 seconds. Ignored while voting.
 - **Tombstones:** deleted items lose their data and SVG after 10 minutes.
-- **Admin PIN:** exactly 6 digits, set in `ADMIN_PIN`. Five wrong tries lock that IP for 60 seconds; 50 wrong tries in 10 minutes lock everyone out for 60 seconds. A valid cookie is never blocked. The
-  cookie is HttpOnly and SameSite=Strict, lasts 3 days, and sessions survive a server restart.
+- **Admin PIN:** exactly 6 digits, set in `ADMIN_PIN`, compared in constant time. Five wrong tries lock that IP for 60 seconds. Globally, once the last 10 minutes hold 50 wrong
+  tries, every further wrong try locks everyone out for another 60 seconds (the window slides, a lock does not clear it), so even an attacker with
+  many IPs gets about 60 PINs checked per 10 minutes (measured: 60/min before this rule). A valid cookie is never blocked, so log the wall in
+  before the event. The cookie is a random 24-byte token (stored as a SHA-256 hash), HttpOnly, SameSite=Strict, Secure over https, lasts 3 days,
+  and sessions survive a server restart.
+- **Code and tixy memory is not limited.** The worker guards time (budget, watchdog) but not memory: an item that keeps
+  allocating crashes the whole tab that draws it (measured: the wall tab died within seconds, again on every reload while
+  the scene is visible). The way out is hiding the scene without opening the wall: see operations.md "Emergency". A real
+  fix would run the sandbox in a cross-site iframe (own process); not done.
+- **Floods:** there is no per-IP request limit (the venue is one NAT). Scripted joins can use up the new-scene bucket and
+  the 400 scene cap, and a few scenes full of data (1.5 MB each) make every wall poll big. Admin hide and remove are the
+  answer: a hidden scene is sent to the wall without items. Editor presence counts at most 50 devices per scene.
 - **Nicknames** are only ever shown as text. Admin hide and remove are the moderation tools. Anyone who types a nickname edits that scene: that is the team feature, on purpose.
 - **Ballots:** one per scene, only scenes with a base and at least one item may vote.
 

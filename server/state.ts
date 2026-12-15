@@ -22,6 +22,7 @@ export function editingOpen(): boolean {
 // ---------- editor presence (best effort, in memory) ----------
 
 const PRESENCE_MS = 30_000;
+const MAX_EDITORS_TRACKED = 50;
 const presence = new Map<string, Map<string, number>>();
 
 /** Remember that the device with `X-Client-Id` is looking at / editing this scene right now. */
@@ -30,7 +31,13 @@ export function touchEditor(sceneId: string, req: Request): void {
   if (!cid || cid.length > 64) return;
   let m = presence.get(sceneId);
   if (!m) presence.set(sceneId, (m = new Map()));
-  m.set(cid, Date.now());
+  // A script with a new X-Client-Id per request must not grow the map without bound (or fake 1000 editors).
+  const now = Date.now();
+  if (m.size >= MAX_EDITORS_TRACKED && !m.has(cid)) {
+    for (const [k, at] of m) if (at < now - PRESENCE_MS) m.delete(k);
+    if (m.size >= MAX_EDITORS_TRACKED) return;
+  }
+  m.set(cid, now);
 }
 
 /** Number of devices that polled the scene in the last 30 s. */

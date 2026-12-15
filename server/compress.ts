@@ -133,7 +133,7 @@ export const PUBLIC_CACHE = 'public, max-age=3600';
  * The files are written by the Vite build (web/vite.config.ts); without them (dev, an old build) it is plain static.
  * `/assets/*` that do not exist are real 404s (a stale hashed chunk must not turn into index.html).
  */
-export function precompressedStatic(dir: string): RequestHandler {
+export function precompressedStatic(dir: string, opts: { htmlCsp?: string } = {}): RequestHandler {
   const root = path.resolve(dir);
   const files = new Map<string, { br: boolean; gzip: boolean }>();
   const variants = (rel: string) => {
@@ -155,7 +155,10 @@ export function precompressedStatic(dir: string): RequestHandler {
         res.setHeader('Content-Type', MIME[ext] ?? 'application/octet-stream');
         res.setHeader('Content-Encoding', m[1] === 'br' ? 'br' : 'gzip');
       }
-      res.setHeader('Cache-Control', /[\\/]assets[\\/]/.test(orig) ? ASSET_CACHE : PUBLIC_CACHE);
+      if (ext === '.html') {
+        if (opts.htmlCsp) res.setHeader('Content-Security-Policy', opts.htmlCsp);
+        res.setHeader('Cache-Control', 'no-cache');
+      } else res.setHeader('Cache-Control', /[\\/]assets[\\/]/.test(orig) ? ASSET_CACHE : PUBLIC_CACHE);
     },
   });
   return (req, res, next) => {

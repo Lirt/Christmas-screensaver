@@ -76,7 +76,25 @@ Stop adding features first. Then, with the server running:
 - Seed a few demo scenes (`scripts/seed.ts`) so the wall is not empty when people arrive.
 - Test the venue Wi-Fi with a phone. Keep the tunnel command ready.
 - Connect one agent beforehand (Claude Code) for a live demo: "ask your agent to draw a reindeer on the roof".
-- Have the PIN ready. Log in once on the wall browser (the cookie lasts 3 days).
+- Have the PIN ready. Log in once on the wall browser (the cookie lasts 3 days). Use a fresh random PIN: not `123456`
+  and not `122512` (an old dev default that is in the public git history).
+
+## Emergency: a scene breaks the wall
+
+A code or tixy item that eats memory crashes every tab that draws it, also after a reload (see architecture.md
+"Security and limits"). Spam scenes from a script are handled the same way. Hide the scene without opening the wall
+(a hidden scene is never drawn and comes to the wall without items):
+
+```sh
+B=https://<app>.fly.dev
+curl -s $B/api/wall | jq -r '.scenes[] | "\(.scene.id)  \(.scene.nickname)"'           # find the id
+curl -s -c /tmp/xmas-jar -H 'content-type: application/json' -d '{"pin":"<PIN>"}' $B/api/admin/login
+curl -s -b /tmp/xmas-jar -H 'content-type: application/json' -d '{"hidden":true}' $B/api/admin/scenes/<id>/hide
+curl -s -b /tmp/xmas-jar -X DELETE $B/api/admin/scenes/<id>                              # or remove it for good
+```
+
+Then reload the wall. Hidden scenes still have their ballot; removing a scene also deletes its ballot and its picks on
+other ballots, so remove (not hide) spam scenes that voted.
 
 ## After the event
 
