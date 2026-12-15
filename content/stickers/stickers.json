@@ -426,5 +426,539 @@
     ],
     "category": "Characters",
     "defaultWidth": 130
+  },
+  {
+    "id": "santa",
+    "name": "Santa Claus",
+    "tags": [
+      "santa",
+      "claus",
+      "father christmas",
+      "st nick",
+      "beard",
+      "sack",
+      "ho ho ho"
+    ],
+    "category": "Characters",
+    "defaultWidth": 170
+  },
+  {
+    "id": "mrs-claus",
+    "name": "Mrs Claus",
+    "tags": [
+      "mrs claus",
+      "santa",
+      "grandma",
+      "cookies",
+      "baking",
+      "glasses",
+      "apron"
+    ],
+    "category": "Characters",
+    "defaultWidth": 150
+  },
+  {
+    "id": "elf",
+    "name": "Elf",
+    "tags": [
+      "elf",
+      "helper",
+      "pointy ears",
+      "hat",
+      "bell",
+      "workshop",
+      "green"
+    ],
+    "category": "Characters",
+    "defaultWidth": 140
+  },
+  {
+    "id": "gnome",
+    "name": "Gnome",
+    "tags": [
+      "gnome",
+      "tomte",
+      "nisse",
+      "dwarf",
+      "beard",
+      "scandinavian",
+      "red hat"
+    ],
+    "category": "Characters",
+    "defaultWidth": 120
+  },
+  {
+    "id": "gnomes",
+    "name": "Gnome family",
+    "tags": [
+      "gnomes",
+      "tomte",
+      "nisse",
+      "group",
+      "family",
+      "trio",
+      "beard"
+    ],
+    "category": "Characters",
+    "defaultWidth": 200
+  },
+  {
+    "id": "krampus",
+    "name": "Krampus",
+    "tags": [
+      "krampus",
+      "devil",
+      "monster",
+      "horns",
+      "furry",
+      "naughty",
+      "switch"
+    ],
+    "category": "Characters",
+    "defaultWidth": 160
+  },
+  {
+    "id": "nutcracker",
+    "name": "Nutcracker",
+    "tags": [
+      "nutcracker",
+      "soldier",
+      "toy",
+      "ballet",
+      "wooden",
+      "guard",
+      "hat"
+    ],
+    "category": "Characters",
+    "defaultWidth": 110
+  },
+  {
+    "id": "angels",
+    "name": "Angel choir",
+    "tags": [
+      "angels",
+      "choir",
+      "singing",
+      "trumpet",
+      "halo",
+      "wings",
+      "carol",
+      "heaven"
+    ],
+    "category": "Characters",
+    "defaultWidth": 200
+  },
+  {
+    "id": "pixie",
+    "name": "Pixie",
+    "tags": [
+      "pixie",
+      "fairy",
+      "fae",
+      "sparkle",
+      "wings",
+      "magic",
+      "tiny",
+      "flying"
+    ],
+    "category": "Characters",
+    "defaultWidth": 120
+  },
+  {
+    "id": "sprite",
+    "name": "Snow sprite",
+    "tags": [
+      "sprite",
+      "ice",
+      "snow",
+      "spirit",
+      "glow",
+      "snowflake",
+      "fairy",
+      "frost"
+    ],
+    "category": "Characters",
+    "defaultWidth": 130
+  },
+  {
+    "id": "yeti",
+    "name": "Yeti",
+    "tags": [
+      "yeti",
+      "abominable",
+      "snowman",
+      "monster",
+      "furry",
+      "waving",
+      "scarf",
+      "creature"
+    ],
+    "category": "Characters",
+    "defaultWidth": 170
+  },
+  {
+    "id": "sasquatch",
+    "name": "Sasquatch",
+    "tags": [
+      "sasquatch",
+      "bigfoot",
+      "monster",
+      "furry",
+      "santa hat",
+      "feet",
+      "creature",
+      "ape"
+    ],
+    "category": "Characters",
+    "defaultWidth": 190
+  },
+  {
+    "id": "kaiju",
+    "name": "Kaiju",
+    "tags": [
+      "kaiju",
+      "monster",
+      "dinosaur",
+      "lizard",
+      "giant",
+      "dragon",
+      "santa hat",
+      "snow"
+    ],
+    "category": "Characters",
+    "defaultWidth": 220
+  },
+  {
+    "id": "candy-helper",
+    "name": "Candy helper",
+    "tags": [
+      "helper",
+      "worker",
+      "factory",
+      "candy",
+      "chocolate",
+      "lollipop",
+      "sweets",
+      "elf"
+    ],
+    "category": "Characters",
+    "defaultWidth": 130
+  },
+  {
+    "id": "boy",
+    "name": "Boy",
+    "tags": [
+      "boy",
+      "kid",
+      "child",
+      "person",
+      "snowball",
+      "winter",
+      "people"
+    ],
+    "category": "People",
+    "defaultWidth": 118
+  },
+  {
+    "id": "girl",
+    "name": "Girl",
+    "tags": [
+      "girl",
+      "kid",
+      "child",
+      "person",
+      "gift",
+      "present",
+      "people"
+    ],
+    "category": "People",
+    "defaultWidth": 99
+  },
+  {
+    "id": "grandpa",
+    "name": "Grandpa",
+    "tags": [
+      "grandpa",
+      "grandfather",
+      "old man",
+      "senior",
+      "cane",
+      "mustache",
+      "person",
+      "people"
+    ],
+    "category": "People",
+    "defaultWidth": 106
+  },
+  {
+    "id": "grandma",
+    "name": "Grandma",
+    "tags": [
+      "grandma",
+      "grandmother",
+      "granny",
+      "old woman",
+      "senior",
+      "cookies",
+      "person",
+      "people"
+    ],
+    "category": "People",
+    "defaultWidth": 92
+  },
+  {
+    "id": "man",
+    "name": "Man",
+    "tags": [
+      "man",
+      "dad",
+      "father",
+      "adult",
+      "person",
+      "christmas tree",
+      "beard",
+      "people"
+    ],
+    "category": "People",
+    "defaultWidth": 161
+  },
+  {
+    "id": "woman",
+    "name": "Woman",
+    "tags": [
+      "woman",
+      "mum",
+      "mother",
+      "lady",
+      "adult",
+      "person",
+      "lights",
+      "people"
+    ],
+    "category": "People",
+    "defaultWidth": 139
+  },
+  {
+    "id": "squirrel",
+    "name": "Squirrel",
+    "tags": [
+      "squirrel",
+      "acorn",
+      "nut",
+      "woodland",
+      "forest",
+      "animal",
+      "tail",
+      "scarf"
+    ],
+    "category": "Animals",
+    "defaultWidth": 170
+  },
+  {
+    "id": "partridge",
+    "name": "Partridge in a pear tree",
+    "tags": [
+      "partridge",
+      "pear",
+      "bird",
+      "pear tree",
+      "twelve days",
+      "carol",
+      "branch",
+      "animal"
+    ],
+    "category": "Animals",
+    "defaultWidth": 170
+  },
+  {
+    "id": "cow",
+    "name": "Nativity cow",
+    "tags": [
+      "cow",
+      "cattle",
+      "ox",
+      "bell",
+      "nativity",
+      "manger",
+      "farm",
+      "animal"
+    ],
+    "category": "Animals",
+    "defaultWidth": 170
+  },
+  {
+    "id": "donkey",
+    "name": "Donkey",
+    "tags": [
+      "donkey",
+      "ass",
+      "nativity",
+      "manger",
+      "farm",
+      "ears",
+      "animal",
+      "holly"
+    ],
+    "category": "Animals",
+    "defaultWidth": 170
+  },
+  {
+    "id": "camel",
+    "name": "Camel",
+    "tags": [
+      "camel",
+      "wise men",
+      "magi",
+      "desert",
+      "hump",
+      "nativity",
+      "blanket",
+      "animal"
+    ],
+    "category": "Animals",
+    "defaultWidth": 220
+  },
+  {
+    "id": "arctic-fox",
+    "name": "Arctic fox",
+    "tags": [
+      "arctic fox",
+      "white fox",
+      "fox",
+      "snow",
+      "winter",
+      "fluffy",
+      "tail",
+      "animal"
+    ],
+    "category": "Animals",
+    "defaultWidth": 150
+  },
+  {
+    "id": "polar-bear",
+    "name": "Polar bear",
+    "tags": [
+      "polar bear",
+      "bear",
+      "arctic",
+      "snow",
+      "north pole",
+      "scarf",
+      "winter",
+      "animal"
+    ],
+    "category": "Animals",
+    "defaultWidth": 170
+  },
+  {
+    "id": "sleigh-bells",
+    "name": "Sleigh bells",
+    "tags": [
+      "sleigh",
+      "bells",
+      "jingle",
+      "bell",
+      "strap",
+      "gold",
+      "ring",
+      "music"
+    ],
+    "category": "Decor",
+    "defaultWidth": 150
+  },
+  {
+    "id": "santa-socks",
+    "name": "Santa socks",
+    "tags": [
+      "socks",
+      "stockings",
+      "santa",
+      "clothespin",
+      "laundry",
+      "string",
+      "red",
+      "warm"
+    ],
+    "category": "Decor",
+    "defaultWidth": 220
+  },
+  {
+    "id": "baubles",
+    "name": "Baubles",
+    "tags": [
+      "baubles",
+      "balls",
+      "ornaments",
+      "bauble",
+      "decoration",
+      "hanging",
+      "tree",
+      "ribbon"
+    ],
+    "category": "Decor",
+    "defaultWidth": 180
+  },
+  {
+    "id": "bow",
+    "name": "Bow",
+    "tags": [
+      "bow",
+      "ribbon",
+      "knot",
+      "red",
+      "gift",
+      "decoration",
+      "tie"
+    ],
+    "category": "Decor",
+    "defaultWidth": 150
+  },
+  {
+    "id": "ribbon",
+    "name": "Ribbon banner",
+    "tags": [
+      "ribbon",
+      "banner",
+      "curly",
+      "flag",
+      "gold",
+      "red",
+      "streamer",
+      "decoration"
+    ],
+    "category": "Decor",
+    "defaultWidth": 240
+  },
+  {
+    "id": "snow-globe",
+    "name": "Snow globe",
+    "tags": [
+      "snow globe",
+      "globe",
+      "dome",
+      "snow",
+      "house",
+      "winter",
+      "glass",
+      "souvenir"
+    ],
+    "category": "Decor",
+    "defaultWidth": 170
+  },
+  {
+    "id": "ice-skates",
+    "name": "Ice skates",
+    "tags": [
+      "ice skates",
+      "skates",
+      "skating",
+      "winter",
+      "sport",
+      "blades",
+      "laces",
+      "rink"
+    ],
+    "category": "Decor",
+    "defaultWidth": 200
   }
 ]

@@ -1,9 +1,0 @@
-[
-  {"id":"squirrel","name":"Squirrel","tags":["squirrel","acorn","nut","woodland","forest","animal","tail","scarf"],"category":"Animals","defaultWidth":170},
-  {"id":"partridge","name":"Partridge in a pear tree","tags":["partridge","pear","bird","pear tree","twelve days","carol","branch","animal"],"category":"Animals","defaultWidth":170},
-  {"id":"cow","name":"Nativity cow","tags":["cow","cattle","ox","bell","nativity","manger","farm","animal"],"category":"Animals","defaultWidth":170},
-  {"id":"donkey","name":"Donkey","tags":["donkey","ass","nativity","manger","farm","ears","animal","holly"],"category":"Animals","defaultWidth":170},
-  {"id":"camel","name":"Camel","tags":["camel","wise men","magi","desert","hump","nativity","blanket","animal"],"category":"Animals","defaultWidth":220},
-  {"id":"arctic-fox","name":"Arctic fox","tags":["arctic fox","white fox","fox","snow","winter","fluffy","tail","animal"],"category":"Animals","defaultWidth":150},
-  {"id":"polar-bear","name":"Polar bear","tags":["polar bear","bear","arctic","snow","north pole","scarf","winter","animal"],"category":"Animals","defaultWidth":170}
-]
