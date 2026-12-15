@@ -5,7 +5,7 @@ import { STAGE_H, STAGE_W, clamp, type Item } from '@shared';
 import { Stage } from '../stage';
 import { api, setDragPreview, useItems, useSceneStore, useSvgResolver } from '../sync';
 import { layerEyes } from './Layer3dEyes';
-import { clientToStagePoint, selectVisibleLayers, setSceneHost, useEditor, type EditorTab } from './editorStore';
+import { clientToStagePoint, selectVisibleLayers, setSceneHost, useEditor } from './editorStore';
 import { useOrbit3d } from './useOrbit3d';
 import { normRot, pickItem, sizeFor, updateItem } from './actions';
 import { SelectionOverlay } from './SelectionOverlay';
@@ -16,12 +16,12 @@ type Pt = { x: number; y: number };
 type Gesture =
   | { kind: 'idle' }
   /**
-   * One pointer down, not moved past the threshold yet. `deferred` (touch on an item): the item is not selected yet.
-   * A drag selects it and moves it, a quick lift selects it, a long hold or a second finger does nothing to it.
+   * One pointer down, not moved past the threshold yet. `deferred` (touch on an item): the item is not selected by
+   * the press. A quick lift selects it; a drag moves it only when it is already selected, otherwise the drag pans the
+   * view exactly like a drag on empty scene; a long hold or a second finger does nothing to it.
    */
   | { kind: 'pending'; id: number; start: Pt; item: Item | null; t: number; deferred: boolean }
-  /** `restore`: this drag selected the item (it was not selected before): a second finger puts the old selection back. */
-  | { kind: 'move'; id: number; start: Pt; item0: Item; restore?: { sel: string | null; tab: EditorTab; panelOpen: boolean } }
+  | { kind: 'move'; id: number; start: Pt; item0: Item }
   | { kind: 'pan'; id: number; last: Pt }
   | { kind: 'pinchView'; ids: [number, number]; startDist: number; l: Pt; startZoom: number }
   | { kind: 'pinchItem'; ids: [number, number]; startDist: number; startAngle: number; startMid: Pt; item0: Item }
@@ -110,16 +110,6 @@ export function SceneView({ baseId }: { baseId: string | null }) {
     if (cur.kind === 'tool') useEditor.getState().sceneTool?.onCancel();
   };
 
-  /** A drag that selected its item on the way: a second finger undoes that, the gesture is not about the item. */
-  const undoDragSelect = () => {
-    const mv = g.current;
-    if (mv.kind === 'move' && mv.restore && mv.restore.sel !== mv.item0.id) {
-      const r = mv.restore;
-      useEditor.getState().select(r.sel);
-      useEditor.setState({ tab: r.tab, panelOpen: r.panelOpen });
-    }
-  };
-
   // A second finger that lands outside the scene (on the sheet, a button, the minimap) never reaches the scene's own
   // pointerdown, so the first finger would still look like a lone tap or drag. Track all touches on the page: any
   // second finger in the sequence ends the select/move gesture, and nothing in that sequence may select or drag.
@@ -142,7 +132,6 @@ export function SceneView({ baseId }: { baseId: string | null }) {
     const killSelectMove = () => {
       const cur = g.current;
       if (cur.kind !== 'pending' && cur.kind !== 'move') return;
-      undoDragSelect();
       if (cur.kind === 'move') setDragPreview(cur.item0.id, null);
       g.current = { kind: 'dead' };
       useEditor.getState().setGesture(null);
@@ -152,7 +141,6 @@ export function SceneView({ baseId }: { baseId: string | null }) {
       if (e.pointerType !== 'touch') return;
       // The system took a finger (iOS does this for its own gestures): nothing more in this sequence selects or drags.
       multi.current = true;
-      undoDragSelect();
       cancelCurrent();
       g.current = { kind: 'dead' };
       useEditor.getState().setGesture(null);
@@ -205,7 +193,6 @@ export function SceneView({ baseId }: { baseId: string | null }) {
   }, []);
 
   const startTwoFinger = () => {
-    undoDragSelect();
     const ed = useEditor.getState();
     const ids = [...pointers.current.keys()].slice(0, 2) as [number, number];
     const a = pointers.current.get(ids[0])!;
@@ -309,14 +296,10 @@ export function SceneView({ baseId }: { baseId: string | null }) {
         if (cur.id !== e.pointerId) return;
         const slop = e.pointerType === 'mouse' ? TAP_SLOP_MOUSE : TAP_SLOP_TOUCH;
         if (dist(p, cur.start) < slop) return;
-        if (cur.item) {
+        // Touch on an item that is not selected: the drag belongs to the view (like on empty scene), never to the item.
+        if (cur.item && !(cur.deferred && ed.selectedId !== cur.item.id)) {
           const item0 = useSceneStore.getState().items[cur.item.id] ?? cur.item;
-          let restore: { sel: string | null; tab: EditorTab; panelOpen: boolean } | undefined;
-          if (cur.deferred) {
-            restore = { sel: ed.selectedId, tab: ed.tab, panelOpen: ed.panelOpen };
-            pickItem(cur.item.id);
-          }
-          g.current = { kind: 'move', id: cur.id, start: cur.start, item0, restore };
+          g.current = { kind: 'move', id: cur.id, start: cur.start, item0 };
           ed.setGesture('move');
           onPointerMove(e);
         } else if (ed.zoom > 1.001) {
