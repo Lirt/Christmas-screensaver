@@ -5,3 +5,4 @@ export { useSandbox } from './useSandbox';
 export { useSandboxFrames, type SandboxFramesOptions } from './useSandboxFrames';
 export { SandboxProvider, useSandboxHost } from './SandboxProvider';
 export { SandboxPause, useSandboxPaused } from './SandboxPause';
+export { getSuspects, subscribeSuspects, clearSuspects, type Suspect } from './crashGuard';

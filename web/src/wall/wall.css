@@ -228,6 +228,35 @@
   color: var(--red);
 }
 
+.wall-menu__crash {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(4 * var(--u));
+  padding: calc(6 * var(--u)) calc(8 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: #fff1c7;
+  font-size: calc(11 * var(--u));
+  font-weight: 700;
+  color: var(--navy);
+  flex-shrink: 0;
+}
+.wall-menu__crash b {
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+.wall-menu__crash-btn {
+  height: calc(22 * var(--u));
+  padding: 0 calc(10 * var(--u));
+  border: 0;
+  border-radius: calc(8 * var(--u));
+  background: var(--yellow);
+  box-shadow: 0 calc(2 * var(--u)) 0 var(--yellow-shadow);
+  font-size: calc(11 * var(--u));
+  font-weight: 800;
+  color: var(--navy);
+}
+
 /* ---------- grid + tiles ---------- */
 .wall-grid {
   position: absolute;

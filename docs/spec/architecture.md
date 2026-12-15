@@ -318,6 +318,22 @@ inside the stage. Layer order of choice: explicit `layer`, the user's picked lay
 - Canvases are transferred as `OffscreenCanvas`, at most 960x540 (640x360 on the low tier).
 - **Budget:** average over 8 ms per frame throttles an item to 15 fps. Over 25 ms pauses it ("paused: too slow").
 - **Watchdog:** no heartbeat from a worker for 1 second (an endless loop) terminates that worker. Only the item that was running is paused ("paused: endless loop?"), in every stage that shows it, until it is edited. Everything else on that worker, from any stage, gets a fresh canvas on another worker. Each Stage still reports statuses of its own items (`onCodeStatus`).
+- **Crash guard** (`sandbox/crashGuard.ts`, hooked into the pool): user code that keeps allocating makes the worker run
+  out of memory and Chrome kills the whole tab ("Aw, Snap"); after a reload it would run and crash again. While the page is
+  visible and code is attached, localStorage `xmas.sandbox.running.<first path part>` holds the running (item id, code
+  hash, first seen) pairs and a heartbeat (written on change, coalesced to one write per task, and every 2 s; nothing per
+  frame). A hidden page, `pagehide` or nothing running marks the record clean (the pool pauses code while hidden, so a
+  phone that kills a background tab is not a crash). A record that is not clean and less than 30 min old at pool start
+  means the last page died while running code: its pairs first seen in this browser less than 3 min before the crash
+  become suspects (all its pairs if none is that young), in `xmas.sandbox.suspects` for 4 h. A suspect is treated like a
+  hung item: not run, status "paused: crashed the page" (on the stage, and reported to the server so agents see it),
+  until the item is edited (new code hash). Decision: "young" keeps the blame narrow on a wall that ran for hours (the
+  new item is blamed, not everyone); a crash right after a page load blames every item that page ran, a slow leak that
+  needs more than 3 min blames everything that ran. Known gap: two visible tabs of the same page kind in one browser
+  share the record, so a crash in one can blame young items of the other. The wall's side menu shows "Code paused after
+  a crash: <nicknames>" with "Run code again" (clears the suspects and reloads). Measured with Chrome at
+  `--max-old-space-size=256`: the bomb crashed the wall 1.5 s after it was added, the reloaded wall stayed up with the
+  bomb paused and the other code running.
 - Errors show on the item and go to the server through the status endpoint, so agents can see them.
 
 ## Security and limits
@@ -344,9 +360,10 @@ Numbers are in `shared/limits.ts`. Limits are per scene or global, **never per I
   before the event. The cookie is a random 24-byte token (stored as a SHA-256 hash), HttpOnly, SameSite=Strict, Secure over https, lasts 3 days,
   and sessions survive a server restart.
 - **Code and tixy memory is not limited.** The worker guards time (budget, watchdog) but not memory: an item that keeps
-  allocating crashes the whole tab that draws it (measured: the wall tab died within seconds, again on every reload while
-  the scene is visible). The way out is hiding the scene without opening the wall: see operations.md "Emergency". A real
-  fix would run the sandbox in a cross-site iframe (own process); not done.
+  allocating crashes the whole tab that draws it (measured: the wall tab died within seconds). The crash guard (see
+  "Code and tixy sandbox") makes it one crash per browser: after the reload the item stays paused until it is edited.
+  Plan B is hiding the scene without opening the wall: see operations.md "Emergency". A real fix would run the sandbox
+  in a cross-site iframe (own process); not done.
 - **Floods:** there is no per-IP request limit (the venue is one NAT). Scripted joins can use up the new-scene bucket and
   the 400 scene cap, and a few scenes full of data (1.5 MB each) make every wall poll big. Admin hide and remove are the
   answer: a hidden scene is sent to the wall without items. Editor presence counts at most 50 devices per scene.

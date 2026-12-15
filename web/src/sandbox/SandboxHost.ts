@@ -1,7 +1,6 @@
 import type { CodeItem, TixyItem } from '@shared';
 import { SANDBOX } from '@shared';
 import { getQuality, subscribeQuality, type Quality } from '../stage/quality';
-import { STATUS_ENDLESS_LOOP } from './protocol';
 import { getSandboxPool, type Attachment, type PoolClient } from './SandboxPool';
 
 export type SandboxItem = CodeItem | TixyItem;
@@ -226,9 +225,10 @@ export class SandboxHost implements PoolClient {
     this.recs.set(item.id, rec);
     trackHost(this);
     const pool = getSandboxPool();
-    if (pool.isHung(item.id, rec.sig)) {
-      // The same code already hung a worker: do not run it again until it is edited.
-      this.setStatus(item.id, STATUS_ENDLESS_LOOP);
+    const blocked = pool.blockedStatus(item.id, rec.sig);
+    if (blocked) {
+      // The same code already hung a worker or crashed the page: do not run it again until it is edited.
+      this.setStatus(item.id, blocked);
       return;
     }
     pool.clearHung(item.id);

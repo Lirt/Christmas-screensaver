@@ -1,3 +1,5 @@
+import { useMemo, useSyncExternalStore } from 'react';
+import { clearSuspects, getSuspects, subscribeSuspects } from '../sandbox';
 import { Icon } from '../ui';
 import { useWallData } from './context';
 import { dotColor } from './hooks';
@@ -36,6 +38,7 @@ export function SideMenu() {
       </div>
       {open ? (
         <>
+          <CrashNotice />
           <div className="wall-menu__list">
             {scenes.map((ws) => {
               const s = ws.scene;
@@ -81,5 +84,37 @@ export function SideMenu() {
         </>
       ) : null}
     </aside>
+  );
+}
+
+/**
+ * Code items that crashed this page last time are paused (sandbox/crashGuard.ts). Names their owners; the button
+ * forgets the suspects and reloads, so the code runs (and maybe crashes) again.
+ */
+function CrashNotice() {
+  const { scenes } = useWallData();
+  const suspects = useSyncExternalStore(subscribeSuspects, getSuspects);
+  const names = useMemo(() => {
+    if (!suspects.length) return [];
+    const ids = new Set(suspects.map((s) => s.itemId));
+    return scenes.filter((ws) => ws.items.some((it) => ids.has(it.id))).map((ws) => ws.scene.nickname);
+  }, [scenes, suspects]);
+  if (!names.length) return null;
+  return (
+    <div className="wall-menu__crash" role="status">
+      <span>
+        Code paused after a crash: <b>{names.join(', ')}</b>
+      </span>
+      <button
+        type="button"
+        className="wall-menu__crash-btn"
+        onClick={() => {
+          clearSuspects();
+          location.reload();
+        }}
+      >
+        Run code again
+      </button>
+    </div>
   );
 }
