@@ -2,7 +2,7 @@
 //   BASE_URL=http://localhost:3201 SCENES_FILE=/tmp/perf-scenes.json npx tsx scripts/perf-seed.ts   (OUT=... writes it)
 //   BASE_URL=http://localhost:3201 SCENES_FILE=... npx tsx scripts/perf-measure.ts [phone-editor] [phone-landscape] [phone-picker] [wall] [wall-tour]
 // No argument = all scenarios. Env: CPU (phone throttle, default 6), WALL_CPU (default 2), SECONDS (default 10),
-// TRACE=1 (also record a CDP trace per scenario and print the top events per thread class), HEADED=1.
+// QUERY (appended to the page URL, e.g. '?renderer=gl&quality=low'), TRACE=1 (also record a CDP trace per scenario and print the top events per thread class), HEADED=1.
 import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -14,6 +14,8 @@ const PHONE_CPU = Number(process.env.CPU ?? 6);
 const WALL_CPU = Number(process.env.WALL_CPU ?? 2);
 const SECONDS = Number(process.env.SECONDS ?? 10);
 const TRACE = !!process.env.TRACE;
+/** Appended to every page URL, e.g. QUERY='?renderer=gl&quality=low'. */
+const Q = process.env.QUERY ?? '';
 
 const ANDROID_UA =
   'Mozilla/5.0 (Linux; Android 13; Pixel 6a) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
@@ -171,7 +173,7 @@ async function pickerScene(): Promise<SceneRef> {
 const editorSetup = (path = '/'): Setup => async (ctx, page) => {
   const first = scenes[0]!;
   await ctx.addInitScript(await sessionScript(first));
-  await page.goto(BASE + path, { waitUntil: 'load' });
+  await page.goto(BASE + path + Q, { waitUntil: 'load' });
   await page.waitForSelector('.stage, [class*=stage]', { timeout: 20000 }).catch(() => {});
   await sleep(6000); // let sticker images, svgs and workers settle
 };
@@ -184,7 +186,7 @@ const SCENARIOS: Scenario[] = [
     setup: async (ctx, page) => {
       const p = await pickerScene();
       await ctx.addInitScript(await sessionScript({ ...p, baseId: null }));
-      await page.goto(BASE + '/', { waitUntil: 'load' });
+      await page.goto(BASE + '/' + Q, { waitUntil: 'load' });
       await page.waitForSelector('.join-screen--base', { timeout: 20000 }).catch(() => console.log('  (picker screen not found)'));
       await sleep(4000);
     },
@@ -192,7 +194,7 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'wall', ctx: { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 }, cpu: WALL_CPU,
     setup: async (_ctx, page) => {
-      await page.goto(BASE + '/wall', { waitUntil: 'load' });
+      await page.goto(BASE + '/wall' + Q, { waitUntil: 'load' });
       await page.waitForFunction((n) => document.querySelectorAll('[data-wall-tile]').length >= n, Math.min(15, scenes.length), { timeout: 30000 }).catch(() => console.log('  (not all tiles found)'));
       await sleep(8000);
     },
@@ -200,7 +202,7 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'wall-tour', ctx: { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 }, cpu: WALL_CPU,
     setup: async (_ctx, page) => {
-      await page.goto(BASE + '/wall', { waitUntil: 'load' });
+      await page.goto(BASE + '/wall' + Q, { waitUntil: 'load' });
       await page.waitForFunction((n) => document.querySelectorAll('[data-wall-tile]').length >= n, Math.min(15, scenes.length), { timeout: 30000 }).catch(() => {});
       await sleep(4000);
       await page.getByRole('button', { name: /Auto-tour/ }).click();
@@ -215,6 +217,7 @@ async function runScenario(browser: Browser, sc: Scenario): Promise<{ r: Result;
     const page = await ctx.newPage();
     page.setDefaultTimeout(30000);
     await page.addInitScript(INIT);
+    page.on('console', (m) => { if (/\[renderer\]/.test(m.text())) console.log('  ' + m.text()); });
     const cdp = await ctx.newCDPSession(page);
     await cdp.send('Performance.enable');
     await sc.setup(ctx, page, cdp);

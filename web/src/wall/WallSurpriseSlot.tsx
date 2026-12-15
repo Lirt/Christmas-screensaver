@@ -1,4 +1,5 @@
-import { useMemo, type RefObject } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useState, type RefObject } from 'react';
+import { forceDom } from '../stage/gl/renderer';
 import { ChristmasSurprise } from '../surprise';
 import { useWallStore } from './wallStore';
 
@@ -24,6 +25,15 @@ export function WallSurpriseSlot() {
     [],
   );
   const view = touring ? null : (focusId ?? 'grid');
+  // The surprise animates the stages' item elements (surprise/damage.ts): the DOM renderer while it is on, until
+  // Čert has left and everything flew back.
+  const [running, setRunning] = useState(false);
+  const onExited = useCallback(() => setRunning(false), []);
+  const dom = surprise || running;
+  useLayoutEffect(() => {
+    if (surprise) setRunning(true);
+  }, [surprise]);
+  useLayoutEffect(() => (dom ? forceDom() : undefined), [dom]);
   return (
     <ChristmasSurprise
       active={surprise}
@@ -31,6 +41,7 @@ export function WallSurpriseSlot() {
       view={view}
       canAttack={!touring && !!focusId}
       onOpenScene={focus}
+      onExited={onExited}
       stageSelector="[data-wall-tile], [data-wall-focus]"
       focusSelector="[data-wall-focus]"
     />

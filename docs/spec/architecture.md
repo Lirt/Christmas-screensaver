@@ -60,6 +60,7 @@ frame, even a composited one, times every tile on the wall; (3) filters over ani
   | Lights, neon | 4 twinkle groups, fine sprites | same | 2 groups, coarse sprites, halos do not twinkle |
   | Code, tixy | see the sandbox section | | |
 
+- Menus (base picker, sticker library, …) show static images only. The picker cards are 4 stacked `?static=1` layer `<img>`s over the sky gradient (`StaticBase` in `JoinScreen.tsx`), mounted only near the visible part of the row; no `<Stage>`, no looping decorative animation.
 - **Offscreen stages** (one shared IntersectionObserver in `Stage.tsx`) get `stage-off`, which pauses their CSS
   animations. The editor pauses decorations during a gesture (`stage-busy`) and makes the stage one layer while the
   view moves (`stage-moving`).
@@ -72,6 +73,56 @@ frame, even a composited one, times every tile on the wall; (3) filters over ani
   throttling (main thread busy, 10 s): phone editor at 6x 15% before, 14% / 3% / 2% on high / medium / low; base picker
   9% -> 1%; wall with 15 heavy scenes at 2x 72% -> 24-29% on high, 2% on medium. Forced to 40x, the wall ran at 3 fps;
   the governor stepped it to medium and it ran at 45 fps.
+
+### WebGL renderer
+
+The scene picture can be drawn with WebGL (`web/src/stage/gl/`); the DOM renderer above stays as the fallback.
+
+- **Hybrid:** only the picture moves to GL. The DOM keeps the editor hit boxes (empty `.stage-item[data-item-id]`
+  boxes with the item transform, only when the stage takes pointer input) and the overlay (selection, handles,
+  badges). Each `<Stage>` gets a `<canvas>` under `.stage-box`, sized CSS size x DPR, DPR capped by tier (high 2,
+  medium 1.5, low 1.25). During a CSS view transition the scene reads the live computed transform every frame.
+- **Choice** (`gl/renderer.ts`): `getRenderer()` / `useRenderer()` is `gl` or `dom`. `?renderer=gl|dom|auto`
+  (kept in localStorage `xmas.renderer`). Auto = GL when a context is created without `failIfMajorPerformanceCaveat`
+  and the startup probe passes. The console logs `[renderer] gl|dom (svg anim capture: smil=..., css=...)`.
+  Falls back to DOM, for the rest of the page life, on: no context, context lost (`__xmasGl.lose()` simulates it),
+  probe failure (Firefox: SMIL in an `<img>` does not tick for `drawImage`). The 3D view and the Christmas surprise
+  (WAAPI on DOM items) always use DOM (`forceDom()` during the surprise).
+- **Grid stages stay DOM** (wall tiles, phone vote cards): GL is for the editor, focus, tour and podium. With 15 wall
+  tiles the Redmi 12C ran 7 fps in GL vs 23 fps in DOM, and a Mac was equal. `?glgrid=1` tries GL there
+  (localStorage `xmas.glgrid`, `?glgrid=0` clears it).
+- **One shared WebGL1 context** for all stages (premultiplied alpha, no AA). Present mode `copy` (default): the
+  only GL stage on the page shows the shared canvas itself ("solo", editor, focus, tour); with more stages (wall
+  grid, vote cards) each stage's region is copied with 2D `drawImage`. `?glpresent=bitmap` (OffscreenCanvas +
+  `transferToImageBitmap`) was slower on the test phone (38 vs 51 fps) and is off by default.
+- **Textures** (`gl/textures.ts`): keyed by family + content, sizes in x1.5 buckets from 32 px, max side 2048 on
+  phones and 4096 on desktop, ref-counted LRU with a byte budget (desktop 256 MB, phones 128 / 96 / 64 MB by tier),
+  at most 3 rasters in flight, unused for 60 s = deleted. While zooming the nearest ready size is drawn and the right
+  size is rastered after the view settles (300 ms), so zoom stays crisp. Pictures raster like `Picture.tsx`
+  (contain or stretch); brush / lights / sketch raster from the same markup as the DOM (`Drawn.tsx` parts); halos and
+  neon use the Sprite drawers; the glow is a soft radial light plus a canvas-shadow raster.
+- **Effects** (`gl/effects.ts`): sway, bob, spin, blink, pulse, glow and the AddFx bounce are matrix / alpha math
+  that matches `stage.css` (same durations, easing, origins, per-item phase).
+- **Animated SVG:** (1) *native*: art whose SMIL is only `<animate>` of opacity / fill / stroke (base twinkles, the
+  lamp-post) is parsed in `gl/baseAnim.ts`; each animated element's box is measured, the art is rastered once
+  without them ("holes") plus once per distinct value, and each region is drawn as a mix of two state textures at the
+  SMIL time (no per-frame raster or style work). (2) *clock*: anything else (animateTransform, CSS keyframes,
+  candle) keeps a live `<img>` attached at 1x1 px / opacity 0.001 and its animated regions are re-rastered with
+  `drawImage` at the anim fps. Clocks are ref-counted, stop after 3 s unused, and are capped (high 6 on phones / 12
+  on desktop, medium 4, low 3; the rest show their still frame).
+- **Code / tixy** come from the sandbox frames hook (`useSandboxFrames`): `onPixels` (raw RGBA, `texSubImage2D`)
+  when `SandboxHost.pixelsSupported`, else ImageBitmaps; `?glcode=frames|pixels` overrides.
+- **Loop:** one requestAnimationFrame loop for all stages. A static stage draws only on change. Animated stages are
+  capped (fx: live 60 / 30 / 30, grid 30 / 20 / 15; SVG anim: live 30 / 20 / 12, grid 10 / 8 / 6 fps by tier).
+  Offscreen (shared IntersectionObserver), hidden-page and zero-size stages are skipped.
+- **Debug:** `?gldebug=nocode,noanim,noraster` switches parts off for measuring; `__xmasGlStats()` gives texture
+  and anim-raster stats.
+- **Measured** on a Redmi 12C (Chrome, editor with the heavy perf-01 scene, 10 s, fps / frames over 33 ms): DOM high
+  15.7 / 100%, DOM medium 38.8 / 52%, DOM low 40.1 / 44% (SVG art static below high). GL with all SVG animations:
+  low 59.9 / 0%, medium 53-59 / 1-12%, high 44.2 / 34%. Code transport on the phone: pixels beat frames (low 59.9 vs
+  48.5, medium 53-59 vs 54, high 44 vs 33 fps), so pixels is the default. Headless Mac at 6x CPU (phone editor, main
+  thread busy): DOM high 17% / low 2%, GL high 36% / low 12% (GL also animates SVG art and runs code uploads on the
+  main thread; DOM low keeps it all static); wall at 2x: DOM 28% / 2%, GL 27% / 10%.
 
 ## Data model (SQLite)
 
@@ -183,6 +234,24 @@ inside the stage. Layer order of choice: explicit `layer`, the user's picked lay
   grid (asked for 10) high 10, medium 8, low 6. Canvas pixels per stage px: high as asked, medium at most 1.25, low at
   most 1; low also limits a canvas to 640x360. `CodeCanvas` caps the device pixel ratio per tier (2 / 1.5 / 1), which
   matters on phones (dpr 2.5-3). A tier change updates running items without recompiling.
+- **Frames mode** (`SandboxHost.attachFrames`, hook `useSandboxFrames`): for the WebGL scene renderer. No DOM canvas: the
+  worker makes its own `OffscreenCanvas`, draws as usual (same compile, budgets, tier fps, pixel caps) and posts each
+  finished frame as a transferred `ImageBitmap` to `onFrame`, which owns and closes it. Flow control: at most 2 frames in
+  flight per attachment, the host acks right after `onFrame` returns, so a slow main thread builds no queue. Inactive items
+  (`setActive(false)`, `<SandboxPause>`, hidden tab, endless-loop culprit) post nothing; frames still in flight after
+  `setActive(false)` or `detach` are closed, not delivered. Watchdog, `update`, `setFps`, `setPixelRatioCap`, quality tier and
+  statuses behave as in canvas mode; on `onReattachNeeded` call `attachFrames` again (the hook does). Static content keeps
+  posting at its fps. Feature test: `SandboxHost.framesSupported`. Dev check: `/dev/sandbox` (frames section).
+- **Pixels mode** (`SandboxHost.attachPixels`, hook option `onPixels` of `useSandboxFrames`): for weak Android phones, where
+  one GPU shared image per `transferToImageBitmap` keeps the GPU process busy. The worker draws into its own
+  `OffscreenCanvas` with a CPU context (`willReadFrequently`), reads it with `getImageData`, copies the bytes into a
+  recycled `ArrayBuffer` and posts it (transferred). `onPixels(pixels, width, height)` gets RGBA, not premultiplied,
+  row 0 = top, valid only during the call; right after it returns the buffer goes back to the worker with the `ack`.
+  Two buffers per attachment: the worker draws only when it has a free buffer, so there is no queue and no allocation per
+  frame on the main thread. Everything else (statuses, watchdog, budgets, active / pause, fps and quality tier) is as in
+  frames mode. Decision: pixels-mode canvases are capped at 640x360 on all tiers (desktop Chrome: `getImageData` 0.27 ms at
+  640x360, 0.47 ms at 960x540, plus 0.02 / 0.06 ms copy; on a weak phone the readback and the 2 MB texture upload per frame
+  matter more). Feature test: `SandboxHost.pixelsSupported`. Dev check: `/dev/sandbox` (pixels section).
 - Tixy draws default dots/squares of one colour as one path per colour (one fill instead of one per cell).
 - The worker deletes or shadows `fetch`, `XMLHttpRequest`, `WebSocket`, `importScripts`, timers, `eval`, `Function`, workers and similar.
   This guards against accidents. It is not a boundary against hostile code.

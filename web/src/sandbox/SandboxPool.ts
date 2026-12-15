@@ -29,6 +29,10 @@ export interface PoolClient {
    * `paused: endless loop?`). Otherwise the client must create a fresh canvas and attach again.
    */
   poolDead(att: Attachment, culprit: boolean): void;
+  /** Frames mode: a finished frame. The client owns the bitmap (must close it) and must `ack` the attachment. */
+  poolFrame(att: Attachment, bitmap: ImageBitmap): void;
+  /** Pixels mode: a finished frame. The client must `ack` the attachment and hand `buffer` back with it. */
+  poolPixels(att: Attachment, buffer: ArrayBuffer, width: number, height: number): void;
 }
 
 export interface Attachment {
@@ -89,7 +93,7 @@ export class SandboxPool {
     this.hung.delete(itemId);
   }
 
-  /** Puts the item on the least loaded worker. `msg.canvas` is transferred. */
+  /** Puts the item on the least loaded worker. `msg.canvas` (canvas mode) is transferred. */
   attach(client: PoolClient, itemId: string, sig: string, msg: Omit<Extract<HostToWorker, { type: 'add' }>, 'id'>): Attachment {
     const att: Attachment = { id: `a${++this.seq}`, itemId, kind: msg.kind, sig, client, slot: null };
     const slot = this.pickSlot();
@@ -100,12 +104,12 @@ export class SandboxPool {
     att.slot = slot;
     slot.atts.add(att);
     this.atts.set(att.id, att);
-    slot.worker.postMessage({ ...msg, id: att.id }, [msg.canvas]);
+    slot.worker.postMessage({ ...msg, id: att.id }, msg.canvas ? [msg.canvas] : []);
     return att;
   }
 
-  send(att: Attachment, msg: HostToWorker): void {
-    att.slot?.worker.postMessage(msg);
+  send(att: Attachment, msg: HostToWorker, transfer: Transferable[] = []): void {
+    att.slot?.worker.postMessage(msg, transfer);
   }
 
   detach(att: Attachment): void {
@@ -159,6 +163,17 @@ export class SandboxPool {
         case 'busy':
           slot.lastBusy = this.atts.get(msg.id) ?? null;
           break;
+        case 'frame': {
+          const att = this.atts.get(msg.id);
+          if (att && att.slot === slot) att.client.poolFrame(att, msg.bitmap);
+          else msg.bitmap.close();
+          break;
+        }
+        case 'pixels': {
+          const att = this.atts.get(msg.id);
+          if (att && att.slot === slot) att.client.poolPixels(att, msg.buffer, msg.width, msg.height);
+          break;
+        }
         case 'status': {
           const att = this.atts.get(msg.id);
           if (att && att.slot === slot) att.client.poolStatus(att, msg.status);

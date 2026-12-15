@@ -79,3 +79,14 @@ export function useSvgInfo(src: string | null): SvgInfo {
 export function stillSrc(src: string): string {
   return /^\/(content\/(bases|stickers)|svg)\/[^?#]+\.svg$/.test(src) ? `${src}?static=1` : src;
 }
+
+/** The info of an SVG URL if already loaded (no fetch). */
+export function peekSvgInfo(src: string): SvgInfo | undefined {
+  return infos.get(src);
+}
+
+/** Loads the info of an SVG URL (cached). */
+export function loadSvgInfo(src: string): Promise<SvgInfo> {
+  const hit = infos.get(src);
+  return hit ? Promise.resolve(hit) : loadInfo(src);
+}

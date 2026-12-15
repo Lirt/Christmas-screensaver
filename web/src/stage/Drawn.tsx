@@ -50,13 +50,15 @@ function DrawnSvg({ box, w, h, children }: { box?: [number, number]; w: number; 
   );
 }
 
-/** `lite`: wall tiles (coarser glow sprites). */
-export function BrushView({ item, lite = false }: { item: BrushItem; lite?: boolean }) {
+/** Brush drawing parts: the SVG body in the viewBox 0 0 vw vh, and for neon the glow sprite's stroke (else null). */
+export function brushParts(item: BrushItem): { vw: number; vh: number; body: ReactNode; neon: { d: string; color: string; sz: number } | null; pad: number } {
   const { brush, color, size, box } = item.data;
   const points = stretched(item.data.points, box, item.w, item.h);
   const d = smoothPath(points);
   const sz = Math.max(2, size || 20);
+  const { vw, vh } = drawnFrame(box, item.w, item.h);
   let body: ReactNode;
+  let neon: { d: string; color: string; sz: number } | null = null;
 
   switch (brush) {
     case 'snow': {
@@ -120,15 +122,14 @@ export function BrushView({ item, lite = false }: { item: BrushItem; lite?: bool
     case 'neon': {
       // The soft glow is a low-res blurred sprite under the crisp tube (see NeonGlow); no SVG blur filter.
       const c = color || '#FF5AC8';
-      return (
-        <div className="stage-drawn-wrap">
-          <NeonGlow d={d} color={c} sz={sz} box={box} w={item.w} h={item.h} lite={lite} />
-          <DrawnSvg box={box} w={item.w} h={item.h}>
-            <path d={d} fill="none" stroke={c} strokeWidth={sz} strokeLinecap="round" strokeLinejoin="round" />
-            <path d={d} fill="none" stroke="#FFFFFF" strokeWidth={sz * 0.35} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} />
-          </DrawnSvg>
-        </div>
+      neon = { d, color: c, sz };
+      body = (
+        <>
+          <path d={d} fill="none" stroke={c} strokeWidth={sz} strokeLinecap="round" strokeLinejoin="round" />
+          <path d={d} fill="none" stroke="#FFFFFF" strokeWidth={sz * 0.35} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} />
+        </>
       );
+      break;
     }
     case 'garland':
     default: {
@@ -151,6 +152,24 @@ export function BrushView({ item, lite = false }: { item: BrushItem; lite?: bool
       );
     }
   }
+  // how far the drawing may reach past its viewBox (strokes, puffs, flakes, grass blades), viewBox units
+  return { vw, vh, body, neon, pad: sz * 1.7 + 4 };
+}
+
+/** `lite`: wall tiles (coarser glow sprites). */
+export function BrushView({ item, lite = false }: { item: BrushItem; lite?: boolean }) {
+  const { box } = item.data;
+  const { body, neon } = brushParts(item);
+  if (neon) {
+    return (
+      <div className="stage-drawn-wrap">
+        <NeonGlow d={neon.d} color={neon.color} sz={neon.sz} box={box} w={item.w} h={item.h} lite={lite} />
+        <DrawnSvg box={box} w={item.w} h={item.h}>
+          {body}
+        </DrawnSvg>
+      </div>
+    );
+  }
   return (
     <DrawnSvg box={box} w={item.w} h={item.h}>
       {body}
@@ -163,39 +182,38 @@ export function BrushView({ item, lite = false }: { item: BrushItem; lite?: bool
  * canvas. Same look as the former SVG feGaussianBlur, without re-running a big blur on every repaint and zoom step.
  * The blur is a canvas shadow (works everywhere): the stroke itself is drawn off-canvas and only its shadow lands.
  */
-function NeonGlow({ d, color, sz, box, w, h, lite }: { d: string; color: string; sz: number; box?: [number, number]; w: number; h: number; lite: boolean }) {
+export function neonGlowSprite(d: string, color: string, sz: number, box: [number, number] | undefined, w: number, h: number) {
   const { vw, vh } = drawnFrame(box, w, h);
   const pad = sz * 2.8;
   const frame = spriteFrame(vw, vh, w, h, pad);
-  return (
-    <Sprite
-      frame={frame}
-      res={lite ? SPRITE_RES_LITE : SPRITE_RES}
-      drawKey={`${d}|${color}|${sz}|${vw}|${vh}|${w}|${h}`}
-      draw={(ctx, px) => {
-        if (typeof Path2D === 'undefined') return;
-        const path = new Path2D(d);
-        const off = 100000; // device px: the stroke is drawn this far to the left, its shadow is shifted back
-        const k = frame.u; // item px per viewBox unit
-        ctx.save();
-        ctx.setTransform(px * k, 0, 0, px * k, pad * k * px - off, pad * k * px);
-        ctx.shadowColor = rgba(toRgb(color), 0.9);
-        ctx.shadowBlur = 2 * sz * 0.6 * k * px;
-        ctx.shadowOffsetX = off;
-        ctx.strokeStyle = '#000';
-        ctx.lineWidth = sz * 1.6;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.stroke(path);
-        ctx.restore();
-      }}
-    />
-  );
+  const draw = (ctx: CanvasRenderingContext2D, px: number) => {
+    if (typeof Path2D === 'undefined') return;
+    const path = new Path2D(d);
+    const off = 100000; // device px: the stroke is drawn this far to the left, its shadow is shifted back
+    const k = frame.u; // item px per viewBox unit
+    ctx.save();
+    ctx.setTransform(px * k, 0, 0, px * k, pad * k * px - off, pad * k * px);
+    ctx.shadowColor = rgba(toRgb(color), 0.9);
+    ctx.shadowBlur = 2 * sz * 0.6 * k * px;
+    ctx.shadowOffsetX = off;
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = sz * 1.6;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke(path);
+    ctx.restore();
+  };
+  return { frame, draw, key: `${d}|${color}|${sz}|${vw}|${vh}|${w}|${h}` };
+}
+
+function NeonGlow({ d, color, sz, box, w, h, lite }: { d: string; color: string; sz: number; box?: [number, number]; w: number; h: number; lite: boolean }) {
+  const g = neonGlowSprite(d, color, sz, box, w, h);
+  return <Sprite frame={g.frame} res={lite ? SPRITE_RES_LITE : SPRITE_RES} drawKey={g.key} draw={g.draw} />;
 }
 
 /** Reach of one bulb's halo, in the item's own px (it spills well past the item's box, which is fine: it overflows). */
-const HALO_R = 110;
-const TWINKLE_S = 1.6;
+export const HALO_R = 110;
+export const TWINKLE_S = 1.6;
 
 /**
  * A string of lit bulbs. Per bulb: a white-hot core in a coloured glass bulb, and a soft halo that spreads far beyond
@@ -206,10 +224,9 @@ const TWINKLE_S = 1.6;
  * repainted the whole string 60 times a second). The glow never takes pointer events.
  * `twinkle=false`: static halos (one sprite), e.g. the live preview while drawing.
  */
-export function LightsView({ item, twinkle = true, lite = false }: { item: LightsItem; twinkle?: boolean; lite?: boolean }) {
+export function lightsParts(item: LightsItem, twinkle: boolean, lite: boolean, uid: string) {
   const { colors, box } = item.data;
   const points = stretched(item.data.points, box, item.w, item.h);
-  const uid = useId().replace(/:/g, '');
   const cs = colors && colors.length ? colors : BULB_COLORS;
   const d = smoothPath(points);
   const bulbs = samplePolyline(points, 40, 20).map((b) => {
@@ -250,58 +267,81 @@ export function LightsView({ item, twinkle = true, lite = false }: { item: Light
       ctx.fill();
     }
   };
+  /** animation-delay of group g's twinkle, seconds (negative). */
+  const delay = (g: number) => -((g + 0.5) / groups) * TWINKLE_S;
+  const body = (
+    <>
+      <defs>
+        <radialGradient id={`lw${uid}`} cx="0.42" cy="0.38" r="0.62">
+          <stop offset="0" stopColor="#FFFFFF" stopOpacity={1} />
+          <stop offset="0.45" stopColor="#FFFFFF" stopOpacity={0.75} />
+          <stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+        </radialGradient>
+      </defs>
+      {/* Light on the surroundings: a pale wide band along the string (no blur); the halos are the sprites. */}
+      <g pointerEvents="none">
+        <path d={d} fill="none" stroke="#FFF6D6" strokeWidth={92} strokeLinecap="round" strokeLinejoin="round" opacity={0.09} />
+        <path d={d} fill="none" stroke="#FFF6D6" strokeWidth={44} strokeLinecap="round" strokeLinejoin="round" opacity={0.13} />
+      </g>
+      <path d={d} fill="none" stroke="#17325C" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" />
+      {bulbs.map(({ b, c, cx, cy, deg }) => (
+        <g key={b.i} transform={`rotate(${deg} ${cx} ${cy})`}>
+          <rect x={cx - 4.5} y={cy - 12} width={9} height={7} rx={2} fill="#2C4A70" />
+          <ellipse cx={cx} cy={cy + 3} rx={8} ry={10} fill={c} />
+          <ellipse cx={cx - 0.5} cy={cy + 2} rx={6.2} ry={7.8} fill={`url(#lw${uid})`} />
+        </g>
+      ))}
+    </>
+  );
+  return { vw, vh, body, on, groups, frame, haloKey, drawGroup, delay, pad: 50 };
+}
+
+export function LightsView({ item, twinkle = true, lite = false }: { item: LightsItem; twinkle?: boolean; lite?: boolean }) {
+  const uid = useId().replace(/:/g, '');
+  const p = lightsParts(item, twinkle, lite, uid);
   return (
     <div className="stage-lights">
-      {Array.from({ length: groups }, (_, g) => (
+      {Array.from({ length: p.groups }, (_, g) => (
         <Sprite
           key={g}
-          frame={frame}
+          frame={p.frame}
           res={lite ? SPRITE_RES_LITE : SPRITE_RES}
-          drawKey={`${haloKey}|${g}/${groups}`}
-          draw={drawGroup(g)}
-          className={on ? 'stage-halo' : undefined}
-          style={on ? { animationDelay: `${(-((g + 0.5) / groups) * TWINKLE_S).toFixed(2)}s` } : undefined}
+          drawKey={`${p.haloKey}|${g}/${p.groups}`}
+          draw={p.drawGroup(g)}
+          className={p.on ? 'stage-halo' : undefined}
+          style={p.on ? { animationDelay: `${p.delay(g).toFixed(2)}s` } : undefined}
         />
       ))}
-      <DrawnSvg box={box} w={item.w} h={item.h}>
-        <defs>
-          <radialGradient id={`lw${uid}`} cx="0.42" cy="0.38" r="0.62">
-            <stop offset="0" stopColor="#FFFFFF" stopOpacity={1} />
-            <stop offset="0.45" stopColor="#FFFFFF" stopOpacity={0.75} />
-            <stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
-          </radialGradient>
-        </defs>
-        {/* Light on the surroundings: a pale wide band along the string (no blur); the halos are the sprites. */}
-        <g pointerEvents="none">
-          <path d={d} fill="none" stroke="#FFF6D6" strokeWidth={92} strokeLinecap="round" strokeLinejoin="round" opacity={0.09} />
-          <path d={d} fill="none" stroke="#FFF6D6" strokeWidth={44} strokeLinecap="round" strokeLinejoin="round" opacity={0.13} />
-        </g>
-        <path d={d} fill="none" stroke="#17325C" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" />
-        {bulbs.map(({ b, c, cx, cy, deg }) => (
-          <g key={b.i} transform={`rotate(${deg} ${cx} ${cy})`}>
-            <rect x={cx - 4.5} y={cy - 12} width={9} height={7} rx={2} fill="#2C4A70" />
-            <ellipse cx={cx} cy={cy + 3} rx={8} ry={10} fill={c} />
-            <ellipse cx={cx - 0.5} cy={cy + 2} rx={6.2} ry={7.8} fill={`url(#lw${uid})`} />
-          </g>
-        ))}
+      <DrawnSvg box={item.data.box} w={item.w} h={item.h}>
+        {p.body}
       </DrawnSvg>
     </div>
   );
 }
 
-export function SketchView({ item }: { item: SketchItem }) {
+/** Sketch parts: the strokes as one path in the viewBox 0 0 vw vh, and the label's font size (item px). */
+export function sketchParts(item: SketchItem) {
   const { points, strokes, box } = item.data;
   const bw = box?.[0] || item.w;
   const bh = box?.[1] || item.h;
   const fs = Math.max(14, Math.min(26, Math.min(item.w, item.h) * 0.048));
+  const d = (strokes?.length ? strokes : [points]).map((st) => smoothPath(stretched(st, [bw, bh], item.w, item.h))).join('');
+  const { vw, vh } = drawnFrame([bw, bh], item.w, item.h);
+  return { d, fs, vw, vh, bw, bh };
+}
+
+export const SKETCH_LABEL = 'Ask your AI to make it nice';
+
+export function SketchView({ item }: { item: SketchItem }) {
+  const { d, fs, bw, bh } = sketchParts(item);
   return (
     <div className="stage-sketch">
       <div className="stage-sketch-box" />
       <DrawnSvg box={[bw, bh]} w={item.w} h={item.h}>
-        <path d={(strokes?.length ? strokes : [points]).map((st) => smoothPath(stretched(st, [bw, bh], item.w, item.h))).join('')} fill="none" stroke="#17325C" strokeWidth={SKETCH_STROKE} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} />
+        <path d={d} fill="none" stroke="#17325C" strokeWidth={SKETCH_STROKE} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} />
       </DrawnSvg>
       <div className="stage-sketch-label" style={{ fontSize: fs }}>
-        <span>Ask your AI to make it nice</span>
+        <span>{SKETCH_LABEL}</span>
       </div>
     </div>
   );

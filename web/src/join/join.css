@@ -108,6 +108,25 @@
   border-radius: 14px;
   background: var(--sky-1);
 }
+/* Static base art (StaticBase): the sky gradient of .stage-layer--sky under four stacked layer pictures. */
+.join-preview--still {
+  background: linear-gradient(180deg, #3a86e8 0%, #3a86e8 40%, #6cb8f5 100%);
+}
+.join-preview__imgs {
+  position: absolute;
+  inset: 0;
+}
+.join-preview__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
 .join-art,
 .join-bigpreview {
   border: 6px solid #fff;
@@ -479,6 +498,16 @@
     transform: scale(1) rotate(45deg);
   }
 }
+@keyframes join-sparkle-in {
+  from {
+    opacity: 0;
+    transform: scale(0.2) rotate(0);
+  }
+  to {
+    opacity: 0.95;
+    transform: scale(1) rotate(45deg);
+  }
+}
 @keyframes join-breathe {
   0%,
   100% {
@@ -497,12 +526,8 @@
   inset: 0;
   border-radius: 16px;
   box-shadow: 0 0 0 3px rgba(255, 197, 49, 0.55), 0 0 14px 3px rgba(255, 197, 49, 0.85);
-  opacity: 0.45;
+  opacity: 0.7;
   pointer-events: none;
-  animation: join-glow 2.4s ease-in-out infinite;
-}
-.join-basecard.is-on .join-basecard__thumb {
-  animation: join-breathe 3.2s ease-in-out infinite;
 }
 .join-basecard.is-on .join-basecard__tick {
   animation: join-tick-in 460ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
@@ -518,8 +543,8 @@
   height: 12px;
   background: var(--yellow);
   clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
-  opacity: 0;
-  animation: join-twinkle 2.2s ease-in-out infinite;
+  opacity: 0.95;
+  animation: join-sparkle-in 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 .join-basecard__sparkles i:nth-child(1) {
   left: -9px;
@@ -530,14 +555,14 @@
   bottom: -10px;
   width: 10px;
   height: 10px;
-  animation-delay: 0.75s;
+  animation-delay: 0.1s;
 }
 .join-basecard__sparkles i:nth-child(3) {
   right: -9px;
   top: 52%;
   width: 9px;
   height: 9px;
-  animation-delay: 1.45s;
+  animation-delay: 0.2s;
 }
 @media (prefers-reduced-motion: reduce) {
   .join-basecard.is-on::before {
@@ -955,7 +980,7 @@
   inset: -4px;
   border: 4px solid var(--yellow);
   border-radius: 18px;
-  animation: tips-pulse 1.4s ease-out infinite;
+  animation: tips-pulse 1.4s ease-out 4;
 }
 @keyframes tips-pulse {
   0% { transform: scale(1); opacity: 0.95; }
