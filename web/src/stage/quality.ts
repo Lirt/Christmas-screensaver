@@ -3,7 +3,7 @@
 //   high   : everything animates (base scene SVG animations, item effects, code/tixy at full rate)
 //   medium : cheaper (static base art, code/tixy capped lower, lower canvas resolution)
 //   low    : cheapest that still looks alive (see the consumers for what each one drops)
-// The value starts from a device guess, can be forced with ?quality=high|medium|low (kept in localStorage, `?quality=auto`
+// Every device starts on high, the value can be forced with ?quality=high|medium|low (kept in localStorage, `?quality=auto`
 // clears it) and is lowered at runtime by the frame-time governor (startQualityGovernor) when the page stutters.
 // CSS can read it from the `q-high` / `q-medium` / `q-low` class on <html>.
 import { useSyncExternalStore } from 'react';
@@ -16,7 +16,7 @@ const STORAGE_KEY = 'xmas.quality';
 type Listener = () => void;
 const listeners = new Set<Listener>();
 let forced: Quality | null = readForced();
-let current: Quality = forced ?? guessQuality();
+let current: Quality = forced ?? 'high';
 applyClass(current);
 
 function isQuality(v: unknown): v is Quality {
@@ -38,18 +38,6 @@ function readForced(): Quality | null {
   } catch {
     return null;
   }
-}
-
-/** First guess from what the browser tells about the device. The governor corrects it at runtime. */
-function guessQuality(): Quality {
-  if (typeof navigator === 'undefined') return 'high';
-  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
-  const cores = navigator.hardwareConcurrency || 4;
-  const coarse = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
-  if ((mem != null && mem <= 2) || (mem != null && cores <= 2)) return 'low';
-  // Phones without deviceMemory (iOS Safari, Firefox) report few or fake cores: medium, the governor goes on from there.
-  if (coarse && (mem == null || mem <= 4 || cores <= 4)) return 'medium';
-  return 'high';
 }
 
 function applyClass(q: Quality) {
@@ -115,7 +103,7 @@ export function startQualityGovernor(): void {
     console.info(`[quality] ${current} (forced with ?quality=, governor off)`);
     return;
   }
-  console.info(`[quality] ${current} (device guess)`);
+  console.info(`[quality] ${current} (start)`);
 
   let raf = 0;
   let last = 0;

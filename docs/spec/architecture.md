@@ -37,9 +37,8 @@ sharing its paint layer is re-rastered with it; (2) every running CSS animation 
 frame, even a composited one, times every tile on the wall; (3) filters over animated content.
 
 - **Quality tier** (`web/src/stage/quality.ts`): `high`, `medium` or `low` for the whole page, as `getQuality()`,
-  `subscribeQuality()`, `useQuality()` and a `q-high|q-medium|q-low` class on `<html>`. The first guess comes from
-  the device: `deviceMemory` <= 2 GB is low; a touch device with <= 4 GB, <= 4 cores or no `deviceMemory` (iOS
-  Safari) is medium; the rest high. `?quality=high|medium|low` forces a tier (kept in localStorage; `?quality=auto`
+  `subscribeQuality()`, `useQuality()` and a `q-high|q-medium|q-low` class on `<html>`. Every device starts on
+  `high` (decided 2026-12-15); the governor below steps slow devices down. `?quality=high|medium|low` forces a tier (kept in localStorage; `?quality=auto`
   clears it).
 - **Governor** (`startQualityGovernor()`, started once in `main.tsx` for the phone app and the wall): a
   requestAnimationFrame sampler, only while the page is visible. It ignores the first 3 s and 3 s after a tier change
