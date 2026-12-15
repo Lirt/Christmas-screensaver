@@ -10,8 +10,8 @@ Needs Node 22.13+ (built-in `node:sqlite`).
 
 ```sh
 npm install
-npm run dev        # server on :3000 (tsx watch) + Vite on :5173 (proxies /api /mcp /svg /content)
-npm run typecheck  # shared/, server/ and web/
+npm run dev        # server on :3000 (tsx watch) + Vite on :5173 (proxies /api /mcp /svg /content /sandbox.js)
+npm run typecheck  # shared/, server/, web/ and scripts/
 ```
 
 Open http://localhost:5173 (phone app) and http://localhost:5173/wall (admin wall).
