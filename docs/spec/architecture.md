@@ -289,6 +289,6 @@ Files in `content/`, served at `/content/...`.
   `w` the usable width; for an area it is the centre of a `w` x `h` box. `resolveAt()` in `shared/anchors.ts` is the one
   placement code, used by both MCP and the editor.
 - **Stickers:** `content/stickers/<id>.svg` plus `stickers.json`, a list of `{ id, name, tags, category, defaultWidth }`.
-  65 stickers in the categories Popular, Characters, People, Animals, Decor and Weather (the editor adds "My creations").
+  65 stickers in the categories Characters, People, Animals, Decor and Weather (the editor adds "All", the default, and "My creations"). The first eight entries are the headline stickers (tree, star, gift, snowman, reindeer, sleigh, gingerbread, laptop-santa-hat) so they show first under "All".
 - **Preview tool:** `content/preview.html` (open `/content/preview.html`) shows any base with its anchors drawn over it, and all stickers. Use it after changing content.
 - To swap or add a base: add the folder, add it to `index.json`. No code change.

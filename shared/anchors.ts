@@ -32,7 +32,7 @@ export interface BaseScene {
   anchors: Anchor[];
 }
 
-export const STICKER_CATEGORIES = ['Popular', 'Characters', 'People', 'Animals', 'Decor', 'Weather'] as const;
+export const STICKER_CATEGORIES = ['Characters', 'People', 'Animals', 'Decor', 'Weather'] as const;
 export type StickerCategory = (typeof STICKER_CATEGORIES)[number];
 /** The editor adds a fifth tab, "My creations", client-side (svg/code/tixy items of the scene). */
 

@@ -10,7 +10,7 @@
       "decoration",
       "plant"
     ],
-    "category": "Popular",
+    "category": "Decor",
     "defaultWidth": 260
   },
   {
@@ -23,7 +23,7 @@
       "shine",
       "night"
     ],
-    "category": "Popular",
+    "category": "Decor",
     "defaultWidth": 120
   },
   {
@@ -36,7 +36,7 @@
       "ribbon",
       "surprise"
     ],
-    "category": "Popular",
+    "category": "Decor",
     "defaultWidth": 140
   },
   {
@@ -50,7 +50,7 @@
       "frosty",
       "hat"
     ],
-    "category": "Popular",
+    "category": "Characters",
     "defaultWidth": 200
   },
   {
@@ -64,7 +64,7 @@
       "sleigh",
       "red nose"
     ],
-    "category": "Popular",
+    "category": "Animals",
     "defaultWidth": 240
   },
   {
@@ -78,7 +78,7 @@
       "transport",
       "flying"
     ],
-    "category": "Popular",
+    "category": "Decor",
     "defaultWidth": 320
   },
   {
@@ -92,7 +92,7 @@
       "biscuit",
       "food"
     ],
-    "category": "Popular",
+    "category": "Decor",
     "defaultWidth": 130
   },
   {
@@ -107,7 +107,7 @@
       "developer",
       "tech"
     ],
-    "category": "Popular",
+    "category": "Decor",
     "defaultWidth": 210
   },
   {

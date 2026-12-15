@@ -9,8 +9,9 @@ import type { FxRect } from '../addFxStore';
 import { STICKER_DRAG_MIME, addStickerAt } from '../placeSticker';
 import { itemName, noteStickerRatio, useStickers } from '../stickers';
 
+const ALL = 'All';
 const MY = 'My creations';
-const CATS = [...STICKER_CATEGORIES, MY] as const;
+const CATS = [ALL, ...STICKER_CATEGORIES, MY] as const;
 type Cat = (typeof CATS)[number];
 
 const CREATION_KINDS = new Set<Item['kind']>(['svg', 'code', 'tixy', 'image']);
@@ -26,7 +27,7 @@ function matches(s: Sticker, q: string): boolean {
 }
 
 export function AddTab() {
-  const [cat, setCat] = useState<Cat>('Popular');
+  const [cat, setCat] = useState<Cat>(ALL);
   const [query, setQuery] = useState('');
   const stickers = useStickers();
   const layout = useEditor((s) => s.layout);
@@ -40,7 +41,7 @@ export function AddTab() {
     if (!stickers) return [];
     if (q) return stickers.filter((s) => matches(s, q));
     if (cat === MY) return [];
-    return stickers.filter((s) => s.category === cat);
+    return cat === ALL ? stickers : stickers.filter((s) => s.category === cat);
   }, [stickers, q, cat]);
   const shownCreations = q ? creations.filter((c) => itemName(c).toLowerCase().includes(q)) : cat === MY ? creations : [];
 
