@@ -3,7 +3,7 @@
 // files give empty results instead of errors. Set XMAS_CONTENT_DIR to point at another content tree (tests).
 import fs from 'node:fs';
 import path from 'node:path';
-import { LAYERS } from '@shared';
+import { LAYERS, stickerMatches } from '@shared';
 import type { Anchor, BaseScene, Layer, Sticker } from '@shared';
 import { CONTENT_DIR } from './config';
 
@@ -85,6 +85,7 @@ export function listStickers(): Sticker[] {
           id: s.id,
           name: typeof s.name === 'string' ? s.name : s.id,
           tags: Array.isArray(s.tags) ? s.tags.filter((t): t is string => typeof t === 'string') : [],
+          sk: Array.isArray(s.sk) ? s.sk.filter((t): t is string => typeof t === 'string') : [],
           category: s.category,
           defaultWidth: num(s.defaultWidth, 120),
         }));
@@ -98,15 +99,11 @@ export function getSticker(id: string): Sticker | undefined {
   return listStickers().find((s) => s.id.toLowerCase() === n);
 }
 
-/** Case-insensitive search in id, name, tags and category. Empty query returns everything. */
+/** Case- and diacritics-insensitive search in id, name, category, tags and Slovak words. Empty query returns everything. */
 export function searchStickers(query?: string): Sticker[] {
   const all = listStickers();
-  const words = (query ?? '').toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return all;
-  return all.filter((s) => {
-    const hay = [s.id, s.name, s.category, ...s.tags].join(' ').toLowerCase();
-    return words.every((w) => hay.includes(w));
-  });
+  const q = (query ?? '').trim();
+  return q ? all.filter((s) => stickerMatches(s, q)) : all;
 }
 
 /** Aspect ratio (width / height) from an SVG's viewBox, else its width/height attributes, else null. */

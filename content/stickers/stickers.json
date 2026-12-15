@@ -10,6 +10,13 @@
       "decoration",
       "plant"
     ],
+    "sk": [
+      "stromček",
+      "vianočný stromček",
+      "jedlička",
+      "smrek",
+      "strom"
+    ],
     "category": "Decor",
     "defaultWidth": 260
   },
@@ -23,6 +30,11 @@
       "shine",
       "night"
     ],
+    "sk": [
+      "hviezda",
+      "hviezdička",
+      "betlehemská hviezda"
+    ],
     "category": "Decor",
     "defaultWidth": 120
   },
@@ -35,6 +47,12 @@
       "box",
       "ribbon",
       "surprise"
+    ],
+    "sk": [
+      "darček",
+      "dar",
+      "balíček",
+      "prekvapenie"
     ],
     "category": "Decor",
     "defaultWidth": 140
@@ -50,6 +68,10 @@
       "frosty",
       "hat"
     ],
+    "sk": [
+      "snehuliak",
+      "snehuliačik"
+    ],
     "category": "Characters",
     "defaultWidth": 200
   },
@@ -63,6 +85,11 @@
       "antlers",
       "sleigh",
       "red nose"
+    ],
+    "sk": [
+      "sob",
+      "sobík",
+      "Rudolf"
     ],
     "category": "Animals",
     "defaultWidth": 240
@@ -78,6 +105,11 @@
       "transport",
       "flying"
     ],
+    "sk": [
+      "sane",
+      "Santove sane",
+      "Mikulášove sane"
+    ],
     "category": "Decor",
     "defaultWidth": 320
   },
@@ -91,6 +123,12 @@
       "sweet",
       "biscuit",
       "food"
+    ],
+    "sk": [
+      "medovník",
+      "perník",
+      "medovníček",
+      "medovníkový panáčik"
     ],
     "category": "Decor",
     "defaultWidth": 130
@@ -107,6 +145,12 @@
       "developer",
       "tech"
     ],
+    "sk": [
+      "notebook",
+      "počítač",
+      "mikulášska čiapka",
+      "programátor"
+    ],
     "category": "Decor",
     "defaultWidth": 210
   },
@@ -119,6 +163,11 @@
       "gold",
       "ring",
       "holly"
+    ],
+    "sk": [
+      "zvonček",
+      "zvon",
+      "zvonec"
     ],
     "category": "Decor",
     "defaultWidth": 100
@@ -133,6 +182,12 @@
       "round",
       "hang"
     ],
+    "sk": [
+      "guľa",
+      "vianočná guľa",
+      "guľka",
+      "ozdoba"
+    ],
     "category": "Decor",
     "defaultWidth": 90
   },
@@ -146,6 +201,12 @@
       "stripes",
       "sugar"
     ],
+    "sk": [
+      "lízanka",
+      "cukrová palička",
+      "palička",
+      "cukrík"
+    ],
     "category": "Decor",
     "defaultWidth": 90
   },
@@ -158,6 +219,11 @@
       "fireplace",
       "gift",
       "hang"
+    ],
+    "sk": [
+      "pančucha",
+      "vianočná pančucha",
+      "ponožka"
     ],
     "category": "Decor",
     "defaultWidth": 120
@@ -173,6 +239,11 @@
       "bow",
       "green"
     ],
+    "sk": [
+      "veniec",
+      "vianočný veniec",
+      "venček"
+    ],
     "category": "Decor",
     "defaultWidth": 170
   },
@@ -186,6 +257,12 @@
       "drink",
       "cup",
       "cosy"
+    ],
+    "sk": [
+      "hrnček",
+      "kakao",
+      "horúca čokoláda",
+      "šálka"
     ],
     "category": "Decor",
     "defaultWidth": 120
@@ -201,6 +278,11 @@
       "glow",
       "night"
     ],
+    "sk": [
+      "lampa",
+      "pouličná lampa",
+      "svetlo"
+    ],
     "category": "Decor",
     "defaultWidth": 110
   },
@@ -214,6 +296,12 @@
       "direction",
       "north pole",
       "wood"
+    ],
+    "sk": [
+      "smerovník",
+      "tabuľa",
+      "ukazovateľ",
+      "šípka"
     ],
     "category": "Decor",
     "defaultWidth": 160
@@ -229,6 +317,12 @@
       "cosy",
       "building"
     ],
+    "sk": [
+      "domček",
+      "chalúpka",
+      "dom",
+      "chata"
+    ],
     "category": "Decor",
     "defaultWidth": 420
   },
@@ -243,6 +337,12 @@
       "food",
       "chocolate"
     ],
+    "sk": [
+      "koláčik",
+      "sušienka",
+      "keks",
+      "keksík"
+    ],
     "category": "Decor",
     "defaultWidth": 100
   },
@@ -255,6 +355,11 @@
       "pile",
       "boxes",
       "stack"
+    ],
+    "sk": [
+      "darčeky",
+      "kopa darčekov",
+      "balíčky"
     ],
     "category": "Decor",
     "defaultWidth": 220
@@ -270,6 +375,11 @@
       "advent",
       "holly"
     ],
+    "sk": [
+      "sviečka",
+      "svieca",
+      "plamienok"
+    ],
     "category": "Decor",
     "defaultWidth": 80
   },
@@ -283,6 +393,12 @@
       "steam",
       "railway",
       "transport"
+    ],
+    "sk": [
+      "vláčik",
+      "vlak",
+      "mašinka",
+      "lokomotíva"
     ],
     "category": "Decor",
     "defaultWidth": 320
@@ -298,6 +414,11 @@
       "green",
       "bell"
     ],
+    "sk": [
+      "škriatkovská čiapka",
+      "čiapka",
+      "škriatok"
+    ],
     "category": "Decor",
     "defaultWidth": 140
   },
@@ -311,6 +432,11 @@
       "flake",
       "cold",
       "ice"
+    ],
+    "sk": [
+      "snehová vločka",
+      "vločka",
+      "sneh"
     ],
     "category": "Weather",
     "defaultWidth": 90
@@ -326,6 +452,12 @@
       "sleep",
       "luna"
     ],
+    "sk": [
+      "mesiac",
+      "polmesiac",
+      "mesiačik",
+      "noc"
+    ],
     "category": "Weather",
     "defaultWidth": 130
   },
@@ -340,6 +472,12 @@
       "ground",
       "winter"
     ],
+    "sk": [
+      "kopa snehu",
+      "závej",
+      "sneh",
+      "snehový kopec"
+    ],
     "category": "Weather",
     "defaultWidth": 260
   },
@@ -352,6 +490,11 @@
       "weather",
       "fluffy",
       "snow cloud"
+    ],
+    "sk": [
+      "oblak",
+      "mrak",
+      "obláčik"
     ],
     "category": "Weather",
     "defaultWidth": 280
@@ -367,6 +510,10 @@
       "scarf",
       "arctic"
     ],
+    "sk": [
+      "tučniak",
+      "tučniačik"
+    ],
     "category": "Characters",
     "defaultWidth": 140
   },
@@ -380,6 +527,10 @@
       "cute",
       "orange",
       "scarf"
+    ],
+    "sk": [
+      "líška",
+      "líštička"
     ],
     "category": "Characters",
     "defaultWidth": 150
@@ -395,6 +546,10 @@
       "forest",
       "animal"
     ],
+    "sk": [
+      "sova",
+      "sovička"
+    ],
     "category": "Characters",
     "defaultWidth": 130
   },
@@ -408,6 +563,11 @@
       "heaven",
       "christmas",
       "tree topper"
+    ],
+    "sk": [
+      "anjel",
+      "anjelik",
+      "anjelíček"
     ],
     "category": "Characters",
     "defaultWidth": 150
@@ -424,6 +584,12 @@
       "ai",
       "tech"
     ],
+    "sk": [
+      "robot",
+      "robotický škriatok",
+      "škriatok",
+      "pomocník"
+    ],
     "category": "Characters",
     "defaultWidth": 130
   },
@@ -438,6 +604,12 @@
       "beard",
       "sack",
       "ho ho ho"
+    ],
+    "sk": [
+      "Mikuláš",
+      "Santa",
+      "Ježiško",
+      "Santa Klaus"
     ],
     "category": "Characters",
     "defaultWidth": 170
@@ -454,6 +626,12 @@
       "glasses",
       "apron"
     ],
+    "sk": [
+      "pani Mikulášová",
+      "Santova žena",
+      "babka",
+      "pečenie"
+    ],
     "category": "Characters",
     "defaultWidth": 150
   },
@@ -468,6 +646,11 @@
       "bell",
       "workshop",
       "green"
+    ],
+    "sk": [
+      "škriatok",
+      "elf",
+      "pomocník"
     ],
     "category": "Characters",
     "defaultWidth": 140
@@ -484,6 +667,11 @@
       "scandinavian",
       "red hat"
     ],
+    "sk": [
+      "trpaslík",
+      "škriatok",
+      "trpaslíček"
+    ],
     "category": "Characters",
     "defaultWidth": 120
   },
@@ -498,6 +686,11 @@
       "family",
       "trio",
       "beard"
+    ],
+    "sk": [
+      "trpaslíci",
+      "škriatkovia",
+      "rodina trpaslíkov"
     ],
     "category": "Characters",
     "defaultWidth": 200
@@ -514,6 +707,11 @@
       "naughty",
       "switch"
     ],
+    "sk": [
+      "Krampus",
+      "čert",
+      "strašidlo"
+    ],
     "category": "Characters",
     "defaultWidth": 160
   },
@@ -528,6 +726,11 @@
       "wooden",
       "guard",
       "hat"
+    ],
+    "sk": [
+      "luskáčik",
+      "vojačik",
+      "drevený vojak"
     ],
     "category": "Characters",
     "defaultWidth": 110
@@ -545,6 +748,11 @@
       "carol",
       "heaven"
     ],
+    "sk": [
+      "anjeli",
+      "anjelský zbor",
+      "koledy"
+    ],
     "category": "Characters",
     "defaultWidth": 200
   },
@@ -560,6 +768,11 @@
       "magic",
       "tiny",
       "flying"
+    ],
+    "sk": [
+      "víla",
+      "vílka",
+      "škriatok"
     ],
     "category": "Characters",
     "defaultWidth": 120
@@ -577,6 +790,11 @@
       "fairy",
       "frost"
     ],
+    "sk": [
+      "snehová víla",
+      "snehový duch",
+      "mrázik"
+    ],
     "category": "Characters",
     "defaultWidth": 130
   },
@@ -592,6 +810,11 @@
       "waving",
       "scarf",
       "creature"
+    ],
+    "sk": [
+      "yeti",
+      "snežný muž",
+      "príšera"
     ],
     "category": "Characters",
     "defaultWidth": 170
@@ -609,6 +832,12 @@
       "creature",
       "ape"
     ],
+    "sk": [
+      "bigfoot",
+      "príšera",
+      "lesný muž",
+      "chlpáč"
+    ],
     "category": "Characters",
     "defaultWidth": 190
   },
@@ -624,6 +853,12 @@
       "dragon",
       "santa hat",
       "snow"
+    ],
+    "sk": [
+      "príšera",
+      "dinosaurus",
+      "drak",
+      "jašter"
     ],
     "category": "Characters",
     "defaultWidth": 220
@@ -641,6 +876,12 @@
       "sweets",
       "elf"
     ],
+    "sk": [
+      "pomocník",
+      "cukrovinky",
+      "sladkosti",
+      "lízanka"
+    ],
     "category": "Characters",
     "defaultWidth": 130
   },
@@ -656,6 +897,12 @@
       "antlers",
       "cute",
       "animal"
+    ],
+    "sk": [
+      "sobík",
+      "malý sob",
+      "mláďa soba",
+      "Rudolf"
     ],
     "category": "Characters",
     "defaultWidth": 130
@@ -673,6 +920,11 @@
       "staff",
       "beard"
     ],
+    "sk": [
+      "Dedo Mráz",
+      "Ded Moroz",
+      "Mrázik"
+    ],
     "category": "Characters",
     "defaultWidth": 150
   },
@@ -687,6 +939,12 @@
       "braid",
       "slavic",
       "winter"
+    ],
+    "sk": [
+      "Snehurka",
+      "Sneguročka",
+      "snehová panna",
+      "dievča"
     ],
     "category": "Characters",
     "defaultWidth": 110
@@ -704,6 +962,11 @@
       "beard",
       "santa"
     ],
+    "sk": [
+      "Mikuláš",
+      "svätý Mikuláš",
+      "biskup"
+    ],
     "category": "Characters",
     "defaultWidth": 140
   },
@@ -719,6 +982,11 @@
       "sack",
       "mikulas",
       "cute"
+    ],
+    "sk": [
+      "čert",
+      "čertík",
+      "diabol"
     ],
     "category": "Characters",
     "defaultWidth": 150
@@ -736,6 +1004,12 @@
       "sweets",
       "flying"
     ],
+    "sk": [
+      "Befana",
+      "bosorka",
+      "striga",
+      "metla"
+    ],
     "category": "Characters",
     "defaultWidth": 230
   },
@@ -751,6 +1025,12 @@
       "wreath",
       "fluffy",
       "animal"
+    ],
+    "sk": [
+      "vianočná mačka",
+      "mačka",
+      "mačička",
+      "kocúr"
     ],
     "category": "Characters",
     "defaultWidth": 160
@@ -768,6 +1048,12 @@
       "sweet",
       "cookie"
     ],
+    "sk": [
+      "perníková chalúpka",
+      "medovníková chalúpka",
+      "medovníkový domček",
+      "perníkový domček"
+    ],
     "category": "Characters",
     "defaultWidth": 220
   },
@@ -783,6 +1069,11 @@
       "halo",
       "play",
       "winter"
+    ],
+    "sk": [
+      "snežný anjel",
+      "anjel v snehu",
+      "dieťa"
     ],
     "category": "Characters",
     "defaultWidth": 220
@@ -800,6 +1091,11 @@
       "staff",
       "cold"
     ],
+    "sk": [
+      "Mrázik",
+      "mráz",
+      "ľadový duch"
+    ],
     "category": "Characters",
     "defaultWidth": 150
   },
@@ -814,6 +1110,11 @@
       "march",
       "music",
       "toy"
+    ],
+    "sk": [
+      "bubeník",
+      "malý bubeník",
+      "vojačik"
     ],
     "category": "Characters",
     "defaultWidth": 120
@@ -831,6 +1132,12 @@
       "music",
       "people"
     ],
+    "sk": [
+      "koledníci",
+      "koledy",
+      "koledovanie",
+      "spevácky zbor"
+    ],
     "category": "Characters",
     "defaultWidth": 240
   },
@@ -846,6 +1153,12 @@
       "winter",
       "people"
     ],
+    "sk": [
+      "chlapec",
+      "chlapček",
+      "dieťa",
+      "guľovačka"
+    ],
     "category": "People",
     "defaultWidth": 118
   },
@@ -860,6 +1173,11 @@
       "gift",
       "present",
       "people"
+    ],
+    "sk": [
+      "dievča",
+      "dievčatko",
+      "dieťa"
     ],
     "category": "People",
     "defaultWidth": 99
@@ -877,6 +1195,11 @@
       "person",
       "people"
     ],
+    "sk": [
+      "dedo",
+      "dedko",
+      "starý otec"
+    ],
     "category": "People",
     "defaultWidth": 106
   },
@@ -892,6 +1215,11 @@
       "cookies",
       "person",
       "people"
+    ],
+    "sk": [
+      "babka",
+      "babička",
+      "stará mama"
     ],
     "category": "People",
     "defaultWidth": 92
@@ -909,6 +1237,12 @@
       "beard",
       "people"
     ],
+    "sk": [
+      "muž",
+      "otec",
+      "ocko",
+      "pán"
+    ],
     "category": "People",
     "defaultWidth": 161
   },
@@ -924,6 +1258,12 @@
       "person",
       "lights",
       "people"
+    ],
+    "sk": [
+      "žena",
+      "mama",
+      "mamka",
+      "pani"
     ],
     "category": "People",
     "defaultWidth": 139
@@ -941,6 +1281,11 @@
       "tail",
       "scarf"
     ],
+    "sk": [
+      "veverica",
+      "veverička",
+      "oriešok"
+    ],
     "category": "Animals",
     "defaultWidth": 170
   },
@@ -956,6 +1301,11 @@
       "carol",
       "branch",
       "animal"
+    ],
+    "sk": [
+      "jarabica",
+      "hruška",
+      "vtáčik"
     ],
     "category": "Animals",
     "defaultWidth": 170
@@ -973,6 +1323,12 @@
       "farm",
       "animal"
     ],
+    "sk": [
+      "krava",
+      "kravička",
+      "vôl",
+      "betlehem"
+    ],
     "category": "Animals",
     "defaultWidth": 170
   },
@@ -988,6 +1344,12 @@
       "ears",
       "animal",
       "holly"
+    ],
+    "sk": [
+      "somár",
+      "somárik",
+      "osol",
+      "oslík"
     ],
     "category": "Animals",
     "defaultWidth": 170
@@ -1005,6 +1367,11 @@
       "blanket",
       "animal"
     ],
+    "sk": [
+      "ťava",
+      "ťavka",
+      "traja králi"
+    ],
     "category": "Animals",
     "defaultWidth": 220
   },
@@ -1020,6 +1387,11 @@
       "fluffy",
       "tail",
       "animal"
+    ],
+    "sk": [
+      "polárna líška",
+      "biela líška",
+      "líška"
     ],
     "category": "Animals",
     "defaultWidth": 150
@@ -1037,6 +1409,12 @@
       "winter",
       "animal"
     ],
+    "sk": [
+      "ľadový medveď",
+      "polárny medveď",
+      "medveď",
+      "macko"
+    ],
     "category": "Animals",
     "defaultWidth": 170
   },
@@ -1053,6 +1431,10 @@
       "christmas card",
       "winter"
     ],
+    "sk": [
+      "červienka",
+      "vtáčik"
+    ],
     "category": "Animals",
     "defaultWidth": 170
   },
@@ -1068,6 +1450,11 @@
       "woodland",
       "animal",
       "cute"
+    ],
+    "sk": [
+      "jež",
+      "ježko",
+      "ježik"
     ],
     "category": "Animals",
     "defaultWidth": 150
@@ -1086,6 +1473,11 @@
       "winter",
       "animal"
     ],
+    "sk": [
+      "sovička",
+      "snežná sova",
+      "mláďa sovy"
+    ],
     "category": "Animals",
     "defaultWidth": 140
   },
@@ -1102,6 +1494,11 @@
       "sleigh",
       "animal"
     ],
+    "sk": [
+      "pes",
+      "psík",
+      "psí záprah"
+    ],
     "category": "Animals",
     "defaultWidth": 150
   },
@@ -1117,6 +1514,12 @@
       "fairy lights",
       "dewlap",
       "animal"
+    ],
+    "sk": [
+      "los",
+      "losík",
+      "parohy",
+      "svetielka"
     ],
     "category": "Animals",
     "defaultWidth": 230
@@ -1135,6 +1538,12 @@
       "animal",
       "cute"
     ],
+    "sk": [
+      "zajac",
+      "zajačik",
+      "zajko",
+      "králik"
+    ],
     "category": "Animals",
     "defaultWidth": 140
   },
@@ -1150,6 +1559,11 @@
       "winter",
       "christmas card",
       "animal"
+    ],
+    "sk": [
+      "kardinál",
+      "červený vták",
+      "vtáčik"
     ],
     "category": "Animals",
     "defaultWidth": 160
@@ -1167,6 +1581,11 @@
       "sea",
       "animal"
     ],
+    "sk": [
+      "tuleň",
+      "tuleník",
+      "mláďa tuleňa"
+    ],
     "category": "Animals",
     "defaultWidth": 180
   },
@@ -1182,6 +1601,11 @@
       "sea",
       "animal",
       "chunky"
+    ],
+    "sk": [
+      "mrož",
+      "kly",
+      "fúzy"
     ],
     "category": "Animals",
     "defaultWidth": 170
@@ -1199,6 +1623,11 @@
       "pet",
       "animal"
     ],
+    "sk": [
+      "škrečok",
+      "škrečok v ponožke",
+      "pančucha"
+    ],
     "category": "Animals",
     "defaultWidth": 130
   },
@@ -1214,6 +1643,33 @@
       "gold",
       "ring",
       "music"
+    ],
+    "sk": [
+      "rolničky",
+      "zvončeky",
+      "zvončeky na saniach"
+    ],
+    "category": "Decor",
+    "defaultWidth": 150
+  },
+  {
+    "id": "jingle-bells",
+    "name": "Jingle bells",
+    "tags": [
+      "jingle bells",
+      "bells",
+      "bell",
+      "jingle",
+      "gold",
+      "bow",
+      "ribbon",
+      "holly"
+    ],
+    "sk": [
+      "rolničky",
+      "zvončeky",
+      "cinkot",
+      "mašľa"
     ],
     "category": "Decor",
     "defaultWidth": 150
@@ -1231,6 +1687,12 @@
       "red",
       "warm"
     ],
+    "sk": [
+      "ponožky",
+      "pančuchy",
+      "Santove ponožky",
+      "štipec"
+    ],
     "category": "Decor",
     "defaultWidth": 220
   },
@@ -1247,6 +1709,12 @@
       "tree",
       "ribbon"
     ],
+    "sk": [
+      "gule",
+      "vianočné gule",
+      "guľky",
+      "ozdoby"
+    ],
     "category": "Decor",
     "defaultWidth": 180
   },
@@ -1261,6 +1729,11 @@
       "gift",
       "decoration",
       "tie"
+    ],
+    "sk": [
+      "mašľa",
+      "mašlička",
+      "stuha"
     ],
     "category": "Decor",
     "defaultWidth": 150
@@ -1278,6 +1751,12 @@
       "streamer",
       "decoration"
     ],
+    "sk": [
+      "stuha",
+      "stužka",
+      "páska",
+      "transparent"
+    ],
     "category": "Decor",
     "defaultWidth": 240
   },
@@ -1293,6 +1772,11 @@
       "winter",
       "glass",
       "souvenir"
+    ],
+    "sk": [
+      "snežítko",
+      "sklenená guľa",
+      "guľa so snehom"
     ],
     "category": "Decor",
     "defaultWidth": 170
@@ -1310,6 +1794,11 @@
       "laces",
       "rink"
     ],
+    "sk": [
+      "korčule",
+      "korčuľovanie",
+      "klzisko"
+    ],
     "category": "Decor",
     "defaultWidth": 200
   },
@@ -1324,6 +1813,11 @@
       "bow",
       "plant",
       "christmas"
+    ],
+    "sk": [
+      "imelo",
+      "bozk",
+      "vetvička"
     ],
     "category": "Decor",
     "defaultWidth": 130
@@ -1340,6 +1834,11 @@
       "plant",
       "christmas"
     ],
+    "sk": [
+      "cezmína",
+      "lístky",
+      "bobule"
+    ],
     "category": "Decor",
     "defaultWidth": 130
   },
@@ -1353,6 +1852,12 @@
       "christmas star",
       "plant",
       "bloom"
+    ],
+    "sk": [
+      "vianočná ruža",
+      "vianočná hviezda",
+      "kvet",
+      "kvetina"
     ],
     "category": "Decor",
     "defaultWidth": 130
@@ -1368,6 +1873,11 @@
       "sunday",
       "ring"
     ],
+    "sk": [
+      "adventný veniec",
+      "advent",
+      "sviečky"
+    ],
     "category": "Decor",
     "defaultWidth": 220
   },
@@ -1382,6 +1892,11 @@
       "house",
       "days"
     ],
+    "sk": [
+      "adventný kalendár",
+      "kalendár",
+      "okienka"
+    ],
     "category": "Decor",
     "defaultWidth": 200
   },
@@ -1395,6 +1910,11 @@
       "light",
       "glow",
       "bow"
+    ],
+    "sk": [
+      "lampáš",
+      "lampášik",
+      "lucerna"
     ],
     "category": "Decor",
     "defaultWidth": 110
@@ -1411,6 +1931,11 @@
       "bricks",
       "chimney"
     ],
+    "sk": [
+      "krb",
+      "kozub",
+      "oheň"
+    ],
     "category": "Decor",
     "defaultWidth": 340
   },
@@ -1424,6 +1949,11 @@
       "wooden",
       "nursery",
       "gift"
+    ],
+    "sk": [
+      "hojdací koník",
+      "koník",
+      "hračka"
     ],
     "category": "Decor",
     "defaultWidth": 200
@@ -1440,6 +1970,12 @@
       "gift",
       "cute"
     ],
+    "sk": [
+      "macko",
+      "plyšový macko",
+      "medvedík",
+      "plyšák"
+    ],
     "category": "Decor",
     "defaultWidth": 130
   },
@@ -1453,6 +1989,11 @@
       "music",
       "little drummer",
       "gift"
+    ],
+    "sk": [
+      "bubon",
+      "bubienok",
+      "hračka"
     ],
     "category": "Decor",
     "defaultWidth": 150
@@ -1468,6 +2009,11 @@
       "fins",
       "gift"
     ],
+    "sk": [
+      "raketa",
+      "raketka",
+      "hračka"
+    ],
     "category": "Decor",
     "defaultWidth": 110
   },
@@ -1481,6 +2027,11 @@
       "banner",
       "triangles",
       "party"
+    ],
+    "sk": [
+      "vlajočky",
+      "zástavky",
+      "girlanda"
     ],
     "category": "Decor",
     "defaultWidth": 360
@@ -1497,6 +2048,11 @@
       "branch",
       "forest"
     ],
+    "sk": [
+      "šišky",
+      "šiška",
+      "vetvička"
+    ],
     "category": "Decor",
     "defaultWidth": 220
   },
@@ -1511,6 +2067,11 @@
       "eaves",
       "winter",
       "frozen"
+    ],
+    "sk": [
+      "cencúle",
+      "cencúľ",
+      "ľad"
     ],
     "category": "Decor",
     "defaultWidth": 400
@@ -1527,6 +2088,12 @@
       "led",
       "glow"
     ],
+    "sk": [
+      "svetielka",
+      "vianočné osvetlenie",
+      "reťaz svetiel",
+      "žiarovky"
+    ],
     "category": "Decor",
     "defaultWidth": 380
   },
@@ -1540,6 +2107,11 @@
       "present",
       "holly",
       "string"
+    ],
+    "sk": [
+      "visačka",
+      "menovka",
+      "štítok"
     ],
     "category": "Decor",
     "defaultWidth": 110
@@ -1557,6 +2129,12 @@
       "treat",
       "biscuits"
     ],
+    "sk": [
+      "koláčiky a mlieko",
+      "mlieko",
+      "sušienky",
+      "keksy"
+    ],
     "category": "Food",
     "defaultWidth": 150
   },
@@ -1573,6 +2151,12 @@
       "steam",
       "cup"
     ],
+    "sk": [
+      "kakao",
+      "horúca čokoláda",
+      "hrnček",
+      "šľahačka"
+    ],
     "category": "Food",
     "defaultWidth": 130
   },
@@ -1587,6 +2171,11 @@
       "dessert",
       "icing",
       "christmas dinner"
+    ],
+    "sk": [
+      "puding",
+      "vianočný puding",
+      "dezert"
     ],
     "category": "Food",
     "defaultWidth": 140
@@ -1603,6 +2192,11 @@
       "dried fruit",
       "dessert",
       "german"
+    ],
+    "sk": [
+      "štóla",
+      "vianočná štóla",
+      "koláč"
     ],
     "category": "Food",
     "defaultWidth": 170
@@ -1622,6 +2216,12 @@
       "czech",
       "slovak"
     ],
+    "sk": [
+      "vianočka",
+      "pletenka",
+      "sladký chlieb",
+      "vianočný koláč"
+    ],
     "category": "Food",
     "defaultWidth": 180
   },
@@ -1638,6 +2238,12 @@
       "treat",
       "lollies"
     ],
+    "sk": [
+      "cukrík",
+      "cukríky",
+      "sladkosti",
+      "bonbón"
+    ],
     "category": "Food",
     "defaultWidth": 150
   },
@@ -1653,6 +2259,12 @@
       "icing",
       "sweet",
       "honey"
+    ],
+    "sk": [
+      "medovníky",
+      "medovníkové srdiečka",
+      "perníkové srdiečka",
+      "srdiečka"
     ],
     "category": "Food",
     "defaultWidth": 260
@@ -1671,6 +2283,12 @@
       "glass",
       "steam"
     ],
+    "sk": [
+      "varené víno",
+      "punč",
+      "víno",
+      "horúci nápoj"
+    ],
     "category": "Food",
     "defaultWidth": 130
   },
@@ -1686,6 +2304,12 @@
       "bun",
       "street food",
       "market"
+    ],
+    "sk": [
+      "klobása",
+      "klobáska",
+      "párok",
+      "hot dog"
     ],
     "category": "Food",
     "defaultWidth": 190
@@ -1703,6 +2327,11 @@
       "snack",
       "market"
     ],
+    "sk": [
+      "praclík",
+      "praclík so soľou",
+      "pečivo"
+    ],
     "category": "Food",
     "defaultWidth": 150
   },
@@ -1718,6 +2347,12 @@
       "sandwich",
       "street food",
       "slovak"
+    ],
+    "sk": [
+      "cigánska pečienka",
+      "pečienka",
+      "cigánska",
+      "mäso"
     ],
     "category": "Food",
     "defaultWidth": 170
@@ -1735,6 +2370,12 @@
       "mustard",
       "street food"
     ],
+    "sk": [
+      "sekaná",
+      "mäsový syr",
+      "leberkäs",
+      "žemľa"
+    ],
     "category": "Food",
     "defaultWidth": 170
   },
@@ -1751,6 +2392,11 @@
       "treat",
       "fair"
     ],
+    "sk": [
+      "pukance",
+      "popkorn",
+      "kukurica"
+    ],
     "category": "Food",
     "defaultWidth": 140
   },
@@ -1765,6 +2411,11 @@
       "yellow",
       "santa hat",
       "developer"
+    ],
+    "sk": [
+      "kačička",
+      "gumená kačička",
+      "kačka"
     ],
     "category": "Geeky",
     "defaultWidth": 140
@@ -1782,6 +2433,12 @@
       "garland",
       "it"
     ],
+    "sk": [
+      "server",
+      "serverovňa",
+      "počítač",
+      "dátové centrum"
+    ],
     "category": "Geeky",
     "defaultWidth": 150
   },
@@ -1796,6 +2453,13 @@
       "friday",
       "cup",
       "launch"
+    ],
+    "sk": [
+      "hrnček",
+      "káva",
+      "šálka",
+      "raketa",
+      "nasadenie"
     ],
     "category": "Geeky",
     "defaultWidth": 120
@@ -1812,6 +2476,12 @@
       "animal",
       "ginger"
     ],
+    "sk": [
+      "mačka",
+      "mačiatko",
+      "mačička",
+      "škriatok"
+    ],
     "category": "Geeky",
     "defaultWidth": 130
   },
@@ -1826,6 +2496,12 @@
       "scarf",
       "computer",
       "developer"
+    ],
+    "sk": [
+      "tučniak",
+      "notebook",
+      "počítač",
+      "programovanie"
     ],
     "category": "Geeky",
     "defaultWidth": 160
@@ -1842,6 +2518,12 @@
       "red nose",
       "debug"
     ],
+    "sk": [
+      "chrobák",
+      "chrobáčik",
+      "sob",
+      "chyba"
+    ],
     "category": "Geeky",
     "defaultWidth": 130
   },
@@ -1857,6 +2539,11 @@
       "retro",
       "ribbon"
     ],
+    "sk": [
+      "disketa",
+      "ozdoba",
+      "guľa"
+    ],
     "category": "Geeky",
     "defaultWidth": 110
   },
@@ -1871,6 +2558,12 @@
       "computer",
       "typing",
       "sweet"
+    ],
+    "sk": [
+      "klávesnica",
+      "klávesy",
+      "cukrík",
+      "lízanka"
     ],
     "category": "Geeky",
     "defaultWidth": 220
@@ -1888,6 +2581,11 @@
       "winter",
       "cold"
     ],
+    "sk": [
+      "iglu",
+      "snehový domček",
+      "ľadový dom"
+    ],
     "category": "Scenery",
     "defaultWidth": 300
   },
@@ -1903,6 +2601,12 @@
       "flag",
       "snowballs",
       "winter"
+    ],
+    "sk": [
+      "snehová pevnosť",
+      "pevnosť",
+      "guľovačka",
+      "hrad"
     ],
     "category": "Scenery",
     "defaultWidth": 320
@@ -1920,6 +2624,11 @@
       "winter",
       "snow"
     ],
+    "sk": [
+      "sánky",
+      "sánkovanie",
+      "boby"
+    ],
     "category": "Scenery",
     "defaultWidth": 260
   },
@@ -1936,6 +2645,11 @@
       "snow",
       "sport"
     ],
+    "sk": [
+      "lyže",
+      "lyžovanie",
+      "palice"
+    ],
     "category": "Scenery",
     "defaultWidth": 200
   },
@@ -1951,6 +2665,12 @@
       "mountain",
       "skiing",
       "cable"
+    ],
+    "sk": [
+      "lanovka",
+      "vlek",
+      "sedačková lanovka",
+      "lyžovanie"
     ],
     "category": "Scenery",
     "defaultWidth": 220
@@ -1969,6 +2689,12 @@
       "gifts",
       "awning"
     ],
+    "sk": [
+      "stánok",
+      "vianočné trhy",
+      "trhy",
+      "búdka"
+    ],
     "category": "Scenery",
     "defaultWidth": 340
   },
@@ -1984,6 +2710,12 @@
       "cross",
       "bells",
       "tower"
+    ],
+    "sk": [
+      "kostol",
+      "kostolík",
+      "kaplnka",
+      "polnočná omša"
     ],
     "category": "Scenery",
     "defaultWidth": 320
@@ -2001,6 +2733,10 @@
       "countryside",
       "farm"
     ],
+    "sk": [
+      "veterný mlyn",
+      "mlyn"
+    ],
     "category": "Scenery",
     "defaultWidth": 300
   },
@@ -2016,6 +2752,10 @@
       "tower",
       "ocean",
       "ship"
+    ],
+    "sk": [
+      "maják",
+      "more"
     ],
     "category": "Scenery",
     "defaultWidth": 320
@@ -2033,6 +2773,10 @@
       "garland",
       "sky"
     ],
+    "sk": [
+      "teplovzdušný balón",
+      "balón"
+    ],
     "category": "Scenery",
     "defaultWidth": 260
   },
@@ -2048,6 +2792,11 @@
       "martian",
       "santa hat",
       "extraterrestrial"
+    ],
+    "sk": [
+      "lietajúci tanier",
+      "mimozemšťan",
+      "vesmírna loď"
     ],
     "category": "Scenery",
     "defaultWidth": 300
@@ -2065,6 +2814,12 @@
       "party",
       "bang",
       "burst"
+    ],
+    "sk": [
+      "ohňostroj",
+      "rachejtle",
+      "Silvester",
+      "Nový rok"
     ],
     "category": "Scenery",
     "defaultWidth": 300

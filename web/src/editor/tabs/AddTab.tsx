@@ -1,7 +1,7 @@
 // Add tab: search + category select in one row, sticker grid; "My creations" = this scene's svg/code/tixy items (tap duplicates).
 import { memo, useMemo, useState, type DragEvent, type ReactNode } from 'react';
 import { stillSrc } from '../../stage/svgInfo';
-import { STICKER_CATEGORIES, stickerUrl, svgUrl, type Item, type Sticker } from '@shared';
+import { STICKER_CATEGORIES, stickerMatches, stickerUrl, svgUrl, type Item, type Sticker } from '@shared';
 import { useItems, useSceneStore } from '../../sync';
 import { useEditor } from '../editorStore';
 import { duplicateItem } from '../actions';
@@ -22,8 +22,9 @@ function tileRect(tile: HTMLElement): FxRect {
   return { left: r.left, top: r.top, width: r.width, height: r.height };
 }
 
+/** Diacritics- and case-insensitive; also finds Slovak words (shared/search.ts). */
 function matches(s: Sticker, q: string): boolean {
-  return s.name.toLowerCase().includes(q) || s.id.includes(q) || s.tags.some((t) => t.toLowerCase().includes(q));
+  return stickerMatches(s, q);
 }
 
 export function AddTab() {
