@@ -1,0 +1,244 @@
+{
+  "id": "cicmany",
+  "name": "Čičmany",
+  "description": "The Slovak folk-architecture village of Čičmany on a snowy Christmas evening. Three dark brown two-storey log houses face the viewer with their gable ends, each painted all over with the famous WHITE Čičmany ornaments: sawtooth 'teeth' along the corners and around every window, rows of small diamonds under the eaves, a zig-zag band with dots between the storeys, a big diamond rosette between the upper windows, goose-foot and cross motifs along the bottom, and chevrons on the side walls. The snowy gables have a small lit attic window and painted crosses and stars, and each house has a snowy little skirt roof under the gable. Middle: the left house (front x 170-460, ground y 790, gable top (315, 330), its right side wall visible to x 580), the centre house (front x 790-1130, ground y 806, gable top (960, 302)) with a brown front door wearing a green Christmas wreath (door x 927-993, y 694-806, wreath at (960, 730)), and the right house (front x 1470-1760, ground y 790, gable top (1615, 330), its left side wall visible from x 1350). All windows glow warm yellow. Chimneys with white smoke stand on the roofs (left ~(410, 300), centre ~(1036, 270), right ~(1525, 300)); the smoke rises to about y 100. Snowy wooden plank fences stand in the gaps (x 580-760 and x 1200-1350, top y ~735) and at the far left and right yards. A snowy village road runs across the front (y 860-1005) with faint sled tracks. Back: a tall slim wooden bell tower with a golden bell and cross between the left and centre houses (x 668, top y 322), snowy hills with spruce forest and a few tiny distant log houses (y 430-700). Sky: deep blue night with stars, two soft clouds and a yellow moon at the top right (1700, 130). Front: a snowbank strip at the bottom, a snowy plank fence on the left (x 0-250, y 908-1004) and a small lit Christmas tree with coloured bulbs, a gold star and two presents at the right (x 1700-1900, star top y 734). Free: the starry sky between the smoke columns (y 20-280), the snowy road and front yards (x 260-1660, y 820-1000); stand things on the road at y=950.",
+  "palette": [
+    "#0E1F55",
+    "#1F3D86",
+    "#3A6CBC",
+    "#FFE27A",
+    "#FFFFFF",
+    "#E6F2FC",
+    "#D6E7F8",
+    "#3A2314",
+    "#4A2D1A",
+    "#7A4E2A",
+    "#187A43",
+    "#2FA36B",
+    "#1D5A50",
+    "#D7322A",
+    "#FFC531"
+  ],
+  "anchors": [
+    {
+      "name": "sky",
+      "kind": "area",
+      "x": 900,
+      "y": 150,
+      "w": 1500,
+      "h": 240,
+      "layer": "sky",
+      "note": "open starry night sky above the roofs; three thin smoke columns rise from the chimneys; good for a sleigh, reindeer, stars or snow"
+    },
+    {
+      "name": "moon",
+      "kind": "area",
+      "x": 1700,
+      "y": 130,
+      "w": 150,
+      "h": 150,
+      "layer": "sky",
+      "note": "the yellow moon at the top right"
+    },
+    {
+      "name": "hills",
+      "kind": "area",
+      "x": 960,
+      "y": 540,
+      "w": 1880,
+      "h": 160,
+      "layer": "back",
+      "note": "snowy hills with spruce forest and tiny distant log houses behind the village"
+    },
+    {
+      "name": "bell_tower",
+      "kind": "area",
+      "x": 668,
+      "y": 540,
+      "w": 100,
+      "h": 420,
+      "layer": "back",
+      "note": "slim wooden bell tower with a golden bell and a cross between the left and centre houses"
+    },
+    {
+      "name": "house_left",
+      "kind": "area",
+      "x": 370,
+      "y": 610,
+      "w": 420,
+      "h": 380,
+      "layer": "middle",
+      "note": "dark log house on the left, painted with white Čičmany ornaments"
+    },
+    {
+      "name": "house_centre",
+      "kind": "area",
+      "x": 975,
+      "y": 600,
+      "w": 380,
+      "h": 420,
+      "layer": "middle",
+      "note": "the main dark log house in the middle, painted with white Čičmany ornaments"
+    },
+    {
+      "name": "house_right",
+      "kind": "area",
+      "x": 1555,
+      "y": 610,
+      "w": 420,
+      "h": 380,
+      "layer": "middle",
+      "note": "dark log house on the right, painted with white Čičmany ornaments"
+    },
+    {
+      "name": "wall_centre",
+      "kind": "area",
+      "x": 960,
+      "y": 655,
+      "w": 330,
+      "h": 290,
+      "layer": "middle",
+      "note": "the painted front wall of the centre house (white teeth, diamonds, rosette, crosses); add more ornaments, lights or a garland"
+    },
+    {
+      "name": "door",
+      "kind": "area",
+      "x": 960,
+      "y": 748,
+      "w": 70,
+      "h": 112,
+      "layer": "middle",
+      "note": "the brown front door of the centre house with a green Christmas wreath"
+    },
+    {
+      "name": "windows_centre",
+      "kind": "area",
+      "x": 960,
+      "y": 584,
+      "w": 260,
+      "h": 60,
+      "layer": "middle",
+      "note": "the two glowing upper windows and the white rosette of the centre house"
+    },
+    {
+      "name": "gable_centre",
+      "kind": "area",
+      "x": 960,
+      "y": 430,
+      "w": 220,
+      "h": 110,
+      "layer": "middle",
+      "note": "the snowy wooden gable of the centre house with a lit attic window"
+    },
+    {
+      "name": "roof_centre",
+      "kind": "surface",
+      "x": 960,
+      "y": 296,
+      "w": 40,
+      "h": 120,
+      "layer": "middle",
+      "note": "the snowy gable top of the centre house"
+    },
+    {
+      "name": "roof_left",
+      "kind": "surface",
+      "x": 315,
+      "y": 324,
+      "w": 40,
+      "h": 120,
+      "layer": "middle",
+      "note": "the snowy gable top of the left house"
+    },
+    {
+      "name": "roof_right",
+      "kind": "surface",
+      "x": 1615,
+      "y": 324,
+      "w": 40,
+      "h": 120,
+      "layer": "middle",
+      "note": "the snowy gable top of the right house"
+    },
+    {
+      "name": "chimney",
+      "kind": "surface",
+      "x": 1036,
+      "y": 264,
+      "w": 40,
+      "h": 140,
+      "layer": "middle",
+      "note": "the smoking chimney of the centre house; Santa could climb in here"
+    },
+    {
+      "name": "fence",
+      "kind": "surface",
+      "x": 670,
+      "y": 736,
+      "w": 160,
+      "h": 120,
+      "layer": "middle",
+      "note": "top of the snowy plank fence between the left and centre houses"
+    },
+    {
+      "name": "yard",
+      "kind": "surface",
+      "x": 960,
+      "y": 845,
+      "w": 1300,
+      "h": 150,
+      "layer": "middle",
+      "note": "snowy front yards just in front of the houses"
+    },
+    {
+      "name": "road",
+      "kind": "surface",
+      "x": 960,
+      "y": 950,
+      "w": 1400,
+      "h": 260,
+      "layer": "middle",
+      "note": "the snowy village road across the front; stand a snowman, Santa, a sled or carollers here"
+    },
+    {
+      "name": "ground",
+      "kind": "surface",
+      "x": 960,
+      "y": 950,
+      "w": 1400,
+      "h": 260,
+      "layer": "middle",
+      "note": "the snowy village road (same as road); stand things here"
+    },
+    {
+      "name": "tree",
+      "kind": "area",
+      "x": 1800,
+      "y": 870,
+      "w": 200,
+      "h": 270,
+      "layer": "front",
+      "note": "the small lit Christmas tree with coloured bulbs and presents at the right"
+    },
+    {
+      "name": "tree_top",
+      "kind": "surface",
+      "x": 1800,
+      "y": 736,
+      "w": 40,
+      "h": 80,
+      "layer": "front",
+      "note": "the gold star on top of the little tree"
+    },
+    {
+      "name": "fence_front",
+      "kind": "surface",
+      "x": 120,
+      "y": 912,
+      "w": 230,
+      "h": 100,
+      "layer": "front",
+      "note": "top of the snowy plank fence at the bottom left"
+    }
+  ]
+}
