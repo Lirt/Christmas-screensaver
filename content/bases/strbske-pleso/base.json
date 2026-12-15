@@ -1,0 +1,275 @@
+{
+  "id": "strbske-pleso",
+  "name": "Štrbské Pleso",
+  "description": "The frozen mountain lake Štrbské Pleso in the High Tatras, Slovakia, at winter dusk, seen from the lake shore. Sky: a dusk gradient from deep navy at the top to pink and peach behind the peaks, with stars, a yellow crescent moon at the top left (290, 150) and a bright evening star at (1110, 190). Back: the jagged snowy High Tatras skyline across the whole width (summits y 130-390) with pink alpenglow on the lit faces; a wide saddle sits behind Hotel Patria (x 900-1100, y~380) and the sharpest, Kriváň-like hooked peak stands at the top right (1716, 132). On the left a snowy forested hillside carries two ski jumps (the big jump's tower with a little red-roofed cabin at (196, 300), its inrun runs down to (366, 488); a smaller jump at x 40-180) with white landing slopes running down to the shore. A band of dark spruce forest lines the far shore (y 600-715). Middle: on the far shore (y 712) stand the historic white Grand Hotel with a red-brown mansard roof, dormers, a central tower with a spire and a wreath (tower x 510, spire top y~415) and a corner turret (x 330-726, walls y 600-712), and in the centre the tall triangular A-frame Hotel Patria with brown roof slopes, rows of glowing windows and a golden star on its apex (apex (1020, 330), base x 830-1210). The lake below (y 712-1000) is frozen and snow-covered, with smooth blue ice patches that reflect the hotels' lights (under the Grand Hotel x 280-720, y 716-790; under Patria x 830-1230, y 716-810), a cleared oval skating loop (centre (900, 885), x 430-1370, y 820-950) with four small skaters gliding around it, and at the right a wooden boathouse on piles with string lights (x 1430-1664, roof ridge (1547, 636)) and a wooden pier with a lantern running left onto the ice (x 1218-1430, deck y 826). Front: the near snowy shore (y 990-1080) with tall spruces at the left, a red wooden sled with a yellow gift (seat top y 948, x 288-428) and at the right a decorated spruce with lights, garlands, a golden star (top (1820, 520)) and three presents. Free: the sky above the peaks (y 0-200, x 400-1600) and the open snowy ice in the middle of the lake inside and around the skating loop (x 560-1340, y 830-980); stand things on the ice at y=900.",
+  "palette": [
+    "#16276A",
+    "#4862B8",
+    "#8A7DCB",
+    "#E29BBE",
+    "#FFC6A4",
+    "#FFE27A",
+    "#FFFFFF",
+    "#E8F0FB",
+    "#9BCFF0",
+    "#7A3A2A",
+    "#A2462E",
+    "#F8F3EA",
+    "#1C5A45",
+    "#8A5A2B",
+    "#D7322A",
+    "#FFC531"
+  ],
+  "anchors": [
+    {
+      "name": "sky",
+      "kind": "area",
+      "x": 1000,
+      "y": 105,
+      "w": 1200,
+      "h": 170,
+      "layer": "sky",
+      "note": "open dusk sky above the Tatra peaks; good for stars, a sleigh, reindeer or Santa"
+    },
+    {
+      "name": "moon",
+      "kind": "area",
+      "x": 290,
+      "y": 150,
+      "w": 150,
+      "h": 150,
+      "layer": "sky",
+      "note": "the yellow crescent moon at the top left"
+    },
+    {
+      "name": "evening_star",
+      "kind": "area",
+      "x": 1110,
+      "y": 190,
+      "w": 60,
+      "h": 60,
+      "layer": "sky",
+      "note": "the bright evening star low over the peaks"
+    },
+    {
+      "name": "peaks",
+      "kind": "area",
+      "x": 960,
+      "y": 330,
+      "w": 1880,
+      "h": 300,
+      "layer": "back",
+      "note": "the jagged snowy High Tatras skyline with pink alpenglow"
+    },
+    {
+      "name": "krivan",
+      "kind": "surface",
+      "x": 1716,
+      "y": 134,
+      "w": 40,
+      "h": 120,
+      "layer": "back",
+      "note": "the sharp Kriváň-like hooked summit at the top right; a flag or a star on top"
+    },
+    {
+      "name": "ski_jumps",
+      "kind": "area",
+      "x": 200,
+      "y": 430,
+      "w": 380,
+      "h": 260,
+      "layer": "back",
+      "note": "the two ski jumps on the snowy hillside at the left"
+    },
+    {
+      "name": "ski_jump_top",
+      "kind": "surface",
+      "x": 196,
+      "y": 286,
+      "w": 40,
+      "h": 100,
+      "layer": "back",
+      "note": "the red roof of the big ski jump's tower cabin; a ski jumper can start here"
+    },
+    {
+      "name": "forest",
+      "kind": "area",
+      "x": 1500,
+      "y": 655,
+      "w": 700,
+      "h": 110,
+      "layer": "back",
+      "note": "dark spruce forest along the far shore"
+    },
+    {
+      "name": "patria",
+      "kind": "area",
+      "x": 1020,
+      "y": 520,
+      "w": 380,
+      "h": 380,
+      "layer": "middle",
+      "note": "the tall triangular A-frame Hotel Patria with rows of glowing windows"
+    },
+    {
+      "name": "patria_top",
+      "kind": "surface",
+      "x": 1020,
+      "y": 286,
+      "w": 40,
+      "h": 100,
+      "layer": "middle",
+      "note": "the apex of Hotel Patria, just above its golden star"
+    },
+    {
+      "name": "grand_hotel",
+      "kind": "area",
+      "x": 525,
+      "y": 600,
+      "w": 420,
+      "h": 230,
+      "layer": "middle",
+      "note": "the historic white Grand Hotel with a red-brown roof, a central tower and a turret"
+    },
+    {
+      "name": "grand_hotel_roof",
+      "kind": "surface",
+      "x": 400,
+      "y": 543,
+      "w": 120,
+      "h": 150,
+      "layer": "middle",
+      "note": "the snowy top of the Grand Hotel's roof, left of the tower"
+    },
+    {
+      "name": "grand_hotel_tower",
+      "kind": "surface",
+      "x": 510,
+      "y": 418,
+      "w": 30,
+      "h": 100,
+      "layer": "middle",
+      "note": "the spire on the Grand Hotel's central tower"
+    },
+    {
+      "name": "reflections",
+      "kind": "area",
+      "x": 760,
+      "y": 758,
+      "w": 900,
+      "h": 80,
+      "layer": "middle",
+      "note": "smooth ice patches reflecting the hotels' lights"
+    },
+    {
+      "name": "boathouse",
+      "kind": "area",
+      "x": 1547,
+      "y": 740,
+      "w": 260,
+      "h": 200,
+      "layer": "middle",
+      "note": "the wooden boathouse on piles with string lights at the right"
+    },
+    {
+      "name": "boathouse_roof",
+      "kind": "surface",
+      "x": 1547,
+      "y": 638,
+      "w": 30,
+      "h": 120,
+      "layer": "middle",
+      "note": "the snowy ridge of the boathouse roof"
+    },
+    {
+      "name": "pier",
+      "kind": "surface",
+      "x": 1330,
+      "y": 826,
+      "w": 180,
+      "h": 120,
+      "layer": "middle",
+      "note": "the snowy wooden pier with a lantern; small things can stand on it"
+    },
+    {
+      "name": "skating_loop",
+      "kind": "area",
+      "x": 900,
+      "y": 885,
+      "w": 960,
+      "h": 150,
+      "layer": "middle",
+      "note": "the cleared oval skating path on the ice with the skaters"
+    },
+    {
+      "name": "lake",
+      "kind": "surface",
+      "x": 900,
+      "y": 900,
+      "w": 720,
+      "h": 260,
+      "layer": "middle",
+      "note": "the open snowy ice in the middle of the frozen lake; stand skaters, a snowman, a tree or Santa here"
+    },
+    {
+      "name": "lake_far",
+      "kind": "surface",
+      "x": 900,
+      "y": 812,
+      "w": 600,
+      "h": 140,
+      "layer": "middle",
+      "note": "the far part of the ice near the hotels; things look smaller here"
+    },
+    {
+      "name": "tree",
+      "kind": "area",
+      "x": 1820,
+      "y": 760,
+      "w": 300,
+      "h": 380,
+      "layer": "front",
+      "note": "the decorated spruce at the front right; add baubles or presents"
+    },
+    {
+      "name": "tree_top",
+      "kind": "surface",
+      "x": 1820,
+      "y": 522,
+      "w": 40,
+      "h": 80,
+      "layer": "front",
+      "note": "the golden star on top of the decorated spruce"
+    },
+    {
+      "name": "sled",
+      "kind": "surface",
+      "x": 400,
+      "y": 948,
+      "w": 50,
+      "h": 120,
+      "layer": "front",
+      "note": "the seat of the red wooden sled, next to its gift"
+    },
+    {
+      "name": "snow_front",
+      "kind": "surface",
+      "x": 960,
+      "y": 1045,
+      "w": 1200,
+      "h": 200,
+      "layer": "front",
+      "note": "the near snowy lake shore at the bottom"
+    },
+    {
+      "name": "ground",
+      "kind": "surface",
+      "x": 900,
+      "y": 900,
+      "w": 720,
+      "h": 260,
+      "layer": "middle",
+      "note": "the open ice of the frozen lake (same as lake); stand things here"
+    }
+  ]
+}
