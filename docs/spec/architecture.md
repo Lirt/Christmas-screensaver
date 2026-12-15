@@ -61,6 +61,14 @@ frame, even a composited one, times every tile on the wall; (3) filters over ani
   | Code, tixy | see the sandbox section | | |
 
 - Menus (base picker, sticker library, …) show static images only. The picker cards are 4 stacked `?static=1` layer `<img>`s over the sky gradient (`StaticBase` in `JoinScreen.tsx`), mounted only near the visible part of the row; no `<Stage>`, no looping decorative animation.
+- **Add tab (sticker library) must switch instantly** (decided 2026-12-15). All sticker tiles are mounted once (memoised
+  `StickerTile`) and the category select or search only toggles `display:none`, so a switch never creates, fetches or
+  re-parses an `<img>` (remounting up to 131 SVG `<img>`s per switch re-parsed them on the main thread and, with a cold
+  or evicted cache, re-requested them: 4 cycles at 20x CPU cold: p90 795 ms, max 1.4 s, 601 requests -> p90 91 ms,
+  max 293 ms). Hidden `loading="lazy"` images do not load until first shown. When the editor opens, `warmStickerThumbs()`
+  (`editor/stickers.ts`) fetches and decodes every `?static=1` thumbnail in idle time (6 per idle callback) and keeps the
+  `Image`s alive so the browser does not drop the parsed SVGs. `/content` is cached for 1 h in production (5 min in dev)
+  with `stale-while-revalidate=86400` (`CONTENT_MAX_AGE` in `server/svg-static.ts`).
 - **Offscreen stages** (one shared IntersectionObserver in `Stage.tsx`) get `stage-off`, which pauses their CSS
   animations. The editor pauses decorations during a gesture (`stage-busy`) and makes the stage one layer while the
   view moves (`stage-moving`).

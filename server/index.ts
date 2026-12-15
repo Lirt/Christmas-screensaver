@@ -15,7 +15,7 @@ import { register as registerExport } from './api/export';
 import { register as registerMcp } from './mcp';
 import { register as registerSvg } from './svg-sanitize';
 import { register as registerSandbox } from './sandbox-route';
-import { register as registerStaticArt } from './svg-static';
+import { register as registerStaticArt, CONTENT_MAX_AGE, contentCacheControl } from './svg-static';
 
 if (ADMIN_PIN_SET && !/^\d{6}$/.test(process.env.ADMIN_PIN ?? '')) {
   console.error('[ERROR] ADMIN_PIN must be exactly 6 digits (0-9); refusing to start. The PIN pad only accepts 6 digits.');
@@ -41,7 +41,7 @@ app.get('/api/health', (_req, res) => {
 
 // Static game content: base scenes and stickers (not user data, so cache moderately).
 registerStaticArt(app); // ?static=1 variants of the SVGs (animations removed), see svg-static.ts
-app.use('/content', express.static(CONTENT_DIR, { maxAge: '5m', fallthrough: true }));
+app.use('/content', express.static(CONTENT_DIR, { maxAge: CONTENT_MAX_AGE * 1000, fallthrough: true, setHeaders: contentCacheControl }));
 
 // Feature modules. Each one registers its own routes; keep them in separate files.
 registerJoin(app);

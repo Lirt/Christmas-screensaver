@@ -19,7 +19,7 @@ import { AiButton } from './AiButton';
 import { LayersMenu } from './LayerControls';
 import { UndoIcon } from './tabs/EditTab';
 import { useShortcuts } from './useShortcuts';
-import { loadStickers } from './stickers';
+import { loadStickers, warmStickerThumbs } from './stickers';
 import './editor.css';
 
 const ROTATE_TIP_KEY = 'xmas.tip.rotate';
@@ -32,7 +32,7 @@ export function EditorScreen({ session }: { session: PhoneSession }) {
     useEditor.getState().reset();
     clearHistory();
     openScene({ sceneId, key });
-    void loadStickers().catch(() => {});
+    void loadStickers().then(warmStickerThumbs, () => {});
     return () => {
       closeScene();
       clearHistory();

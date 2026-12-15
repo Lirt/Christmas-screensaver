@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Express } from 'express';
 import { DOMParser, XMLSerializer } from '@xmldom/xmldom';
-import { CONTENT_DIR } from './config';
+import { CONTENT_DIR, PROD } from './config';
 
 const ANIM_EL = /^(animate|animateTransform|animateMotion|animateColor|set)$/;
 const OPACITY_ATTR = /^(opacity|fill-opacity|stroke-opacity|stop-opacity)$/;
@@ -128,6 +128,15 @@ export class StaticCache {
   }
 }
 
+/**
+ * Cache for /content (base layers, stickers): an hour in production (the art ships with the build), 5 minutes in dev so
+ * edits show up. Plus stale-while-revalidate, so a revalidation never blocks a thumbnail.
+ */
+export const CONTENT_MAX_AGE = PROD ? 3600 : 300;
+const CONTENT_CACHE_CONTROL = `public, max-age=${CONTENT_MAX_AGE}, stale-while-revalidate=86400`;
+export const contentCacheControl = (res: { setHeader(name: string, value: string): unknown }) =>
+  void res.setHeader('Cache-Control', CONTENT_CACHE_CONTROL);
+
 /** `?static=1` on a request. */
 export const wantsStatic = (q: unknown) => q === '1' || q === 'true' || q === '';
 
@@ -153,7 +162,7 @@ export function register(app: Express): void {
     }
     res.set({
       'Content-Type': 'image/svg+xml; charset=utf-8',
-      'Cache-Control': 'public, max-age=300',
+      'Cache-Control': CONTENT_CACHE_CONTROL,
       'Last-Modified': st.mtime.toUTCString(),
     });
     res.send(body);

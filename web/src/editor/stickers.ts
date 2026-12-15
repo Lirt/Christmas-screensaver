@@ -1,6 +1,7 @@
 // Sticker library (content/stickers/stickers.json), sticker aspect ratios, and display names for items.
 import { useEffect, useState } from 'react';
 import { STICKERS_URL, stickerUrl, type Item, type Layer, type Sticker } from '@shared';
+import { stillSrc } from '../stage/svgInfo';
 
 let cache: Sticker[] | null = null;
 let loading: Promise<Sticker[]> | null = null;
@@ -39,6 +40,37 @@ export function useStickers(): Sticker[] | null {
     };
   }, [list]);
   return list;
+}
+
+// ---------- warming the static thumbnails ----------
+
+const warm: HTMLImageElement[] = [];
+let warming = false;
+
+/**
+ * Fetch and decode every sticker's static thumbnail once, in idle time, and keep the <img> objects alive.
+ * An SVG in an <img> is parsed into its own document on the main thread; if the picture is not held anywhere the
+ * browser drops it and the Add tab pays for the parse again on the next category switch / tab visit.
+ */
+export function warmStickerThumbs(list: Sticker[]) {
+  if (warming || !list.length) return;
+  warming = true;
+  const idle = (cb: () => void) => {
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(cb, { timeout: 1500 });
+    else setTimeout(cb, 60);
+  };
+  let i = 0;
+  const step = () => {
+    for (const end = Math.min(i + 6, list.length); i < end; i++) {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = stillSrc(stickerUrl(list[i].id));
+      img.decode().catch(() => {});
+      warm.push(img);
+    }
+    if (i < list.length) idle(step);
+  };
+  idle(step);
 }
 
 export function stickerById(id: string): Sticker | undefined {
