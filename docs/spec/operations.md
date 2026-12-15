@@ -81,9 +81,16 @@ Stop adding features first. Then, with the server running:
 
 ## Emergency: a scene breaks the wall
 
-A code or tixy item that eats memory crashes every tab that draws it, also after a reload (see architecture.md
-"Security and limits"). Spam scenes from a script are handled the same way. Hide the scene without opening the wall
-(a hidden scene is never drawn and comes to the wall without items):
+A code or tixy item that eats memory crashes the tab that draws it ("Aw, Snap"). Click Reload: the crash guard
+(architecture.md "Code and tixy sandbox") pauses the code that was new when the tab died, and the side menu says
+"Code paused after a crash: <nickname>". Leave it paused (the owner sees "paused: crashed the page" and can fix it by
+editing), or hide / remove the scene from the side menu. "Run code again" runs it again (and it will likely crash again).
+A crash within 3 minutes of loading the wall pauses every item that tab ran (the guard cannot tell them apart): hide
+the likely bad scene first, then "Run code again" brings the others back. If the wall crashes again after the reload (a slow leak that
+the guard blamed wrongly), use plan B.
+
+Plan B, also for spam scenes from a script: hide the scene without opening the wall (a hidden scene is never drawn and
+comes to the wall without items):
 
 ```sh
 B=https://<app>.fly.dev

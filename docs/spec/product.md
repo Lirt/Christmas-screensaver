@@ -117,6 +117,7 @@ unless the agent names a layer. Code errors show up in the scene state so the ag
 - **Updated:** a tile whose scene changed glows with an "Updated" badge for 20 seconds. The admin's own hide/unhide does not count.
 - **Side menu** "Elves N" (foldable, 260 to 320 px wide so nicknames fit; at most 46% of a narrow screen): every nickname. Click to focus (click again to go back), the eye hides or shows,
   the bin removes the scene for good. Hidden scenes are dimmed, scenes without a base say "picking...".
+  After a tab crash caused by code (out of memory), a small note on top names whose code is paused, with "Run code again".
 - **Focus view:** one scene big, with a big nickname. Esc or "Back to all tiles" returns.
 - **Auto-tour:** full screen, 8 seconds per scene with a crossfade, a big nickname, a corner QR and a small round
   clock. Scenes that changed since they were last shown come first, then the one shown longest ago, never the same
