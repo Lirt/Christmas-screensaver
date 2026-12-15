@@ -1,0 +1,40 @@
+{
+  "id": "valley",
+  "name": "Mountain village",
+  "description": "A winter evening view from a snowy hilltop down onto a small Slovak mountain village (Liptov / Orava style) far away in a valley. Sky: a dusk gradient from deep navy at the top to a warm pink and peach glow just above the mountains (y 300-450), with stars, a few thin lilac clouds and a big yellow moon at the top right (1590, 160). Back (far away, paler and bluer with distance): a jagged range of snowy peaks with pink alpenglow on the snow (peaks y 280-440, tallest at x~1390 and x~360), a rounder forested ridge in front of it (y 470-560), and forested valley slopes falling in from both sides. The village sits on the snowy valley floor from x 530 to 1530 (roofs y 620-700, ground y 700-790): small log houses with steep snowy roofs, warm lit windows and chimney smoke, a white church with a tall dark onion steeple and a golden cross in the middle (tower x~998, cross top y~480), a wooden log belfry like in Vlkolínec to its left (x~847, top y~624) and a little Christmas tree on the square (x~920). A winding road comes down the left slope, runs through the village and climbs the right slope, with a few car lights. Middle: the snowy hilltop you stand on fills the bottom third; its crest runs from y~730 at the left edge down to y~840 in the middle and up to y~765 at the right. Tall snowy pines stand at the left (x 0-420) and right (x 1720-1920), a decorated Christmas tree with bulbs, a garland, a gold star and two presents stands at the right (x 1580-1740, star top y~600), and a sledge track curves from the bottom centre over the crest. Front: a wooden bench seen from behind facing the valley with snow on the backrest and a red scarf (x 305-555, backrest top y~862), a split-rail fence with a string of coloured lights at the bottom right (x 1420-1920, rail tops y 930-860), a wooden sledge at the foot of the track (x 900-1130, seat top y~992) and a strip of foreground snow. Free: the whole sky above the mountains (y 0-280, around the moon) and the open snowy hilltop in the middle (x 520-1420, y 860-1000); stand things on the hilltop at y=940, or smaller (farther) things at y=870 just below the crest.",
+  "palette": [
+    "#14245E",
+    "#4560B6",
+    "#FFC0A2",
+    "#FFE27A",
+    "#B3BBE8",
+    "#6A82C4",
+    "#FFFFFF",
+    "#E6F6FF",
+    "#8A5A3A",
+    "#187A43",
+    "#2FA36B",
+    "#D7322A",
+    "#FFC531"
+  ],
+  "anchors": [
+    { "name": "sky", "kind": "area", "x": 900, "y": 160, "w": 1700, "h": 300, "layer": "sky", "note": "open dusk sky with stars above the mountains; good for a sleigh, reindeer, stars, snow or Santa" },
+    { "name": "moon", "kind": "area", "x": 1590, "y": 160, "w": 160, "h": 160, "layer": "sky", "note": "the big yellow moon at the top right" },
+    { "name": "mountains", "kind": "area", "x": 960, "y": 400, "w": 1900, "h": 240, "layer": "back", "note": "the far snowy mountain range with pink alpenglow; the tallest peak is at x~1390, y~282" },
+    { "name": "village", "kind": "area", "x": 1030, "y": 715, "w": 1000, "h": 170, "layer": "back", "note": "the tiny village in the valley: log houses with lit windows and chimney smoke; keep added things small here (far away)" },
+    { "name": "church", "kind": "area", "x": 1040, "y": 640, "w": 170, "h": 300, "layer": "back", "note": "white village church with a tall dark onion steeple and a golden cross on top (cross top y~480)" },
+    { "name": "steeple_top", "kind": "surface", "x": 998, "y": 480, "w": 30, "h": 60, "layer": "back", "note": "the top of the church steeple; a tiny star or angel" },
+    { "name": "belfry", "kind": "area", "x": 847, "y": 692, "w": 50, "h": 140, "layer": "back", "note": "wooden log belfry (zvonica) like in Vlkolinec, left of the church" },
+    { "name": "village_tree", "kind": "area", "x": 920, "y": 745, "w": 50, "h": 75, "layer": "back", "note": "the little Christmas tree on the village square" },
+    { "name": "hilltop", "kind": "surface", "x": 960, "y": 940, "w": 900, "h": 300, "layer": "middle", "note": "the open snowy hilltop in front of the view; stand a snowman, a tree, people or Santa here" },
+    { "name": "hill_far", "kind": "surface", "x": 1000, "y": 870, "w": 700, "h": 160, "layer": "middle", "note": "the snow just below the hill crest; things here look farther away, use smaller sizes" },
+    { "name": "pines_left", "kind": "area", "x": 200, "y": 620, "w": 400, "h": 440, "layer": "middle", "note": "tall snowy pines on the left of the hilltop; hang lights, baubles or an owl" },
+    { "name": "tree", "kind": "area", "x": 1660, "y": 745, "w": 180, "h": 270, "layer": "middle", "note": "the decorated Christmas tree on the hilltop at the right; add baubles or more presents" },
+    { "name": "tree_top", "kind": "surface", "x": 1660, "y": 600, "w": 40, "h": 80, "layer": "middle", "note": "the gold star on top of the hilltop Christmas tree" },
+    { "name": "presents", "kind": "surface", "x": 1660, "y": 876, "w": 200, "h": 120, "layer": "middle", "note": "the snow under the Christmas tree beside the two presents" },
+    { "name": "bench", "kind": "surface", "x": 430, "y": 862, "w": 230, "h": 140, "layer": "front", "note": "the snowy top of the wooden bench backrest (the bench faces the valley, we see its back)" },
+    { "name": "fence", "kind": "surface", "x": 1670, "y": 926, "w": 460, "h": 120, "layer": "front", "note": "the top rail of the wooden fence with coloured lights at the bottom right (it rises to the right, from y~963 at x 1430 to y~896 at x 1910)" },
+    { "name": "sledge", "kind": "surface", "x": 985, "y": 992, "w": 170, "h": 120, "layer": "front", "note": "the seat of the wooden sledge at the foot of the sledge track" },
+    { "name": "ground", "kind": "surface", "x": 960, "y": 940, "w": 900, "h": 300, "layer": "middle", "note": "the snowy hilltop (same as hilltop); stand things here" }
+  ]
+}
