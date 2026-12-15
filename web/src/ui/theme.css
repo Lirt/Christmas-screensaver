@@ -33,25 +33,14 @@
   /* wall */
   --wall-bg: #1f5fc4;
   --wall-shadow: #123e85;
-  --wall-dot: rgba(255, 255, 255, 0.18);
 
   /* medals */
   --gold: #ffc531;
   --silver: #c9d6e3;
   --bronze: #e59a5c;
 
-  /* scene palette */
+  /* scene sky */
   --sky-1: #3a86e8;
-  --sky-2: #6cb8f5;
-  --moon: #ffe27a;
-  --snow-1: #ffffff;
-  --snow-2: #e6f6ff;
-  --wood: #8a5a2b;
-  --pine-1: #187a43;
-  --pine-2: #2fa36b;
-  --bulb-red: #ff5a5a;
-  --bulb-yellow: #ffe27a;
-  --bulb-green: #5ae08f;
 
   /* shapes */
   --r-btn: 16px;
@@ -174,10 +163,6 @@ h3 {
   --sh: var(--yellow-shadow);
   --fg: var(--navy);
 }
-.toy-btn--green {
-  --bg: var(--green-2);
-  --sh: var(--green-2-shadow);
-}
 .toy-btn--green-dark {
   --bg: var(--green);
   --sh: var(--green-shadow);
@@ -236,36 +221,6 @@ h3 {
 .toy-card--wall {
   box-shadow: var(--shadow-card-wall);
 }
-.toy-card--flat {
-  box-shadow: none;
-}
-
-/* ---------- Chip ---------- */
-.toy-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: var(--r-pill);
-  background: #fff;
-  color: var(--navy);
-  font-weight: 800;
-  font-size: 14px;
-  box-shadow: 0 3px 0 var(--card-shadow-color);
-  transition: transform 0.08s ease, box-shadow 0.08s ease;
-}
-.toy-chip:active {
-  transform: translateY(3px);
-  box-shadow: 0 0 0 var(--card-shadow-color);
-}
-.toy-chip--active {
-  background: var(--navy);
-  color: #fff;
-  box-shadow: 0 3px 0 var(--navy-dark);
-}
-
 /* ---------- Pill (status / badge) ---------- */
 .toy-pill {
   display: inline-flex;
@@ -280,26 +235,6 @@ h3 {
   line-height: 1.2;
   box-shadow: 0 3px 0 var(--card-shadow-color);
 }
-.toy-pill--green {
-  background: var(--green-2);
-  color: #fff;
-  box-shadow: 0 3px 0 var(--green-2-shadow);
-}
-.toy-pill--yellow {
-  background: var(--yellow);
-  box-shadow: 0 3px 0 var(--yellow-shadow);
-}
-.toy-pill--red {
-  background: var(--red);
-  color: #fff;
-  box-shadow: 0 3px 0 var(--red-shadow);
-}
-.toy-pill--navy {
-  background: var(--navy);
-  color: #fff;
-  box-shadow: 0 3px 0 var(--navy-dark);
-}
-
 /* ---------- Sheet (bottom sheet) ---------- */
 .toy-sheet-backdrop {
   position: fixed;
@@ -350,15 +285,6 @@ h3 {
   from { transform: translateY(40px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
-/* "Updated" pulse ring (wall tiles, tips spotlight). Apply as animation: toy-ring 1.6s infinite. */
-@keyframes toy-ring {
-  0% { box-shadow: 0 0 0 0 rgba(255, 197, 49, 0.9); }
-  100% { box-shadow: 0 0 0 18px rgba(255, 197, 49, 0); }
-}
-.toy-ring {
-  animation: toy-ring 1.6s ease-out infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -371,11 +297,10 @@ h3 {
 }
 
 /* ---------- hover (mouse only: phones never get a sticky hover) ----------
-   Solid toy buttons lift and brighten; chips and clickable cards get a soft tint. Disabled / active ones keep
+   Solid toy buttons lift and brighten; clickable cards get a soft tint. Disabled / active ones keep
    their look and pressing still pushes the button down. */
 @media (hover: hover) and (pointer: fine) {
-  .toy-btn:not(:disabled),
-  .toy-chip:not(:disabled) {
+  .toy-btn:not(:disabled) {
     cursor: pointer;
     transition:
       transform 0.08s ease,
@@ -388,17 +313,9 @@ h3 {
     translate: 0 -2px;
     filter: brightness(1.07);
   }
-  .toy-btn:hover:active:not(:disabled),
-  .toy-chip:hover:active:not(:disabled) {
+  .toy-btn:hover:active:not(:disabled) {
     translate: none;
     filter: none;
-  }
-  .toy-chip:hover:not(:disabled):not(.toy-chip--active) {
-    translate: 0 -1px;
-    background-color: #f1f9ff;
-  }
-  .toy-chip--active:hover:not(:disabled) {
-    filter: brightness(1.15);
   }
   button.toy-card,
   a.toy-card,
