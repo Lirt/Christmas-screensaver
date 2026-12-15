@@ -1,0 +1,285 @@
+{
+  "id": "inventor-lab",
+  "name": "Inventor's castle lab",
+  "description": "The cosy attic laboratory of an old gothic castle on a hilltop, on a Christmas night, full of whimsical wooden-and-brass inventions. Purple stone walls, a wooden roof beam at the top (y 0-40) with a string of coloured bulbs hanging below it (x 360-1560, y 40-110) and sloped wooden ceiling corners at the top left and top right. In the centre is a big round gothic window (centre (960, 380), glass radius 270, so x 690-1230 and y 110-650) with a lilac stone ring, a scalloped brass rim, a little brass gear as keystone (960, 66), a thin brass transom bar across the middle (y 380) and a pine garland with red bows along its lower half. Through the window (the sky layer) is a starry night with a yellow moon (1068, 222), lavender snowy hills, a snowy pastel suburb far below (rows of tiny pink, mint, lilac and yellow houses at y 460-540) and, in front of it, the castle's snowy garden with three topiary hedges cut into animals: a reindeer (852, 596), a poodle-like dog (968, 600) and a swan (1076, 596). Things in the sky layer appear outside, behind the window frame, and are hidden by the walls outside the round glass. Under the window is a stone ledge (top y 700, x 790-1130) with brass candle holders and four candles at both ends (x 838-862 and 1058-1082); its middle (x 900-1020) is free. Brass and teal cogs are mounted on the walls: two at the top right of the window (1262, 140) and (1336, 206), one at the lower left of the frame (648, 640) and one behind the machine (432, 486). On the left stands a cookie-making machine: a wooden cabinet with brass trim, a dial, buttons and a lever (x 30-300, y 580-860), a teal dough hopper with sprinkled dough on top (x 96-284, y 362-560), turning gears, a conveyor belt with raw cookies riding into a teal oven (belt x 300-480 at y 772, oven x 470-600, y 630-860, with a round glowing window and a chimney puffing steam up to y 430) and a brass chute dropping baked cookies into a basket on the floor (634, 870). Next to it an ice sculpture of a friendly angel with wings and a halo stands on an ice block (x 660-830, y 520-884), and on the other side of the rug an ice snowflake sculpture on an ice block (x 1110-1290, y 640-884), each with a little pile of ice shavings. Ice shavings drift through the air like snow. On the right is a wooden workbench (top surface y 700, x 1300-1700) with a vise, a cocoa mug, a hammer, a wrench, small cogs, a blueprint draped over its front, rolled blueprints in a brass bucket and a red toolbox on the lower shelf, and a brass robot arm on its right end whose claw holds up a red bauble (1544, 556). Above the bench a blueprint of gears is pinned to the wall (1424, 584) and a wooden shelf (top y 470, x 1350-1720) holds glass jars of gumdrops, glowing teal light, candy canes, bolts and star cookie cutters. In the right corner stands a Christmas tree made of green, teal and brass gears with a string of lights and a gold star on top (x 1680-1920, y 460-900, star top y 462) in a red pot. In front: a stack of old books with a three-candle brass candelabra at the lower left (x 0-220, y 800-1080) and three presents with brass bows at the lower right (x 1660-1920, y 990-1080). Free: the night view in the window (upper part, around (960, 300)), the stone wall at the upper left (x 330-630, y 110-310) and upper right (x 1390-1690, y 150-350), and the wooden floor with a round teal and purple rug in the middle (rug centre (960, 944), x 640-1280); stand things on the floor at y 940, free at x 800-1120.",
+  "palette": [
+    "#4B3A7C",
+    "#2E2252",
+    "#8F80C2",
+    "#E0A93B",
+    "#2BA8A0",
+    "#1E7F7A",
+    "#8A5A2B",
+    "#FFE27A",
+    "#FFB347",
+    "#D8F3FF",
+    "#A9E1F7",
+    "#D7322A",
+    "#22A45D",
+    "#FFB8D1",
+    "#B8F0D8",
+    "#FFC531"
+  ],
+  "anchors": [
+    {
+      "name": "sky",
+      "kind": "area",
+      "x": 960,
+      "y": 300,
+      "w": 360,
+      "h": 240,
+      "layer": "sky",
+      "note": "the starry night view through the round window, outside the castle; fly Santa, a sleigh, reindeer, stars or snow past the glass (the walls hide anything outside the window circle)"
+    },
+    {
+      "name": "window",
+      "kind": "area",
+      "x": 960,
+      "y": 380,
+      "w": 520,
+      "h": 520,
+      "layer": "sky",
+      "note": "the whole round window: night sky, moon, a pastel suburb far below and the snowy topiary garden"
+    },
+    {
+      "name": "garden",
+      "kind": "surface",
+      "x": 960,
+      "y": 596,
+      "w": 300,
+      "h": 120,
+      "layer": "sky",
+      "note": "the snowy castle garden outside, next to the reindeer, dog and swan topiaries; small things only (a snowman, more topiaries)"
+    },
+    {
+      "name": "moon",
+      "kind": "area",
+      "x": 1068,
+      "y": 222,
+      "w": 100,
+      "h": 100,
+      "layer": "sky",
+      "note": "the yellow moon in the window"
+    },
+    {
+      "name": "wall_left",
+      "kind": "area",
+      "x": 480,
+      "y": 210,
+      "w": 300,
+      "h": 200,
+      "layer": "back",
+      "note": "free purple stone wall at the upper left; hang a wreath, a poster, a clock, a banner or stockings"
+    },
+    {
+      "name": "wall_right",
+      "kind": "area",
+      "x": 1540,
+      "y": 250,
+      "w": 300,
+      "h": 200,
+      "layer": "back",
+      "note": "free purple stone wall at the upper right, above the jar shelf; hang pictures, stars or garlands"
+    },
+    {
+      "name": "wall",
+      "kind": "area",
+      "x": 960,
+      "y": 400,
+      "w": 1800,
+      "h": 700,
+      "layer": "back",
+      "note": "the purple stone walls of the attic; stick decorations anywhere not covered by the machines"
+    },
+    {
+      "name": "string_lights",
+      "kind": "area",
+      "x": 960,
+      "y": 75,
+      "w": 1200,
+      "h": 70,
+      "layer": "back",
+      "note": "the string of coloured bulbs under the roof beam; add more lights, stars or ornaments"
+    },
+    {
+      "name": "shelf",
+      "kind": "surface",
+      "x": 1535,
+      "y": 470,
+      "w": 370,
+      "h": 100,
+      "layer": "back",
+      "note": "wooden shelf with glass jars (gumdrops, teal light, candy canes, bolts, cookie cutters); small spaces between the jars"
+    },
+    {
+      "name": "blueprint",
+      "kind": "area",
+      "x": 1424,
+      "y": 584,
+      "w": 170,
+      "h": 124,
+      "layer": "back",
+      "note": "a blueprint of gears pinned to the wall above the workbench"
+    },
+    {
+      "name": "window_ledge",
+      "kind": "surface",
+      "x": 960,
+      "y": 700,
+      "w": 300,
+      "h": 90,
+      "layer": "middle",
+      "note": "stone ledge under the window with candles at both ends; the middle x 900-1020 is free"
+    },
+    {
+      "name": "cookie_machine",
+      "kind": "area",
+      "x": 300,
+      "y": 640,
+      "w": 560,
+      "h": 460,
+      "layer": "middle",
+      "note": "the wooden-and-brass cookie-making machine with a dough hopper, gears, a conveyor belt and a teal oven"
+    },
+    {
+      "name": "hopper",
+      "kind": "surface",
+      "x": 190,
+      "y": 380,
+      "w": 160,
+      "h": 80,
+      "layer": "middle",
+      "note": "the sprinkled dough on top of the teal hopper of the cookie machine"
+    },
+    {
+      "name": "conveyor",
+      "kind": "surface",
+      "x": 390,
+      "y": 772,
+      "w": 160,
+      "h": 60,
+      "layer": "middle",
+      "note": "the conveyor belt carrying raw cookies into the oven; put more cookies on it"
+    },
+    {
+      "name": "cookie_basket",
+      "kind": "area",
+      "x": 634,
+      "y": 862,
+      "w": 110,
+      "h": 50,
+      "layer": "middle",
+      "note": "basket of baked cookies at the end of the chute"
+    },
+    {
+      "name": "angel",
+      "kind": "area",
+      "x": 742,
+      "y": 700,
+      "w": 180,
+      "h": 370,
+      "layer": "middle",
+      "note": "ice sculpture of a friendly angel with wings and a halo on an ice block"
+    },
+    {
+      "name": "snowflake",
+      "kind": "area",
+      "x": 1196,
+      "y": 720,
+      "w": 190,
+      "h": 330,
+      "layer": "middle",
+      "note": "ice sculpture of a big snowflake on an ice block"
+    },
+    {
+      "name": "workbench",
+      "kind": "surface",
+      "x": 1500,
+      "y": 700,
+      "w": 380,
+      "h": 120,
+      "layer": "middle",
+      "note": "wooden workbench with a vise, a mug, a hammer, a wrench and cogs; small things fit between them"
+    },
+    {
+      "name": "robot_arm",
+      "kind": "area",
+      "x": 1544,
+      "y": 556,
+      "w": 80,
+      "h": 80,
+      "layer": "middle",
+      "note": "the claw of the brass robot arm, holding a red bauble; give it something else to hold"
+    },
+    {
+      "name": "tree",
+      "kind": "area",
+      "x": 1800,
+      "y": 680,
+      "w": 240,
+      "h": 420,
+      "layer": "middle",
+      "note": "the Christmas tree made of gears with lights; hang baubles, tinsel or more gears"
+    },
+    {
+      "name": "tree_top",
+      "kind": "surface",
+      "x": 1800,
+      "y": 462,
+      "w": 40,
+      "h": 80,
+      "layer": "middle",
+      "note": "the gold star on top of the gear tree"
+    },
+    {
+      "name": "floor",
+      "kind": "surface",
+      "x": 960,
+      "y": 940,
+      "w": 380,
+      "h": 200,
+      "layer": "middle",
+      "note": "the wooden floor with the round teal and purple rug; stand robots, gifts, snowmen or Santa here"
+    },
+    {
+      "name": "floor_front",
+      "kind": "surface",
+      "x": 960,
+      "y": 1050,
+      "w": 1100,
+      "h": 60,
+      "layer": "front",
+      "note": "the nearest strip of floor; big things in front of everything"
+    },
+    {
+      "name": "candelabra",
+      "kind": "area",
+      "x": 103,
+      "y": 880,
+      "w": 160,
+      "h": 120,
+      "layer": "front",
+      "note": "brass candelabra with three candles on a stack of old books at the lower left"
+    },
+    {
+      "name": "presents",
+      "kind": "area",
+      "x": 1790,
+      "y": 1030,
+      "w": 260,
+      "h": 90,
+      "layer": "front",
+      "note": "presents with brass bows at the lower right"
+    },
+    {
+      "name": "ground",
+      "kind": "surface",
+      "x": 960,
+      "y": 940,
+      "w": 380,
+      "h": 200,
+      "layer": "middle",
+      "note": "the floor of the lab (same as floor); stand things here at y 940"
+    }
+  ]
+}
