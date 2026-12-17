@@ -11,6 +11,7 @@ import {
 } from '@shared';
 import type { Item, OpsResponse, ScenePollResponse, SetBaseResponse } from '@shared';
 import { CONTENT_DIR } from '../config';
+import { aiInfo } from '../ai';
 import { db, nextSeq, transaction } from '../db';
 import { RateLimitedError, applyOps, getScene, rowToItem, setItemStatus } from '../ops';
 import { checkSceneKey, editingOpen, getVoteState, requireSceneKey, setPickedLayer, touchEditor } from '../state';
@@ -86,7 +87,7 @@ export function register(app: Express): void {
     const scene = getScene(id)!;
     const items: Item[] = (changedItems.all(id, since) as unknown as Parameters<typeof rowToItem>[0][]).map(rowToItem);
     const deleted = since > 0 ? (deletedItems.all(id, since) as unknown as { id: string }[]).map((r) => r.id) : [];
-    const body: ScenePollResponse = { scene, items, deleted, rev: scene.rev, voteState: getVoteState() };
+    const body: ScenePollResponse = { scene, items, deleted, rev: scene.rev, voteState: getVoteState(), ai: aiInfo(id) };
     res.set('Cache-Control', 'no-store').json(body);
   });
 

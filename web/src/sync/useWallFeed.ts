@@ -9,6 +9,8 @@ export interface WallFeed {
   updatedAt: Record<string, number>;
   voteState: VoteState;
   publicUrl: string;
+  /** Joining needs the user PIN. */
+  pinRequired: boolean;
   ballotCount: number;
   loaded: boolean;
   /** Last poll failed. */
@@ -22,6 +24,7 @@ export function useWallFeed(enabled = true): WallFeed {
     updatedAt: {},
     voteState: 'closed',
     publicUrl: '',
+    pinRequired: false,
     ballotCount: 0,
     loaded: false,
     offline: false,
@@ -53,6 +56,7 @@ export function useWallFeed(enabled = true): WallFeed {
             res.scenes.length === 0 &&
             f.voteState === res.voteState &&
             f.publicUrl === res.publicUrl &&
+            f.pinRequired === !!res.pinRequired &&
             f.ballotCount === (res.ballotCount ?? f.ballotCount) &&
             (!Array.isArray(res.sceneIds) ||
               (res.sceneIds.length === Object.keys(f.scenes).length && res.sceneIds.every((id) => id in f.scenes)))
@@ -79,6 +83,7 @@ export function useWallFeed(enabled = true): WallFeed {
             updatedAt,
             voteState: res.voteState,
             publicUrl: res.publicUrl,
+            pinRequired: !!res.pinRequired,
             ballotCount: res.ballotCount ?? f.ballotCount,
             loaded: true,
             offline: false,

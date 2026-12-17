@@ -1,6 +1,9 @@
-import { useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import type { AdminAiResponse } from '@shared';
 import { clearSuspects, getSuspects, subscribeSuspects } from '../sandbox';
 import { Icon } from '../ui';
+import { api } from '../sync';
+import { adminLost, useAdminAccess } from './adminAccess';
 import { useWallData } from './context';
 import { dotColor } from './hooks';
 import { useWallStore } from './wallStore';
@@ -39,6 +42,7 @@ export function SideMenu() {
       {open ? (
         <>
           <CrashNotice />
+          <AiSwitch />
           <div className="wall-menu__list">
             {scenes.map((ws) => {
               const s = ws.scene;
@@ -84,6 +88,47 @@ export function SideMenu() {
         </>
       ) : null}
     </aside>
+  );
+}
+
+/** Logged-in admin, server with an AI service: how many generations were used, and a switch to stop them. */
+function AiSwitch() {
+  const admin = useAdminAccess((s) => s.admin) === true;
+  const [ai, setAi] = useState<AdminAiResponse | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!admin) return;
+    const load = () => void api.admin.ai().then(setAi).catch(adminLost);
+    load();
+    const t = setInterval(load, 15_000);
+    return () => clearInterval(t);
+  }, [admin]);
+  if (!admin || !ai || ai.state === 'none') return null;
+  const on = ai.state === 'on';
+  return (
+    <div className="wall-menu__ai">
+      <span>
+        AI {ai.used} / {ai.max}
+      </span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label="AI for phones"
+        className="wall-menu__crash-btn"
+        disabled={busy}
+        onClick={() => {
+          setBusy(true);
+          void api.admin
+            .setAi(!on)
+            .then(setAi)
+            .catch(adminLost)
+            .finally(() => setBusy(false));
+        }}
+      >
+        {on ? 'Switch off' : 'Switch on'}
+      </button>
+    </div>
   );
 }
 

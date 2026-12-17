@@ -1,4 +1,4 @@
-/* Editor (docs/spec/product.md, style A tokens in docs/spec/design.md). Prototypes: PhonePortrait.dc.html, PhoneLandscape.dc.html. */
+/* Editor (docs/spec/product.md, style A tokens in docs/spec/design.md). */
 
 body.ed-lock {
   overflow: hidden;
@@ -42,7 +42,7 @@ body.ed-lock {
   touch-action: none;
 }
 .ed-stage .stage-box {
-  /* the prototype's card edge under the scene */
+  /* the card edge under the scene */
   box-shadow: 0 30px 0 #8cc8ea;
 }
 .ed-stage.stage--3d .stage-box {

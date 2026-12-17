@@ -1,4 +1,4 @@
-/* Join flow (style A, prototype JoinFlow.dc.html). Phones first; two columns in landscape and on laptops. */
+/* Join flow (style A). Phones first; two columns in landscape and on laptops. */
 
 .join-screen {
   min-height: 100vh;
@@ -161,6 +161,15 @@
   display: block;
   font-size: 15px;
   font-weight: 800;
+}
+.join-label--pin {
+  margin-top: 12px;
+}
+.join-input--pin {
+  letter-spacing: 0.08em;
+}
+.join-screen--pin {
+  --nick-chrome: 592px;
 }
 .join-nickrow {
   display: flex;
@@ -822,6 +831,9 @@
   }
   .join-label {
     font-size: calc(15 * var(--u));
+  }
+  .join-label--pin {
+    margin-top: calc(10 * var(--u));
   }
   .join-nickrow {
     gap: calc(8 * var(--u));

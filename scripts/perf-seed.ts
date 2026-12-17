@@ -127,7 +127,7 @@ for (let si = 0; si < N; si++) {
   const r = rng(1000 + si * 7919);
   const nickname = `perf-${String(si + 1).padStart(2, '0')}`;
   const baseId = bases[si % bases.length]!.id;
-  const join = await call<{ scene: { id: string }; key: string }>('POST', '/api/join', { nickname });
+  const join = await call<{ scene: { id: string }; key: string }>('POST', '/api/join', { nickname, pin: process.env.USER_PIN });
   const sceneId = join.scene.id;
   await call('POST', `/api/scenes/${sceneId}/base`, { baseId }, join.key);
 

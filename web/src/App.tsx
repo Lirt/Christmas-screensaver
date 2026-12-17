@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { useSession } from './session';
 import { JoinScreen } from './join/JoinScreen';
+import { watchPinInAddress } from './join/userPin';
 import { loadEditor, loadPhoneVote } from './lazy';
 
 // The wall and the dev pages are separate chunks, so phones only download the phone app.
@@ -12,6 +13,8 @@ const PhoneVoteLayer = lazy(() => loadPhoneVote().then((m) => ({ default: m.Phon
 const DevStage = lazy(() => import('./stage/DevStage').then((m) => ({ default: m.DevStage })));
 const DevSandbox = lazy(() => import('./sandbox/DevSandbox').then((m) => ({ default: m.DevSandbox })));
 const DevSurprise = lazy(() => import('./surprise/DevSurprise').then((m) => ({ default: m.DevSurprise })));
+
+watchPinInAddress(); // the QR code carries the user PIN in the # part
 
 /**
  * No router library: switch on location.pathname.

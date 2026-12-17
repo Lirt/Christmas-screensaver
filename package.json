@@ -7,19 +7,24 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "dev": "concurrently -k -n server,web -c blue,green \"tsx watch server/index.ts\" \"vite --config web/vite.config.ts\"",
+    "dev": "concurrently -k -n server,web -c blue,green \"tsx watch --env-file-if-exists=.env server/index.ts\" \"vite --config web/vite.config.ts\"",
     "build": "npm run build:web && npm run build:server",
-    "start": "NODE_ENV=production tsx server/index.ts",
+    "prestart": "npm install --include=dev --no-audit --no-fund --loglevel=error && npm run build:web -- --logLevel warn",
+    "start": "NODE_ENV=production tsx --env-file-if-exists=.env server/index.ts",
     "typecheck": "tsc --noEmit",
     "build:web": "vite build --config web/vite.config.ts",
     "build:server": "esbuild server/index.ts --bundle --platform=node --format=esm --target=node22 --minify --legal-comments=none --outfile=dist-server/index.mjs --banner:js=\"import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);\"",
-    "start:bundle": "NODE_ENV=production node dist-server/index.mjs"
+    "start:bundle": "NODE_ENV=production node --env-file-if-exists=.env dist-server/index.mjs"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.124",
+    "@ai-sdk/openai": "^4.0.139",
+    "@ai-sdk/openai-compatible": "^3.0.108",
     "@fontsource/lilita-one": "^5.3.1",
     "@fontsource/nunito": "^5.3.1",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@xmldom/xmldom": "^0.9.12",
+    "ai": "^7.1.11",
     "express": "^5.3.0",
     "nanoid": "^6.0.2",
     "qrcode": "^1.5.4",

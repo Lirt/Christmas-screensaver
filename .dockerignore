@@ -6,7 +6,6 @@ web/dist
 .claude
 .env
 .env.*
-design
 docs
 scripts
 *.md

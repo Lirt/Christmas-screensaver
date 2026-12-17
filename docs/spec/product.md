@@ -9,6 +9,9 @@ are small and grouped in tabs.
    Same team/scene". Nickname rules: 2 to 16 characters, letters, digits, space and `- _ . &`.
    A returning device skips this screen (the nickname and scene key are kept in `localStorage`). On phones a
    one-time "install the app / add to home screen" offer appears here.
+   With a user PIN on the server (`USER_PIN`, 8 digits) the QR code carries it, so people who scan see no difference.
+   Someone who typed the address gets a second field, "PIN from the big screen". The PIN is asked once, when joining:
+   a device that already has its scene is not asked again. An iPhone home-screen app has its own storage, so it can ask once more.
 2. **Team sheet.** If the nickname already has a scene, a sheet shows it ("already has a scene") with a preview
    and a "Join the team" button. Anyone who types a nickname edits that scene. That is the team feature, on purpose.
 3. **Base scene picker.** A big preview plus a scrolling list of 24 base scenes with short captions. Picking
@@ -46,9 +49,9 @@ fresh one.
 |---|---|
 | **Add** | Search plus a category select (All, Characters, People, Animals, Decor, Food, Scenery, Geeky, Weather, My creations; All is the default and shows every sticker). A search looks through all stickers whatever the category, and the select is hidden while a search is typed. It matches English names and tags and also Slovak words ("stromček", "snehuliak", "čert"), ignoring case and diacritics, so "cert" and "darcek" work too. Tap a sticker to place it in the middle of the view; on a laptop drag it onto the scene. "My creations" lists the scene's own svg, code and tixy items (tap to duplicate) |
 | **Brushes** | Draw with one finger (two fingers still move the scene). Brush select: Snow, Grass, Light string, Fairy lights (no visible cable), LED lights (dense tiny points on a faint cable), Neon, Garland, Poop (cute swirl poops, some with eyes), Ice (translucent band with icicles and cracks), Sand, Gravel, Rock. Size slider (not for the light brushes) and colour swatches. Stamped textures are seeded from the stroke, so every screen shows the same pebbles and poops. New drawings go to the Front layer |
-| **Magic pen** | Scribble a rough picture. Strokes made close together and soon after each other join one sketch (max 40 strokes). A "What is it?" line describes it for the AI. See [AI and MCP](#ai-and-mcp) |
-| **Gizmos** | Three sub-tabs: **Tixy** (expression, an example select: Falling snow, Blinking tree, Chasing lights, Twinkling stars, Candy stripes, Pulsing heart, Snowflake ring, Snowstorm, Colour bulbs; grid size, shape, two colours, live preview, one Add button), **Code** (an example select: Bouncing bauble (the starter), Snowball, Snowstorm, Fireplace, Candle; picking one replaces the draft and sets the item size (Fireplace 400 x 340, Candle 200 x 300, the rest 480 x 270), editing shows "Custom code"; a textarea, a live preview that follows the typing after ~500 ms, inline errors, one "Add to scene" button, disabled while the draft has an error), **Paste** (see below). The sub-tabs are folder tabs: the type row (Tixy | Code | Paste, sticky) is the top level, the active tab is white with a yellow cap and joins a white, blue-outlined card that holds that type's controls; inactive tabs are light blue and sit behind. No dividers between the tabs. In the narrow landscape side panel the preview sits above the controls instead of beside them. Gizmos only adds: Tixy ("Add"), Code ("Add to scene") and Paste never bind to the selection and have no Update button; adding does not select. Code has no name field (items are named after the picked example, "Code" once the text is edited) and no Run button. The Tixy and Code controls are the same components as in the Edit tab's Tixy / Code sub-tab. Tixy colours are named **Above 0** and **Below 0**: the formula's value per cell picks the colour (above 0 the first, below 0 the second) and the size (how far from 0, up to 1). Many formulas never go below 0, then the second colour stays unused; a tooltip and a note in the colour palette say so |
-| **Edit** | For the selected item: name and layer, an effect select (None, Sway, Glow, Blink, Spin, Bob, Pulse), layer buttons, **3D tilt** (two sliders, "Lean ↕" tips the top back or forward and "Turn ↔" swings a side back, -70..70 degrees, snapping to 0 near the middle, and a "Flat" reset; dragging previews live and one fiddling run is one undo step), Flip sideways and Flip upside down. Tixy items have no effects. A magic-pen sketch shows only its description and the 3D tilt (the agent's picture keeps the tilt). A **tixy or code item** gets two folder sub-tabs (the Gizmos look): **Tixy** / **Code** (shown first whenever such an item gets selected) and **Edit** (the controls above). Tixy / Code hold the Gizmos controls bound to the item, with no Add or Update button: picks (effect, shape, colours, grid size) apply at once, the formula / code after a ~350 ms pause in typing, and only once the small preview ran it without an error for ~250 ms; broken text stays in the box with the error shown and the item keeps its last good version. One editing run on an item is one undo step (writes within 4 s of each other merge). Selecting another item, undo/redo and changes by a teammate or agent refresh the fields (a teammate's change waits while you are typing in the box). An item's runtime problem in the Edit sub-tab has a "Fix it in Tixy / Code" button that opens that sub-tab |
+| **Magic pen** | Scribble a rough picture. Strokes made close together and soon after each other join one sketch (max 40 strokes). A "What is it?" line describes it for the AI, "Make it nice" turns it into a picture. See [AI and MCP](#ai-and-mcp) |
+| **Gizmos** | Tixy and Code each start with two tabs, **Text** (first: describe it, "Make it") and **Formula** / **Code** (write it yourself); the preview, the selects and the Add button stay in both. See [AI and MCP](#ai-and-mcp). Three sub-tabs: **Tixy** (expression, an example select: Falling snow, Blinking tree, Chasing lights, Twinkling stars, Candy stripes, Pulsing heart, Snowflake ring, Snowstorm, Colour bulbs; grid size, shape, two colours, live preview, one Add button), **Code** (an example select: Bouncing bauble (the starter), Snowball, Snowstorm, Fireplace, Candle; picking one replaces the draft and sets the item size (Fireplace 400 x 340, Candle 200 x 300, the rest 480 x 270), editing shows "Custom code"; a textarea, a live preview that follows the typing after ~500 ms, inline errors, one "Add to scene" button, disabled while the draft has an error), **Paste** (see below). The sub-tabs are folder tabs: the type row (Tixy | Code | Paste, sticky) is the top level, the active tab is white with a yellow cap and joins a white, blue-outlined card that holds that type's controls; inactive tabs are light blue and sit behind. No dividers between the tabs. In the narrow landscape side panel the preview sits above the controls instead of beside them. Gizmos only adds: Tixy ("Add"), Code ("Add to scene") and Paste never bind to the selection and have no Update button; adding does not select. Code has no name field (items are named after the picked example or the AI wish, otherwise "Code") and no Run button. The Tixy and Code controls are the same components as in the Edit tab's Tixy / Code sub-tab. Tixy colours are named **Above 0** and **Below 0**: the formula's value per cell picks the colour (above 0 the first, below 0 the second) and the size (how far from 0, up to 1). Many formulas never go below 0, then the second colour stays unused; a tooltip and a note in the colour palette say so |
+| **Edit** | For the selected item: name and layer, an effect select (None, Sway, Glow, Blink, Spin, Bob, Pulse), layer buttons, **3D tilt** (two sliders, "Lean ↕" tips the top back or forward and "Turn ↔" swings a side back, -70..70 degrees, snapping to 0 near the middle, and a "Flat" reset; dragging previews live and one fiddling run is one undo step), Flip sideways and Flip upside down. Tixy items have no effects. A magic-pen sketch shows only its description, "Make it nice" and the 3D tilt (the picture keeps the tilt). A **tixy or code item** gets two folder sub-tabs (the Gizmos look): **Tixy** / **Code** (shown first whenever such an item gets selected) and **Edit** (the controls above). Tixy / Code hold the Gizmos controls bound to the item, with no Add or Update button: picks (effect, shape, colours, grid size) apply at once, the formula / code after a ~350 ms pause in typing, and only once the small preview ran it without an error for ~250 ms; broken text stays in the box with the error shown and the item keeps its last good version. One editing run on an item is one undo step (writes within 4 s of each other merge). Selecting another item, undo/redo and changes by a teammate or agent refresh the fields (a teammate's change waits while you are typing in the box). An item's runtime problem in the Edit sub-tab has a "Fix it in Tixy / Code" button that opens that sub-tab |
 
 Adding something never selects it. Tapping an item on the scene selects it and opens the Edit tab.
 
@@ -87,21 +90,32 @@ without network still shows it. Teammates' and the agent's changes appear within
 
 ## AI and MCP
 
-No server-side AI. Three ways to get AI help:
+Four ways to get AI help:
 
-1. **Connect an agent.** The **AI** button (top row) opens a dialog: a status light ("Agent connected" while a tool was
+1. **The built-in AI** (when the host configured one). One generation is called a "wish".
+   - **Tixy and Code:** the **Text** tab has a box and a "Make it" button. The answer fills the editor and the preview; the
+     user looks at it and taps Add. A draft that is not an untouched example is sent along, so "slower" changes it.
+   - **Tixy and Code items in the Edit tab:** the same box changes the item ("make it blue"). The answer goes through the
+     small preview like typed text, so one that fails never reaches the scene. One undo step.
+   - **Magic pen:** "Make it nice" (Magic pen tab, and Edit tab of a sketch) shows the picture first, with **Use it** and
+     **Try again**. Use it replaces the sketch in the same place; Undo brings the sketch back.
+   - A wish keeps running while the user is in another tab. Under the button: the seconds while waiting, what went
+     wrong, or "Your text goes to an AI service. 47 wishes left."
+   - **Not configured:** the button is disabled, with "LLM/AI integration is not enabled in this instance." The same
+     line says when the admin switched the AI off or the wishes are used up.
+2. **Connect an agent.** The **AI** button (top row) opens a dialog: a status light ("Agent connected" while a tool was
    called in the last minute), the personal MCP link with Copy, and a chip per app with the right setup command:
    Claude Code, Codex, Gemini CLI, Cursor, VS Code, the Claude app (custom connector), or any other agent. Then the
    user asks something like "Draw a reindeer on the left roof."
-2. **No agent: copy a prompt.** In Gizmos, **Paste** has "Copy AI prompt" for SVG, Code or Tixy. It copies a prompt with the
+3. **No agent: copy a prompt.** In Gizmos, **Paste** has "Copy AI prompt" for SVG, Code or Tixy. It copies a prompt with the
    scene description, anchors and format rules for any chatbot.
-3. **Paste the answer.** The paste box detects what it got (SVG, `draw` code, or a single tixy expression), shows a
+4. **Paste the answer.** The paste box detects what it got (SVG, `draw` code, or a single tixy expression), shows a
    preview and adds it to the scene.
 
-**Magic pen flow.** The user scribbles in Magic pen. The sketch shows as a dashed box "waiting for your AI agent".
-The user can describe it ("What is it?", or "Describe it for your AI agent" in the Edit tab). Then they tell their
+**Magic pen flow.** The user scribbles in Magic pen. The sketch shows as a dashed box "waiting for the AI".
+The user can describe it ("What is it?", or "Describe it for the AI" in the Edit tab). Then they tap "Make it nice", or tell their own
 agent "make my sketch nice". The agent reads the sketch (strokes and description) and replaces it with an SVG in
-the same place. Until then the sketch has only that free-text description (up to 1500 characters); in the scene it shows only "Ask your AI to make it nice".
+the same place. Until then the sketch has only that free-text description (up to 1500 characters); in the scene it shows only "Make it nice with AI".
 
 **What agents can do:** read the scene and its anchors, list stickers, add stickers, SVG, code and tixy, move,
 resize or delete items, and read and replace sketches. If the user picked a layer, the agent's new things go there
@@ -116,7 +130,8 @@ unless the agent names a layer. Code errors show up in the scene state so the ag
   scenes and scenes without a base leave the grid.
 - **Updated:** a tile whose scene changed glows with an "Updated" badge for 20 seconds. The admin's own hide/unhide does not count.
 - **Side menu** "Elves N" (foldable, 260 to 320 px wide so nicknames fit; at most 46% of a narrow screen): every nickname. Click to focus (click again to go back), the eye hides or shows,
-  the bin removes the scene for good. Hidden scenes are dimmed, scenes without a base say "picking...".
+  the bin removes the scene for good. Logged in and with the built-in AI configured, a line on top shows the wishes used
+  ("AI 12 / 1000") and a switch that stops the AI for everyone. Hidden scenes are dimmed, scenes without a base say "picking...".
   After a tab crash caused by code (out of memory), a small note on top names whose code is paused, with "Run code again".
 - **Focus view:** one scene big, with a big nickname. Esc or "Back to all tiles" returns.
 - **Auto-tour:** full screen, 8 seconds per scene with a crossfade, a big nickname, a corner QR and a small round
@@ -125,6 +140,9 @@ unless the agent names a layer. Code errors show up in the scene state so the ag
 - **Admin PIN:** the wall opens for everyone. A modal with a 6-digit keypad appears when you start voting, use the
   surprise, hide, or remove. After a correct PIN the action runs, and the browser stays logged in for 3 days.
   There is no default PIN: without `ADMIN_PIN` on the server, admin login is off and the modal says so.
+- **User PIN in the QR code:** the wall opens for everyone, so only a logged-in wall gets the user PIN. Then every QR code
+  carries it and the QR tile and the tour's corner also print it ("PIN 2412 2026") for people who cannot scan. Before
+  that a red "Log in to put the PIN in the QR code" button shows in the title bar.
 - **Hide** takes a scene off the grid, the tour and the ballot. **Remove** deletes it for good (confirmation dialog):
   its items, its nickname and its key. Its picks on other ballots drop out and the ones below move up. The owner's phone goes back to join.
 - Code and tixy items run at 10 fps in the grid and at full speed in focus view and the tour.

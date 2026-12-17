@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import {
   ID_RE,
+  MAX_AI_PROMPT_CHARS,
   MAX_CODE_BYTES,
   MAX_IMAGE_SRC_CHARS,
   MAX_POINTS_PER_SKETCH,
@@ -23,7 +24,7 @@ import {
   cleanNickname,
 } from './limits';
 import { BRUSHES, EFFECTS, LAYERS, LIGHT_STYLES, TIXY_SHAPES } from './types';
-import type { Item, Op, OpsRequest, Ballot, JoinRequest } from './types';
+import type { AiRequest, Item, Op, OpsRequest, Ballot, JoinRequest } from './types';
 
 /** Finite number (zod rejects NaN and +-Infinity) within a sane range. */
 const num = (min = -100_000, max = 100_000) => z.number().min(min).max(max);
@@ -174,10 +175,29 @@ export const NicknameSchema = z
   .max(NICKNAME_MAX * 4)
   .transform(cleanNickname)
   .pipe(z.string().min(NICKNAME_MIN).max(NICKNAME_MAX).regex(NICKNAME_RE, 'Letters, digits, space and - _ . & only'));
-export const JoinRequestSchema = z.object({ nickname: NicknameSchema });
+export const JoinRequestSchema = z.object({ nickname: NicknameSchema, pin: z.string().max(32).optional() });
 
 export const SetBaseRequestSchema = z.object({ baseId: z.string().min(1).max(MAX_ID_CHARS) });
 export const ItemStatusRequestSchema = z.object({ status: z.string().max(MAX_STATUS_CHARS).nullable() });
+
+const aiPrompt = z.string().trim().max(MAX_AI_PROMPT_CHARS);
+const aiSize = num(1, MAX_ITEM_SIZE);
+const aiProblem = z.string().max(MAX_STATUS_CHARS).optional();
+export const AiRequestSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('svg'), prompt: aiPrompt, sketch: z.object({ w: aiSize, h: aiSize, data: SketchDataSchema }) }),
+  z.object({
+    kind: z.literal('code'),
+    prompt: aiPrompt.min(1),
+    box: z.object({ w: aiSize, h: aiSize }),
+    current: z.object({ code: CodeDataSchema.shape.code, problem: aiProblem }).optional(),
+  }),
+  z.object({
+    kind: z.literal('tixy'),
+    prompt: aiPrompt.min(1),
+    current: TixyDataSchema.omit({ name: true }).extend({ problem: aiProblem }).optional(),
+  }),
+]);
+export const AdminAiRequestSchema = z.object({ on: z.boolean() });
 
 export const BallotSchema = z.object({
   first: id,
@@ -196,4 +216,5 @@ const _op: Equal<z.infer<typeof OpSchema>, Op> = true;
 const _ops: Equal<z.infer<typeof OpsRequestSchema>, OpsRequest> = true;
 const _ballot: Equal<z.infer<typeof BallotSchema>, Ballot> = true;
 const _join: Equal<z.infer<typeof JoinRequestSchema>, JoinRequest> = true;
-void [_item, _op, _ops, _ballot, _join];
+const _ai: Equal<z.infer<typeof AiRequestSchema>, AiRequest> = true;
+void [_item, _op, _ops, _ballot, _join, _ai];

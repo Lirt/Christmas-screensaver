@@ -9,7 +9,7 @@ export interface TipStep {
 }
 
 /**
- * The 3 first-visit tips from the prototype (JoinFlow.dc.html, phone 4). The editor adds the
+ * The 3 first-visit tips. The editor adds the
  * data-tip attributes: "scene" on the scene area, "add-tab" on the Add tab, "ai-btn" on the AI button in the top row.
  */
 const DEFAULT_TIPS: TipStep[] = [

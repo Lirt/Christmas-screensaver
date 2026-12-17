@@ -4,8 +4,8 @@ import path from 'node:path';
 import express from 'express';
 import type { HealthResponse } from '@shared';
 import { MAX_BODY } from '@shared';
-import { ADMIN_PIN_SET, APP_CSP, CONTENT_DIR, DATA_DIR, PORT, PROD, WEB_DIST } from './config';
-import { DB_FILE, currentSeq } from './db';
+import { ADMIN_PIN_SET, APP_CSP, CONTENT_DIR, PORT, PROD, WEB_DIST } from './config';
+import { currentSeq } from './db';
 import { register as registerJoin } from './api/join';
 import { register as registerScenes } from './api/scenes';
 import { register as registerWall } from './api/wall';
@@ -13,17 +13,16 @@ import { register as registerVote } from './api/vote';
 import { register as registerAdmin } from './api/admin';
 import { register as registerExport } from './api/export';
 import { register as registerMcp } from './mcp';
+import { register as registerAi } from './ai';
 import { register as registerSvg } from './svg-sanitize';
 import { register as registerSandbox } from './sandbox-route';
+import { printStartupInfo } from './startup-info';
 import { compressedFiles, precompressedStatic, registerCompression } from './compress';
 import { register as registerStaticArt, CONTENT_MAX_AGE, contentCacheControl } from './svg-static';
 
 if (ADMIN_PIN_SET && !/^\d{6}$/.test(process.env.ADMIN_PIN ?? '')) {
   console.error('[ERROR] ADMIN_PIN must be exactly 6 digits (0-9); refusing to start. The PIN pad only accepts 6 digits.');
   process.exit(1);
-}
-if (!ADMIN_PIN_SET) {
-  console.warn('[warn] ADMIN_PIN not set: admin login is disabled. Set a 6-digit ADMIN_PIN, e.g. ADMIN_PIN=123456.');
 }
 
 const app = express();
@@ -60,6 +59,7 @@ registerAdmin(app);
 registerExport(app); // GET /api/admin/export
 registerSvg(app); // GET /svg/:itemId/:rev.svg
 registerMcp(app); // POST /mcp/:key
+registerAi(app); // POST /api/scenes/:id/ai, GET /api/scenes/:id/ai/:jobId, /api/admin/ai
 registerSandbox(app); // GET /sandbox.js
 
 // Unknown API / asset paths are real 404s, never the SPA shell.
@@ -91,7 +91,10 @@ app.use((err: Error & { status?: number; type?: string }, _req: express.Request,
   res.status(status).json({ error: err.type ?? (status === 500 ? 'server_error' : 'bad_request') });
 });
 
-app.listen(PORT, () => {
-  console.log(`christmas-screensaver listening on :${PORT} (${PROD ? 'production' : 'dev'})`);
-  console.log(`  db: ${DB_FILE}  data dir: ${DATA_DIR}  seq: ${currentSeq()}`);
+app.listen(PORT, (err?: Error & { code?: string }) => {
+  if (err) {
+    console.error(`[ERROR] ${err.code === 'EADDRINUSE' ? `Port ${PORT} is already in use. Stop the other program or set another PORT.` : err.message}`);
+    process.exit(1);
+  }
+  printStartupInfo();
 });

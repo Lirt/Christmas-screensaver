@@ -8,6 +8,8 @@ import { addItemAtViewCenter } from '../actions';
 import { useAi } from './aiStore';
 import { tixyBox } from './examples';
 import { TixyControls } from './TixyEditor';
+import { AiPrompt } from './AiPrompt';
+import { problemOf, setGen, startGen, useGen } from './genStore';
 
 function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value);
@@ -30,6 +32,26 @@ export function TixySection() {
   const broken = expr === draft.expr && !!status && /^error/.test(status);
   const set = useAi.getState().setTixy;
 
+  const mode = useAi((s) => s.tixyMode);
+  const gen = useGen('tixy');
+  // The AI answered (maybe while this tab was closed): its tixy becomes the draft, named after the wish.
+  useEffect(() => {
+    const r = gen.result;
+    if (r?.kind !== 'tixy') return;
+    set({ name: gen.prompt.trim() || 'Custom tixy', expr: r.expr, cols: r.cols, rows: r.rows, shape: r.shape, colors: r.colors, example: null });
+    setGen('tixy', { result: null });
+  }, [gen.result, gen.prompt, set]);
+
+  const ask = (prompt: string) =>
+    void startGen('tixy', {
+      kind: 'tixy',
+      prompt,
+      // An untouched example is not "what I have": a wish starts fresh then.
+      ...(draft.example || empty || tooLong
+        ? {}
+        : { current: { expr: draft.expr, cols: draft.cols, rows: draft.rows, shape: draft.shape, colors: draft.colors, problem: broken ? problemOf(status) : undefined } }),
+    });
+
   const add = () => {
     if (tooLong || empty || broken) return;
     const data = { name, expr: draft.expr, cols: draft.cols, rows: draft.rows, shape: draft.shape, colors: draft.colors };
@@ -46,6 +68,9 @@ export function TixySection() {
       look={draft}
       example={draft.example}
       onStatus={setStatus}
+      mode={mode}
+      onMode={(m) => useAi.getState().set({ tixyMode: m })}
+      wish={<AiPrompt slot="tixy" placeholder="Describe it: a beating heart, rainbow rain..." onGo={ask} />}
       action={
         <button className="ai-go" onClick={add} disabled={readOnly || tooLong || empty || broken} data-testid="tixy-add">
           <Icon name="plus" size={16} /> Add

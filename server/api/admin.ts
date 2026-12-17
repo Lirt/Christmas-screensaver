@@ -11,7 +11,7 @@ import {
   AdminLoginRequestSchema,
 } from '@shared';
 import type { AdminLoginResponse, AdminMeResponse } from '@shared';
-import { ADMIN_PIN } from '../config';
+import { ADMIN_PIN, USER_PIN } from '../config';
 import { db, getSetting, nextSeq, putSetting, transaction } from '../db';
 import { getScene } from '../ops';
 import { forgetSceneState, safeEqual } from '../state';
@@ -100,6 +100,7 @@ const ballotsPicking = db.prepare(`SELECT * FROM ballots WHERE first = ? OR seco
 const delBallot = db.prepare(`DELETE FROM ballots WHERE scene_id = ?`);
 const setBallot = db.prepare(`UPDATE ballots SET first = ?, second = ?, third = ? WHERE scene_id = ?`);
 const delScene = db.prepare(`DELETE FROM scenes WHERE id = ?`);
+const delAiUsage = db.prepare(`DELETE FROM ai_usage WHERE scene_id = ?`);
 
 interface BallotRow { scene_id: string; first: string; second: string | null; third: string | null }
 
@@ -115,6 +116,7 @@ function removeScene(id: string): void {
       else setBallot.run(picks[0], picks[1] ?? null, picks[2] ?? null, b.scene_id);
     }
     delScene.run(id);
+    delAiUsage.run(id); // the count over all scenes stays
     nextSeq(); // the wall poll always lists the live scene ids, so the bump is just for pollers that watch seq
   });
   forgetSceneState(id);
@@ -164,7 +166,8 @@ export function register(app: Express): void {
   });
 
   app.get('/api/admin/me', (req, res) => {
-    const body: AdminMeResponse = { admin: isAdmin(req) };
+    const admin = isAdmin(req);
+    const body: AdminMeResponse = { admin, ...(admin && USER_PIN ? { userPin: USER_PIN } : {}) };
     res.set('Cache-Control', 'no-store').json(body);
   });
 

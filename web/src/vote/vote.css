@@ -1,4 +1,4 @@
-/* Voting on the phone (VoteFlow.dc.html). Prefix pv-. Phones first, landscape and laptops fluid. */
+/* Voting on the phone. Prefix pv-. Phones first, landscape and laptops fluid. */
 .pv-sheet { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding-top: 4px; }
 .pv-sheet__icon { width: 64px; height: 64px; border-radius: 999px; background: var(--yellow); box-shadow: 0 4px 0 var(--yellow-shadow); display: grid; place-items: center; color: var(--navy); }
 .pv-sheet__title { font-family: var(--font-head); font-size: 32px; line-height: 1.05; }

@@ -1,6 +1,7 @@
 // GET /api/wall?since=seq: the wall's poll (docs/spec/architecture.md). Public read, never includes scene keys.
 import type { Express } from 'express';
 import type { WallPollResponse } from '@shared';
+import { USER_PIN } from '../config';
 import { currentSeq, db } from '../db';
 import { getSceneItems, rowToScene } from '../ops';
 import { getVoteState } from '../state';
@@ -23,6 +24,7 @@ export function register(app: Express): void {
       scenes: rows.map((r) => ({ scene: rowToScene(r), items: r.hidden ? [] : getSceneItems(r.id) })),
       voteState,
       publicUrl: publicUrl(req),
+      pinRequired: USER_PIN !== null,
       ...(voteState !== 'closed' ? { ballotCount: (ballotCount.get() as { n: number }).n } : {}),
     };
     res.set('Cache-Control', 'no-store').json(body);

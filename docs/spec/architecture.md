@@ -4,7 +4,7 @@
 
 - **One TypeScript repo, one Node process** (Node 22.13+ for the built-in `node:sqlite`; the Docker image uses Node 24).
 - **Server:** Express 5, `node:sqlite` (WAL mode), Zod for validation, `@modelcontextprotocol/sdk`, `@xmldom/xmldom`
-  (SVG cleaning), `qrcode`, `nanoid`. Run with `tsx`, no server build.
+  (SVG cleaning), `qrcode`, `nanoid`, the Vercel AI SDK (`ai` + `@ai-sdk/*`, one interface to all AI services). Run with `tsx`, no server build.
 - **Web:** Vite, React 19, TypeScript, `zustand`. No router: `App.tsx` switches on the path (`/` phone app, `/wall`,
   and the dev pages). The wall, the dev pages, the editor and the AI / Gizmos code are lazy chunks, so phones download less
   (see "Load performance").
@@ -208,7 +208,8 @@ The scene picture can be drawn with WebGL (`web/src/stage/gl/`); the DOM rendere
 | `svgs` | sanitised SVG markup per item and revision |
 | `ops_seen` | op ids already applied (so a resend does nothing) |
 | `ballots` | one row per scene: first, second, third |
-| `settings` | the global `seq` counter, the vote state, admin sessions |
+| `settings` | the global `seq` counter, the vote state, admin sessions, AI wishes used in all (`ai_total`) and the admin's AI switch (`ai_off`) |
+| `ai_usage` | AI wishes used per scene |
 
 `seq` is one global counter. Every write bumps it and stamps the item and its scene, so "what changed since X" is one
 indexed query for both the editor and the wall.
@@ -248,17 +249,20 @@ All JSON. Editor calls carry the scene key in `X-Scene-Key`. Admin calls need th
 
 | Route | Purpose |
 |---|---|
-| `POST /api/join` | Find or create a scene by nickname. Returns the scene, its key, `isNew` and the editor count |
+| `GET /api/join` | `{ pinRequired }`: does the join screen need a user PIN |
+| `POST /api/join` | Find or create a scene by nickname (and `pin`, with a user PIN on the server: 401 `pin_required` / `wrong_pin`). Returns the scene, its key, `isNew` and the editor count |
 | `POST /api/scenes/:id/base` | Pick or change the base scene (a change erases the items) |
-| `GET /api/scenes/:id?since=` | Poll own scene: changed items, deleted ids, vote state |
+| `GET /api/scenes/:id?since=` | Poll own scene: changed items, deleted ids, vote state, built-in AI state and wishes left |
 | `POST /api/scenes/:id/ops` | Apply ops. 423 while voting, 429 if too fast |
 | `PUT /api/scenes/:id/layer-pick` | The layer the user picked (kept in memory, used by MCP as the default) |
 | `POST /api/items/:id/status` | The sandbox reports a code error or pause |
+| `POST /api/scenes/:id/ai`, `GET /api/scenes/:id/ai/:jobId` | Built-in AI: start a generation (202 + job id), poll its result |
 | `GET /api/scenes/:id/prompt?type=` | The "Copy AI prompt" text (svg, code or tixy) |
 | `GET /svg/:itemId/:rev.svg` | Cleaned SVG. Immutable cache, own strict CSP, `nosniff` |
 | `GET /api/wall?since=` | Wall poll. Public, never contains keys |
 | `GET /api/vote`, `PUT /api/vote/ballot` | Vote state, candidates, own ballot; save the ballot |
-| `POST /api/admin/login`, `GET /api/admin/me`, `POST /api/admin/logout` | Admin session |
+| `POST /api/admin/login`, `GET /api/admin/me`, `POST /api/admin/logout` | Admin session. `me` also returns the user PIN to a logged-in admin |
+| `GET /api/admin/ai`, `POST /api/admin/ai` | Wishes used; switch the built-in AI on or off |
 | `POST /api/admin/scenes/:id/hide` | Hide or unhide |
 | `DELETE /api/admin/scenes/:id` | Remove a scene for good |
 | `POST /api/admin/vote`, `POST /api/admin/vote/reset`, `GET /api/admin/results` | Vote state, clear ballots, results |
@@ -266,6 +270,28 @@ All JSON. Editor calls carry the scene key in `X-Scene-Key`. Admin calls need th
 | `GET /api/health` | `{ ok, seq }` |
 | `POST /mcp/:key` | The MCP server |
 | `GET /content/...`, `GET /sandbox.js` | Base scenes and stickers; the sandbox worker |
+
+## Built-in AI
+
+`server/ai.ts`, configured in the environment only (operations.md). Off unless `AI_PROVIDER` is set.
+
+- **Library:** the Vercel AI SDK, one `generateText` call for Claude (`anthropic`), OpenAI (`openai`) and everything that
+  speaks the OpenAI chat format (`compatible`: DeepSeek, Mistral, OpenRouter, a local Ollama...).
+- **Jobs, not one long request:** an answer can take longer than the phone's 15 s fetch limit. `POST` returns a job id,
+  the phone polls every 1.5 s. Jobs live in memory (15 minutes after they finish); a restart loses them and the phone
+  says "try again". The server gives up after 3 minutes.
+- **The result never goes into the scene from the server.** The phone shows it and adds it with normal ops, so undo,
+  limits, the SVG cleaner and the voting pause need no second version. Replacing a sketch is a `put` with the same id
+  (undo action `replace` in `editor/actions.ts`).
+- **Prompt** (`buildAiPrompt` in `agent-text.ts`): our style and format rules, the base scene, the wish; for a sketch its
+  strokes as one SVG path (at most about 600 points, text only, so any model works); for a change the current code or formula and
+  its error. No nickname, no tools, no secrets: a wish that tries to trick the model can only spoil its own picture.
+- **Answers are checked:** SVG goes through `sanitizeSvg`, code and tixy are compiled but never run (`code-check.ts`).
+  Tixy comes back as JSON with the look, so "make it blue" can change colours; a bare formula works too.
+- **Counting** in SQLite, so it survives restarts: 50 per scene, 1000 in all (adjustable). Counted when started; given
+  back only when the service refused or was unreachable. Removing a scene does not lower the total. At most 3 at once
+  per scene and 8 in all.
+- **Phone side:** `web/src/editor/ai/genStore.ts` holds wishes outside the components, one slot per place, so a tab change loses nothing.
 
 ## MCP server
 
@@ -362,7 +388,7 @@ Numbers are in `shared/limits.ts`. Limits are per scene or global, **never per I
   no `X-Powered-By`; in production over https also `Strict-Transport-Security` (180 days). `trust proxy` is 1: Fly's
   proxy appends the real client address to `X-Forwarded-For` (and sets `X-Forwarded-Proto`), so `req.ip` and
   `req.secure` are right there. Without a proxy in front (a laptop) `X-Forwarded-For` can be faked; only the PIN
-  lockout uses the IP.
+  limits use the IP.
 - **SVG cleaning** (server, before storing): parse as XML, root must be `<svg>`, keep only an allowlist of elements, drop scripts, `foreignObject`, `on*`
   attributes, external references and `@import`, clamp heavy filter values. Max 150 KB and 5000 elements. User SVGs are shown through `<img>`, and `/svg/` has its own CSP, so a miss still cannot run script.
 - **Per scene:** 300 items, 2000 item rows ever created, 3 MB of SVG, 1.5 MB of item data, 20 KB per code item, 2000 points per stroke, sketches 40 strokes, 4000 points and a 1500-character description (the editor shows "N letters left" from 200 left).
@@ -375,6 +401,14 @@ Numbers are in `shared/limits.ts`. Limits are per scene or global, **never per I
   many IPs gets about 60 PINs checked per 10 minutes (measured: 60/min before this rule). A valid cookie is never blocked, so log the wall in
   before the event. The cookie is a random 24-byte token (stored as a SHA-256 hash), HttpOnly, SameSite=Strict, Secure over https, lasts 3 days,
   and sessions survive a server restart.
+- **User PIN** (optional): exactly 8 digits, set in `USER_PIN`, checked only in `POST /api/join`, the one place that hands
+  out scene keys. The QR code opens `/#pin=...`: the part after `#` is never sent in a request, so it stays out of logs
+  and referrers; the phone keeps it in localStorage and removes it from the address bar. Public responses only say that a PIN is
+  needed; the PIN itself goes to a logged-in admin. Wrong tries: 30 per IP and 60 in all per sliding minute, then
+  everyone typing a PIN waits (also with the right one) until the minute has passed. It is a door for strangers, not
+  for guests: anyone who sees the screen has it.
+- **AI key:** only in the environment. Never in a response, the UI or the log (the log has kind, seconds, tokens and the
+  service's error message). The text people type goes to the AI service; the phone says so next to the button.
 - **Code and tixy memory is not limited.** The worker guards time (budget, watchdog) but not memory: an item that keeps
   allocating crashes the whole tab that draws it (measured: the wall tab died within seconds). The crash guard (see
   "Code and tixy sandbox") makes it one crash per browser: after the reload the item stays paused until it is edited.
@@ -397,7 +431,7 @@ Files in `content/`, served at `/content/...`.
   movers. Currently 24 bases:
   - `village`: Cottages under the Tatras
   - `valley`: A village seen from the hill
-  - `room`: Fireplace, tree and a sleepy cat
+  - `room`: Sofa, fireplace, yours to decorate (bare on purpose: no tree, lights, gifts or carpet)
   - `forest`: Night pines, frozen lake
   - `snowfield`: Draw everything yourself
   - `tatras`: Stone hut below Tatra peaks
@@ -427,6 +461,6 @@ Files in `content/`, served at `/content/...`.
   `w` the usable width; for an area it is the centre of a `w` x `h` box. `resolveAt()` in `shared/anchors.ts` is the one
   placement code, used by both MCP and the editor.
 - **Stickers:** `content/stickers/<id>.svg` plus `stickers.json`, a list of `{ id, name, tags, sk, category, defaultWidth }`
-  (`sk`: Slovak search words with diacritics, never displayed). 137 stickers in the categories Characters, People, Animals, Decor, Food, Scenery, Geeky and Weather (the editor adds "All", the default, and "My creations"). The first eight entries are the headline stickers (tree, star, gift, snowman, reindeer, sleigh, gingerbread, laptop-santa-hat) so they show first under "All".
+  (`sk`: Slovak search words with diacritics, never displayed). 139 stickers in the categories Characters, People, Animals, Decor, Food, Scenery, Geeky and Weather (the editor adds "All", the default, and "My creations"). The first eight entries are the headline stickers (tree, star, gift, snowman, reindeer, sleigh, gingerbread, laptop-santa-hat) so they show first under "All".
 - **Preview tool:** `content/preview.html` (open `/content/preview.html`) shows any base with its anchors drawn over it, and all stickers. Use it after changing content.
 - To swap or add a base: add the folder, add it to `index.json`. No code change.

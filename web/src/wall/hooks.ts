@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
 import QRCode from 'qrcode';
 
-/** Wall size unit in px: 1 at 1280x720, 1.5 at 1920x1080 (the prototype is drawn at 1280x720). */
+/** Wall size unit in px: 1 at 1280x720, 1.5 at 1920x1080 (the wall is designed at 1280x720). */
 function calcUnit(): number {
   return Math.max(0.75, Math.min(window.innerWidth / 1280, window.innerHeight / 720));
 }

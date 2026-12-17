@@ -58,7 +58,7 @@ export function SketchHint({ id, multiline = false }: { id: string | null; multi
   };
   return (
     <label className="br-hint">
-      <span>{multiline ? 'Describe it for your AI agent' : 'What is it? (optional)'}</span>
+      <span>{multiline ? 'Describe it for the AI' : 'What is it? (optional)'}</span>
       <textarea
         value={text}
         maxLength={MAX_HINT}

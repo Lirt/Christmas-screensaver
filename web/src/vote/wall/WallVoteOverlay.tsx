@@ -29,7 +29,7 @@ export function WallVoteOverlay({ publicUrl }: { publicUrl: string }) {
     <div className="wv wv-open bg-wall" role="dialog" aria-label="Voting is open">
       <div className="wv-open__main">
         <div className="wv-open__qr">
-          {qr ? <img src={qr} alt={`QR code: ${publicUrl}`} draggable={false} /> : null}
+          {qr ? <img src={qr} alt="QR code to join" draggable={false} /> : null}
         </div>
         <div className="wv-open__text">
           <h1 className="wv-title">Vote on your phone</h1>

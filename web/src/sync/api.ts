@@ -2,12 +2,17 @@
 import { nanoid } from 'nanoid';
 import {
   HEADER_SCENE_KEY,
+  type AdminAiResponse,
   type AdminExport,
   type AdminLoginResponse,
   type AdminMeResponse,
   type AdminVoteResponse,
+  type AiJobResponse,
+  type AiRequest,
+  type AiStartResponse,
   type ApiError as ApiErrorBody,
   type Ballot,
+  type JoinInfoResponse,
   type JoinResponse,
   type Layer,
   type Op,
@@ -148,7 +153,9 @@ async function requestInner<T>(
 const enc = encodeURIComponent;
 
 export const api = {
-  join: (nickname: string) => request<JoinResponse>('/api/join', { method: 'POST', body: { nickname } }),
+  joinInfo: () => request<JoinInfoResponse>('/api/join'),
+  /** 401 pin_required / wrong_pin when the server has a user PIN. */
+  join: (nickname: string, pin?: string) => request<JoinResponse>('/api/join', { method: 'POST', body: { nickname, ...(pin ? { pin } : {}) } }),
 
   setBase: (sceneId: string, key: string, baseId: string) =>
     request<SetBaseResponse>(`/api/scenes/${enc(sceneId)}/base`, { method: 'POST', key, body: { baseId } }),
@@ -166,6 +173,11 @@ export const api = {
 
   setItemStatus: (itemId: string, key: string, status: string | null) =>
     request<{ ok: boolean }>(`/api/items/${enc(itemId)}/status`, { method: 'POST', key, body: { status } }),
+
+  /** Starts a generation of the built-in AI; poll aiJob for the result. */
+  aiStart: (sceneId: string, key: string, req: AiRequest) =>
+    request<AiStartResponse>(`/api/scenes/${enc(sceneId)}/ai`, { method: 'POST', key, body: req }),
+  aiJob: (sceneId: string, key: string, jobId: string) => request<AiJobResponse>(`/api/scenes/${enc(sceneId)}/ai/${enc(jobId)}`, { key }),
 
   pollWall: (since: number, signal?: AbortSignal) => request<WallPollResponse>(`/api/wall?since=${since}`, { signal }),
 
@@ -187,6 +199,9 @@ export const api = {
     /** Clears every ballot (voting state is untouched). */
     voteReset: () => request<{ ok: boolean; ballotCount: number }>('/api/admin/vote/reset', { method: 'POST', body: {} }),
     results: () => request<ResultsResponse>('/api/admin/results'),
+    /** The built-in AI: state and how many generations were used. */
+    ai: () => request<AdminAiResponse>('/api/admin/ai'),
+    setAi: (on: boolean) => request<AdminAiResponse>('/api/admin/ai', { method: 'POST', body: { on } }),
     exportAll: () => request<AdminExport>('/api/admin/export'),
   },
 };

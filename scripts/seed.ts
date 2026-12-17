@@ -28,7 +28,7 @@ const SCENES: { nick: string; base: string; stickers: string[] }[] = [
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
 for (const [si, s] of SCENES.entries()) {
-  const join = await call<{ scene: { id: string }; key: string }>('POST', '/api/join', { nickname: s.nick });
+  const join = await call<{ scene: { id: string }; key: string }>('POST', '/api/join', { nickname: s.nick, pin: process.env.USER_PIN });
   const { id } = join.scene;
   await call('POST', `/api/scenes/${id}/base`, { baseId: s.base }, join.key);
   const ops = s.stickers.map((sticker, i) => ({

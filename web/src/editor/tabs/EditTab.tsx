@@ -10,6 +10,7 @@ import { ItemProblem } from '../ai/parts';
 import '../ai/ai.css';
 import { flipH, flipV, moveToLayer, updateItem } from '../actions';
 import { LAYER_NAMES, itemName } from '../stickers';
+import { SketchAi } from '../ai/SketchAi';
 import { SketchHint } from './SketchHint';
 import { TiltControls } from './TiltControls';
 
@@ -48,9 +49,10 @@ export function EditTab() {
     return (
       <div className="ed-edit ed-edit--sketch" aria-disabled={readOnly || undefined}>
         <div className="ed-edit-title">
-          Magic box <span>· waiting for your AI agent</span>
+          Magic box <span>· waiting for the AI</span>
         </div>
         <SketchHint id={item.id} multiline />
+        <SketchAi id={item.id} />
         <TiltControls item={item} />
       </div>
     );
