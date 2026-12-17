@@ -1,4 +1,4 @@
-// The phone/laptop editor (docs/spec/product.md). Prototypes: PhonePortrait.dc.html, PhoneLandscape.dc.html.
+// The phone/laptop editor (docs/spec/product.md).
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { STAGE_H, STAGE_W } from '@shared';
 import { useSession, type PhoneSession } from '../session';

@@ -50,7 +50,7 @@ async function editor(n: number) {
   const nick = `loadtest-${n}`;
   const cid = `lt-client-${n}`;
   await sleep(Math.random() * 3000); // spread the start
-  const j = await call('join', 'POST', '/api/join', { body: { nickname: nick }, cid });
+  const j = await call('join', 'POST', '/api/join', { body: { nickname: nick, pin: process.env.USER_PIN }, cid });
   if (!j.json?.scene) return;
   const id: string = j.json.scene.id;
   const key: string = j.json.key;

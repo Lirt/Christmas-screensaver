@@ -73,7 +73,7 @@ export function StatusSummary({ nickname }: { nickname: string }) {
   );
 }
 
-/** The editor's top-left corner pill: avatar initial, nickname, save status (PhonePortrait.dc.html). */
+/** The editor's top-left corner pill: avatar initial, nickname, save status. */
 export function StatusPill({ nickname, status, pendingCount, className, style }: StatusPillProps) {
   const live = useSyncStatus();
   const st = status ?? live.status;

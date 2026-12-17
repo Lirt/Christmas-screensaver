@@ -165,7 +165,7 @@ async function sessionScript(s: { nickname: string; sceneId: string; key: string
 
 async function pickerScene(): Promise<SceneRef> {
   // A scene with no base: the phone shows the base picker (join flow step 2).
-  const res = await fetch(BASE + '/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nickname: 'perf-picker' }) });
+  const res = await fetch(BASE + '/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nickname: 'perf-picker', pin: process.env.USER_PIN }) });
   const j = (await res.json()) as { scene: { id: string }; key: string };
   return { nickname: 'perf-picker', sceneId: j.scene.id, key: j.key, baseId: '' };
 }

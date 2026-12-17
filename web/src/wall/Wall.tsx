@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { WALL_UPDATED_GLOW_MS, WALL_POLL_MS } from '@shared';
 import { SandboxPause } from '../sandbox';
 import { useWallFeed } from '../sync';
-import { AdminPinDialog } from './adminAccess';
+import { joinUrlWithPin } from '../join/userPin';
+import { AdminPinDialog, useAdminAccess } from './adminAccess';
 import { AutoTour } from './AutoTour';
 import { WallDataContext, type WallData } from './context';
 import { FocusView } from './FocusView';
@@ -32,6 +33,7 @@ export function Wall({ onOpenVoting }: { onOpenVoting?: () => void }) {
   const surprise = useWallStore((s) => s.surprise);
   const removed = useWallStore((s) => s.removed);
   const u = useWallUnit();
+  const userPin = useAdminAccess((s) => s.userPin);
 
   // "now" only moves while a glow is running (one timeout to the next expiry).
   const [now, setNow] = useState(() => Date.now());
@@ -76,9 +78,9 @@ export function Wall({ onOpenVoting }: { onOpenVoting?: () => void }) {
       shown: scenes.filter((w) => !!w.scene.baseId && !isHidden(w.scene.id)),
       isHidden,
       isUpdated,
-      joinUrl: feed.publicUrl || location.origin,
+      joinUrl: joinUrlWithPin(feed.publicUrl || location.origin, userPin),
     };
-  }, [feed, hideOverride, hideToggledAt, removed, now]);
+  }, [feed, hideOverride, hideToggledAt, removed, now, userPin]);
 
   // Esc: stop the tour, or leave the focus view.
   useEffect(() => {

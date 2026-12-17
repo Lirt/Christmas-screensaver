@@ -1,4 +1,4 @@
-/* Admin wall (ToyWall.dc.html). Everything is sized in --u: 1px at 1280x720, 1.5px at 1920x1080 (set by <Wall/>). */
+/* Admin wall. Everything is sized in --u: 1px at 1280x720, 1.5px at 1920x1080 (set by <Wall/>). */
 
 .wall,
 .wall-tour {
@@ -263,6 +263,20 @@
   font-size: calc(11 * var(--u));
   font-weight: 800;
   color: var(--navy);
+}
+
+.wall-menu__ai {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(6 * var(--u));
+  padding: calc(4 * var(--u)) calc(6 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: var(--field);
+  font-size: calc(12 * var(--u));
+  font-weight: 800;
+  color: var(--navy);
+  flex-shrink: 0;
 }
 
 /* ---------- grid + tiles ---------- */
@@ -578,6 +592,13 @@
   font-family: var(--font-head);
   font-size: calc(20 * var(--u));
   line-height: 1;
+}
+
+.wall-qr-corner__pin {
+  font-size: calc(14 * var(--u));
+  font-weight: 800;
+  line-height: 1;
+  color: var(--ink-2);
 }
 
 /* ---------- misc ---------- */

@@ -45,6 +45,19 @@ export const MAX_NAME_CHARS = 60;
 export const MAX_STATUS_CHARS = 200;
 /** Description (`hint`) of a magic-pen sketch, written for the user's AI agent. */
 export const MAX_SKETCH_HINT_CHARS = 1500;
+/** What the user types for the built-in AI ("Text" tab of Tixy / Code, the description of a sketch). */
+export const MAX_AI_PROMPT_CHARS = MAX_SKETCH_HINT_CHARS;
+/** Defaults of AI_MAX_PER_SCENE, AI_MAX_TOTAL and AI_MAX_PARALLEL (server/config.ts). */
+export const AI_DEFAULT_PER_SCENE = 50;
+export const AI_DEFAULT_TOTAL = 1000;
+export const AI_DEFAULT_PARALLEL = 8;
+/** Generations of one scene running at the same time (a team shares a scene). */
+export const AI_PARALLEL_PER_SCENE = 3;
+/** The server gives up on the AI service after this long. */
+export const AI_TIMEOUT_MS = 180_000;
+/** How long a finished generation waits for the phone to fetch it. */
+export const AI_JOB_TTL_MS = 15 * 60_000;
+export const AI_POLL_MS = 1500;
 export const MAX_ITEM_SIZE = 4000;
 export const MAX_EFFECTS = 6;
 
@@ -100,6 +113,13 @@ export const ADMIN_PIN_LOCK_MS = 60_000;
  *  (except holders of a valid admin cookie) for ADMIN_PIN_LOCK_MS. */
 export const ADMIN_PIN_GLOBAL_MAX_TRIES = 50;
 export const ADMIN_PIN_GLOBAL_WINDOW_MS = 10 * 60_000;
+
+/** USER_PIN (server/config.ts): what people type to join when they did not scan the QR code. */
+export const USER_PIN_RE = /^\d{8}$/;
+/** Wrong user PINs per minute, from one IP (the venue is one) and from everyone, before PIN checks pause. */
+export const USER_PIN_MAX_TRIES_PER_IP = 30;
+export const USER_PIN_MAX_TRIES = 60;
+export const USER_PIN_WINDOW_MS = 60_000;
 
 export const SCENE_KEY_LENGTH = 16;
 export const HEADER_SCENE_KEY = 'X-Scene-Key';

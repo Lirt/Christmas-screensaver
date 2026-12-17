@@ -10,6 +10,7 @@ import {
   EDITOR_POLL_MS,
   FLUSH_DEBOUNCE_MS,
   MAX_OPS_PER_REQUEST,
+  type AiInfo,
   type Item,
   type ItemPatch,
   type Op,
@@ -46,6 +47,8 @@ export interface SceneSyncState {
   rev: number;
   voteState: VoteState;
   agentAt: number | null;
+  /** The built-in AI: on or not, generations left. null until the first poll. */
+  ai: AiInfo | null;
   status: SyncStatus;
   /** Ops kept on this device, not yet acknowledged by the server. */
   pendingCount: number;
@@ -66,6 +69,7 @@ const initial: SceneSyncState = {
   rev: 0,
   voteState: 'closed',
   agentAt: null,
+  ai: null,
   status: 'saved',
   pendingCount: 0,
   lastError: null,
@@ -460,6 +464,7 @@ function applyPoll(s: Session, res: ScenePollResponse, full: boolean) {
     rev: res.rev,
     voteState: res.voteState,
     agentAt: res.scene.agentAt,
+    ai: st.ai && st.ai.state === res.ai?.state && st.ai.left === res.ai.left ? st.ai : (res.ai ?? null),
     loaded: true,
   });
   scheduleCacheSave(s);

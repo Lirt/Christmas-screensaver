@@ -732,3 +732,51 @@
 [data-layout='landscape'] .ai-subs button {
   height: 30px;
 }
+
+/* built-in AI: Text | Code tabs, the wish box, its button and status line */
+.ai-sec > .ai-mode {
+  flex: none;
+}
+.ai-mode button {
+  height: 30px;
+}
+.ai-wish {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.ai-wish .ai-go {
+  flex: 1 1 auto;
+}
+.ai-go--wish:not(:disabled) {
+  background: var(--yellow);
+  color: var(--navy);
+  box-shadow: 0 4px 0 var(--yellow-shadow);
+}
+/* Tixy / Code: the button sits beside the box, so the preview below stays near */
+.ai-wish--row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 8px;
+}
+.ai-wish--row > .ai-text {
+  resize: none;
+}
+.ai-wish--row .ai-go {
+  height: auto;
+  min-width: 108px;
+  margin-bottom: 4px;
+}
+.ai-wish--row > [role='status'] {
+  grid-column: 1 / -1;
+}
+/* landscape phones: the panel is too narrow for both */
+@container (max-width: 250px) {
+  .ai-wish--row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ai-wish--row .ai-go {
+    height: 40px;
+  }
+}

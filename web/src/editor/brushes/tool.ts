@@ -22,7 +22,7 @@ const SKETCH_JOIN_MS = 2000;
 const SKETCH_JOIN_DIST = 50;
 const SKETCH_MIN_W = 380;
 const SKETCH_MIN_H = 280;
-/** Extra room under the strokes for the "Ask your AI to make it nice" label. */
+/** Extra room under the strokes for the "Make it nice with AI" label. */
 const SKETCH_PAD = { l: 30, t: 30, r: 30, b: 70 };
 /** Points over all strokes of a sketch. The server limit (4000) also counts the first stroke again in `points`. */
 const SKETCH_MAX_POINTS = 2000;

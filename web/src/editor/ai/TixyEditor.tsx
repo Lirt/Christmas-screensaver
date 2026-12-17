@@ -2,7 +2,7 @@
 // sub-tab (TixyItemEditor below: bound to the selected item, every change goes to it at once, no buttons).
 // One expression (t, i, x, y) drives a grid of LEDs: examples, grid size, shape, two colours, live preview.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { MAX_TIXY_EXPR_CHARS, TIXY_SHAPES, type ItemPatch, type TixyItem, type TixyShape } from '@shared';
+import { MAX_TIXY_EXPR_CHARS, TIXY_SHAPES, type AiTixy, type ItemPatch, type TixyItem, type TixyShape } from '@shared';
 import { Icon } from '../../ui';
 import { useSceneStore } from '../../sync';
 import { useEditor } from '../editorStore';
@@ -10,6 +10,8 @@ import { updateItem } from '../actions';
 import { SWATCHES, TIXY_EXAMPLES, tixyBox, type TixyExample } from './examples';
 import { SandboxPreview } from './Preview';
 import { ItemProblem } from './parts';
+import { AiPrompt, ModeTabs, type TextMode } from './AiPrompt';
+import { problemOf, setGen, startGen, useGen } from './genStore';
 import { liveUndo, useLiveText } from './live';
 
 const SHAPE_NAMES: Record<TixyShape, string> = { dot: 'Dot', square: 'Square', star: 'Star', flake: 'Flake', bulb: 'Bulb' };
@@ -124,6 +126,11 @@ export interface TixyControlsProps {
   onLook: (p: Partial<TixyLook>) => void;
   /** Columns / rows sliders (continuous while dragging). */
   onGrid: (p: Partial<Pick<TixyLook, 'cols' | 'rows'>>) => void;
+  /** "Text" (the wish box) or "Formula" (the text box). */
+  mode: TextMode;
+  onMode: (m: TextMode) => void;
+  /** The wish box. */
+  wish: ReactNode;
   /** Focus / blur of the formula box. */
   textProps?: { onFocus: () => void; onBlur: () => void };
 }
@@ -135,6 +142,8 @@ export function TixyControls(p: TixyControlsProps) {
   const previewBox = tixyBox(look.cols, look.rows);
   return (
     <div className="ai-sec">
+      <ModeTabs mode={p.mode} codeLabel="Formula" onMode={p.onMode} />
+      {p.mode === 'text' ? p.wish : null}
       <div className="ai-top">
         <div className="ai-top-left">
           {p.action}
@@ -183,26 +192,30 @@ export function TixyControls(p: TixyControlsProps) {
       </div>
       {p.notice}
 
-      <textarea
-        className="ai-text ai-text--code"
-        value={expr}
-        onChange={(e) => p.onExpr(e.target.value)}
-        {...p.textProps}
-        readOnly={p.disabled}
-        rows={3}
-        spellCheck={false}
-        autoCapitalize="off"
-        autoCorrect="off"
-        aria-label="Tixy expression"
-        placeholder="sin(t + x/3) * cos(y/3 + t)"
-        data-testid="tixy-box"
-      />
-      <div className="ai-meta">
-        <span className={tooLong ? 'ai-error' : undefined}>
-          {expr.length} / {MAX_TIXY_EXPR_CHARS}
-        </span>
-        <span>t time · i index · x column · y row</span>
-      </div>
+      {p.mode === 'code' ? (
+        <>
+          <textarea
+            className="ai-text ai-text--code"
+            value={expr}
+            onChange={(e) => p.onExpr(e.target.value)}
+            {...p.textProps}
+            readOnly={p.disabled}
+            rows={3}
+            spellCheck={false}
+            autoCapitalize="off"
+            autoCorrect="off"
+            aria-label="Tixy expression"
+            placeholder="sin(t + x/3) * cos(y/3 + t)"
+            data-testid="tixy-box"
+          />
+          <div className="ai-meta">
+            <span className={tooLong ? 'ai-error' : undefined}>
+              {expr.length} / {MAX_TIXY_EXPR_CHARS}
+            </span>
+            <span>t time · i index · x column · y row</span>
+          </div>
+        </>
+      ) : null}
 
       <div className="ai-pair">
         <label className="ed-slider">
@@ -217,6 +230,8 @@ export function TixyControls(p: TixyControlsProps) {
     </div>
   );
 }
+
+const lookOf = (t: TixyLook): TixyLook => ({ cols: t.cols, rows: t.rows, shape: t.shape, colors: t.colors });
 
 /** The example a formula comes from (the Effect select shows it), or null. */
 const exampleOf = (expr: string) => TIXY_EXAMPLES.find((e) => e.expr === expr) ?? null;
@@ -240,15 +255,33 @@ export function TixyItemEditor({ item }: { item: TixyItem }) {
     updateItem(item.id, fields, run ? liveUndo(item.id) : undefined);
   };
 
+  const slot = `item:${item.id}`;
+  const result = useGen(slot).result;
+  const [mode, setMode] = useState<TextMode>('text');
+  /** An AI answer on its way through the preview: its look goes to the item together with its formula. */
+  const fromAi = useRef<AiTixy | null>(null);
+
   const live = useLiveText(d.expr, (expr) => {
     if (!expr.trim() || expr.length > MAX_TIXY_EXPR_CHARS) return;
     const cur = useSceneStore.getState().items[item.id];
     if (cur?.kind !== 'tixy') return;
+    const ai = fromAi.current?.expr === expr ? fromAi.current : null;
+    fromAi.current = null;
     // Tixy things are named after their example; an edited formula is a "Custom tixy" (an agent's own name stays).
     const ex = exampleOf(cur.data.expr);
     const name = ex && ex.name === cur.data.name ? 'Custom tixy' : cur.data.name;
-    write({ expr, name }, true);
+    write({ expr, name, ...(ai ? lookOf(ai) : {}) }, true);
   });
+  // The AI answered (maybe while this tab was closed): like typing it, so broken formulas never reach the scene.
+  useEffect(() => {
+    if (result?.kind !== 'tixy' || readOnly) return; // voting: the answer waits
+    setGen(slot, { result: null });
+    if (result.expr === d.expr) return write(lookOf(result), true);
+    fromAi.current = result;
+    live.setDraft(result.expr);
+    live.runNow();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result, readOnly]);
   const tooLong = live.draft.length > MAX_TIXY_EXPR_CHARS;
   const empty = !live.draft.trim();
 
@@ -260,6 +293,21 @@ export function TixyItemEditor({ item }: { item: TixyItem }) {
       look={{ cols: d.cols, rows: d.rows, shape: d.shape, colors: d.colors }}
       example={exampleOf(live.draft)?.id ?? null}
       disabled={readOnly}
+      mode={mode}
+      onMode={setMode}
+      wish={
+        <AiPrompt
+          slot={slot}
+          placeholder="Change it: make it blue, slower, more snow..."
+          onGo={(prompt) =>
+            void startGen(slot, {
+              kind: 'tixy',
+              prompt,
+              current: { expr: tooLong || empty ? d.expr : live.draft, ...lookOf(d), problem: problemOf(live.broken ? live.status : item.status) },
+            })
+          }
+        />
+      }
       onStatus={live.onStatus}
       onExpr={live.setDraft}
       onExample={(e) => write({ name: e.name, expr: e.expr, cols: e.cols, rows: e.rows, shape: e.shape, colors: e.colors }, false)}
@@ -275,7 +323,7 @@ export function TixyItemEditor({ item }: { item: TixyItem }) {
               Not working yet, so the scene keeps the last formula that worked.
             </div>
           ) : (
-            <ItemProblem status={item.status} what={`"${d.name}" in the scene`} hint="Change the formula below: it updates as you type." />
+            <ItemProblem status={item.status} what={`"${d.name}" in the scene`} hint="Change the formula or ask the AI to fix it." />
           )}
         </>
       }

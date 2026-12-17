@@ -1,4 +1,4 @@
-// The three places and their medal colours (docs/spec/design.md, VoteFlow.dc.html).
+// The three places and their medal colours (docs/spec/design.md).
 export interface Rank {
   /** 0-based slot: 0 = 1st. */
   slot: 0 | 1 | 2;

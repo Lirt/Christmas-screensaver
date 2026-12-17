@@ -1,7 +1,7 @@
 import { Icon } from '../ui';
 import { useWallData } from './context';
 import { useAdminVote } from '../vote/wall';
-import { useRequireAdmin } from './adminAccess';
+import { useAdminAccess, useRequireAdmin } from './adminAccess';
 import { voteButtonLabel } from './wallActions';
 import { useWallStore } from './wallStore';
 
@@ -10,7 +10,8 @@ import { useWallStore } from './wallStore';
  * Hook points: `onOpenVoting` (see wallActions.ts) and the `surprise` flag (wallStore.ts).
  */
 export function WallTitleBar({ onOpenVoting }: { onOpenVoting: () => void }) {
-  const { shown } = useWallData();
+  const { shown, feed } = useWallData();
+  const pinMissing = useAdminAccess((s) => s.admin === false && !s.userPin) && feed.pinRequired;
   const voteState = useAdminVote().state;
   const startTour = useWallStore((s) => s.startTour);
   const focusId = useWallStore((s) => s.focusId);
@@ -23,6 +24,11 @@ export function WallTitleBar({ onOpenVoting }: { onOpenVoting: () => void }) {
   return (
     <header className="wall-title">
       <h1 className="wall-title__text">Christmas Wall</h1>
+      {pinMissing ? (
+        <button type="button" className="wall-btn wall-btn--red" title="The QR code lets people in without typing the PIN once you log in" onClick={() => run(() => {})}>
+          Log in to put the PIN in the QR code
+        </button>
+      ) : null}
       {/* Always there; only enabled while a scene is focused (Esc does the same). */}
       <button type="button" className="wall-btn wall-btn--white" disabled={!focusId} onClick={() => focus(null)}>
         <Icon name="back" size={14} strokeWidth={2.6} />

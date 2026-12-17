@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS svgs     (item_id TEXT, rev INTEGER, body TEXT, PRIMA
 CREATE TABLE IF NOT EXISTS ops_seen (op_id TEXT PRIMARY KEY, at INTEGER);
 CREATE TABLE IF NOT EXISTS ballots  (scene_id TEXT PRIMARY KEY, first TEXT NOT NULL, second TEXT, third TEXT, updated_at INTEGER);
 CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT);
+CREATE TABLE IF NOT EXISTS ai_usage (scene_id TEXT PRIMARY KEY, n INTEGER NOT NULL);
 
 CREATE INDEX IF NOT EXISTS idx_items_scene_rev ON items(scene_id, rev);
 CREATE INDEX IF NOT EXISTS idx_scenes_rev ON scenes(rev);

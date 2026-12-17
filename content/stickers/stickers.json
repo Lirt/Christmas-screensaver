@@ -1940,6 +1940,52 @@
     "defaultWidth": 340
   },
   {
+    "id": "round-carpet",
+    "name": "Round carpet",
+    "tags": [
+      "carpet",
+      "rug",
+      "mat",
+      "round",
+      "floor",
+      "room",
+      "star",
+      "cozy"
+    ],
+    "sk": [
+      "koberec",
+      "okrúhly koberec",
+      "koberček",
+      "predložka"
+    ],
+    "category": "Decor",
+    "defaultWidth": 520
+  },
+  {
+    "id": "snowflake-carpet",
+    "name": "Snowflake carpet",
+    "tags": [
+      "carpet",
+      "rug",
+      "mat",
+      "fringe",
+      "floor",
+      "room",
+      "snowflake",
+      "nordic",
+      "cozy"
+    ],
+    "sk": [
+      "koberec",
+      "koberček",
+      "predložka",
+      "strapce",
+      "snehová vločka"
+    ],
+    "category": "Decor",
+    "defaultWidth": 520
+  },
+  {
     "id": "rocking-horse",
     "name": "Rocking horse",
     "tags": [

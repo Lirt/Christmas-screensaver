@@ -10,6 +10,8 @@ import { PinScreen } from './PinScreen';
 interface AccessState {
   /** null = not known yet (first `GET /api/admin/me` pending). */
   admin: boolean | null;
+  /** The user PIN for the QR code. Kept when the cookie runs out: the code on the screen must go on working. */
+  userPin?: string;
   asking: boolean;
   pending: { action: () => void; cancel?: () => void } | null;
 }
@@ -39,6 +41,7 @@ export function adminLost(e: unknown): boolean {
 function granted() {
   const p = useAdminAccess.getState().pending;
   set({ admin: true, asking: false, pending: null });
+  loadMe();
   p?.action();
 }
 
@@ -53,22 +56,25 @@ export function useRequireAdmin(): (action: () => void) => void {
   return useCallback((action: () => void) => requireAdmin(action), []);
 }
 
-/** Learns whether this browser is already admin (retries while the server is unreachable). */
+/** Asks whether this browser is admin, and for the user PIN (retries while the server is unreachable). Returns stop(). */
+function loadMe(): () => void {
+  let dead = false;
+  const check = () =>
+    api.admin
+      .me()
+      .then((r) => !dead && set({ admin: !!r.admin, ...(r.userPin ? { userPin: r.userPin } : {}) }))
+      .catch(() => {
+        if (!dead) setTimeout(check, 2000);
+      });
+  void check();
+  return () => {
+    dead = true;
+  };
+}
+
+/** Learns whether this browser is already admin. */
 export function useAdminBootstrap(): void {
-  useEffect(() => {
-    let dead = false;
-    const check = () =>
-      api.admin
-        .me()
-        .then((r) => !dead && set({ admin: !!r.admin }))
-        .catch(() => {
-          if (!dead) setTimeout(check, 2000);
-        });
-    void check();
-    return () => {
-      dead = true;
-    };
-  }, []);
+  useEffect(() => loadMe(), []);
 }
 
 /** The PIN screen as a modal over the wall, with a close button (Esc too). */

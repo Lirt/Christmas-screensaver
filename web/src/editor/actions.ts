@@ -6,6 +6,7 @@ import {
   LAYERS,
   MAX_ITEMS_PER_SCENE,
   MAX_ITEM_SIZE,
+  MAX_NAME_CHARS,
   MAX_TILT,
   STAGE_H,
   STAGE_W,
@@ -72,7 +73,9 @@ type InverseOp =
   | { type: 'patch'; id: string; fields: ItemPatch }
   | { type: 'delete'; id: string }
   /** Re-create a deleted item. Ids are tombstoned on the server, so it comes back under a new id. */
-  | { type: 'restore'; item: Item };
+  | { type: 'restore'; item: Item }
+  /** Put a whole item back under its own id (its kind changed: sketch <-> svg). `svg` = the markup of an svg item. */
+  | { type: 'replace'; item: Item; svg?: string };
 
 interface UndoEntry {
   ops: InverseOp[];
@@ -128,7 +131,7 @@ export function clearHistory() {
 function remapId(from: string, to: string) {
   for (const e of [...stack, ...redoStack])
     for (const op of e.ops) {
-      if (op.type === 'restore') {
+      if (op.type === 'restore' || op.type === 'replace') {
         if (op.item.id === from) op.item = { ...op.item, id: to } as Item;
       } else if (op.id === from) op.id = to;
     }
@@ -141,6 +144,7 @@ function remapId(from: string, to: string) {
  *   patch   -> patch back to the values the fields have right now
  *   delete  -> restore the item as it is right now (a new id: deleted ids stay tombstoned on the server)
  *   restore -> delete the re-created item
+ *   replace -> replace it back with the item as it is right now
  */
 async function applyEntry(entry: UndoEntry): Promise<UndoEntry | null> {
   const mirror: InverseOp[] = [];
@@ -157,6 +161,16 @@ async function applyEntry(entry: UndoEntry): Promise<UndoEntry | null> {
       mirror.push({ type: 'restore', item: now });
       deleteItem(op.id);
       if (editor().selectedId === op.id) editor().select(null);
+    } else if (op.type === 'replace') {
+      const now = cur[op.item.id];
+      if (!now) continue;
+      const svg = now.kind === 'svg' ? ((await fetchSvgMarkup(now)) ?? undefined) : undefined;
+      if (now.kind === 'svg' && svg == null) {
+        editor().showToast('Could not take that back yet. Try again in a moment');
+        continue;
+      }
+      mirror.push({ type: 'replace', item: now, svg });
+      putItem(withoutRev(op.item), op.svg != null ? { svg: op.svg } : undefined);
     } else {
       const old = op.item;
       const id = nanoid();
@@ -339,6 +353,24 @@ function pick(item: Item, keys: (keyof ItemPatch)[]): ItemPatch {
   if ('tiltX' in out && out.tiltX === undefined) out.tiltX = 0;
   if ('tiltY' in out && out.tiltY === undefined) out.tiltY = 0;
   return out as ItemPatch;
+}
+
+/** An item as it goes into a put: the server sets `rev`. */
+function withoutRev(item: Item): Item {
+  const { rev: _rev, ...rest } = item;
+  void _rev;
+  return rest as Item;
+}
+
+/** A magic-pen sketch becomes a picture: same id, box, layer, order, tilt and effects. One undo step brings the sketch back. */
+export function replaceSketch(id: string, svg: string): boolean {
+  if (!canEdit()) return false;
+  const cur = items()[id];
+  if (cur?.kind !== 'sketch') return false;
+  const name = (cur.data.hint?.trim() || 'My drawing').slice(0, MAX_NAME_CHARS);
+  putItem({ ...withoutRev(cur), kind: 'svg', data: { name, svgRev: 0 } } as Item, { svg });
+  record([{ type: 'replace', item: cur }]);
+  return true;
 }
 
 export function removeItem(id: string): void {

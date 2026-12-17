@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { BASES_INDEX_URL, LAYERS, NICKNAME_MAX, NICKNAME_MIN, NICKNAME_RE, baseLayerUrl, cleanNickname, type Item, type JoinResponse } from '@shared';
+import { BASES_INDEX_URL, LAYERS, NICKNAME_MAX, NICKNAME_MIN, NICKNAME_RE, USER_PIN_RE, baseLayerUrl, cleanNickname, type Item, type JoinResponse } from '@shared';
 import { useSession } from '../session';
 import { api, ApiError } from '../sync/api';
 import { forgetSceneLocal } from '../sync/store';
@@ -8,11 +8,12 @@ import { stillSrc } from '../stage/svgInfo';
 import { Icon, Sheet, ToyButton, InstallOffer } from '../ui';
 import { loadEditor, loadPhoneVote, prefetchWhenIdle } from '../lazy';
 import { randomNickname } from './nicknames';
+import { setUserPin, useUserPin } from './userPin';
 import { Logo } from './Logo';
 import './join.css';
 
 /**
- * Join flow (docs/spec/product.md, prototype design/prototypes/JoinFlow.dc.html).
+ * Join flow (docs/spec/product.md).
  *   no session           -> nickname screen (+ "name already has a scene" sheet)
  *   session, no baseId   -> base scene picker
  * App.tsx shows the editor as soon as the session has a baseId.
@@ -41,7 +42,7 @@ const FALLBACK_BASES: BaseInfo[] = [
   { id: 'snowfield', name: 'Snowfield' },
 ];
 
-/** Short card captions from the prototype. */
+/** Short card captions, for when bases/index.json has no `blurb`. */
 const BASE_BLURB: Record<string, string> = {
   village: 'Roofs and chimneys',
   forest: 'Night pines, frozen lake',
@@ -58,7 +59,7 @@ function useBases(): BaseInfo[] {
       .then((list: unknown) => {
         if (!alive || !Array.isArray(list)) return;
         const ok = list.filter((b): b is BaseInfo => !!b && typeof b.id === 'string' && typeof b.name === 'string');
-        // Prototype order first (village, forest, workshop, snowfield), unknown bases after.
+        // These four first (village, forest, workshop, snowfield), unknown bases after.
         const rank = (id: string) => {
           const n = FALLBACK_BASES.findIndex((b) => b.id === id);
           return n < 0 ? 99 : n;
@@ -172,6 +173,7 @@ function SwapPreview({ baseId, label, className }: { baseId: string | null; labe
 
 function errorText(e: unknown): string {
   if (e instanceof ApiError) {
+    if (e.code === 'pin_required' || e.code === 'wrong_pin' || e.code === 'pin_locked') return e.message;
     if (e.isNetwork) return "Can't reach the server. Check your Wi-Fi and tap the button to try again.";
     if (e.status === 400) return e.message && !/^HTTP \d+$/.test(e.message) ? e.message : 'That nickname does not work. Try another one.';
     if (e.status === 401 || e.status === 403 || e.status === 404)
@@ -221,9 +223,26 @@ function NicknameStep() {
   const [error, setError] = useState<string | null>(null);
   const [team, setTeam] = useState<{ res: JoinResponse; items: Item[] | null } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  // The PIN field shows only to people who came without the QR code (or with an old PIN) to a server that wants one.
+  const pin = useUserPin((s) => s.pin);
+  const [askPin, setAskPin] = useState(false);
+  const [typedPin, setTypedPin] = useState('');
+  const pinRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (pin) return setAskPin(false); // also: scanned the code while this page was open
+    let alive = true;
+    api
+      .joinInfo()
+      .then((r) => alive && r.pinRequired && setAskPin(true))
+      .catch(() => {}); // the join call itself says it when a PIN is missing
+    return () => {
+      alive = false;
+    };
+  }, [pin]);
+  const typed = typedPin.replace(/\s+/g, '');
 
   const problem = validateNickname(name);
-  const valid = cleanNickname(name).length > 0 && problem === null;
+  const valid = cleanNickname(name).length > 0 && problem === null && (!askPin || USER_PIN_RE.test(typed));
 
   const submit = async (e?: FormEvent) => {
     e?.preventDefault();
@@ -231,7 +250,9 @@ function NicknameStep() {
     setBusy(true);
     setError(null);
     try {
-      const res = await api.join(cleanNickname(name));
+      const usePin = askPin ? typed : pin;
+      const res = await api.join(cleanNickname(name), usePin ?? undefined);
+      if (askPin) setUserPin(typed);
       if (res.isNew) {
         setSession({ nickname: res.scene.nickname, sceneId: res.scene.id, key: res.key, baseId: res.scene.baseId, tipsSeen: false });
         return;
@@ -244,6 +265,11 @@ function NicknameStep() {
         .catch(() => {});
     } catch (err) {
       setError(errorText(err));
+      if (err instanceof ApiError && (err.code === 'pin_required' || err.code === 'wrong_pin')) {
+        setUserPin(null);
+        setAskPin(true);
+        setTimeout(() => pinRef.current?.select(), 0);
+      }
     } finally {
       setBusy(false);
     }
@@ -265,7 +291,7 @@ function NicknameStep() {
 
   const showProblem = touched && problem;
   return (
-    <main className={`bg-phone join-screen join-screen--nick`}>
+    <main className={`bg-phone join-screen join-screen--nick${askPin ? ' join-screen--pin' : ''}`}>
       <div className="join-body join-body--nick">
         <div className="join-col">
           <Header />
@@ -311,6 +337,31 @@ function NicknameStep() {
                 }}
               />
             </div>
+            {askPin ? (
+              <>
+                <label htmlFor="user-pin" className="join-label join-label--pin">
+                  PIN from the big screen
+                </label>
+                <div className="join-nickrow">
+                  <input
+                    id="user-pin"
+                    ref={pinRef}
+                    className="join-input join-input--pin"
+                    value={typedPin}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    maxLength={11}
+                    enterKeyHint="go"
+                    placeholder="1234 5678"
+                    aria-describedby="nick-msg"
+                    onChange={(e) => {
+                      setTypedPin(e.target.value.replace(/[^\d ]/g, ''));
+                      setError(null);
+                    }}
+                  />
+                </div>
+              </>
+            ) : null}
             <div id="nick-msg" className="join-msg" role="status" aria-live="polite">
               {showProblem ? (
                 <span className="join-msg__bad">{problem}</span>
@@ -321,7 +372,7 @@ function NicknameStep() {
               ) : (
                 <span className="join-msg__hint">
                   <TeamIcon />
-                  Same nickname = Same team/scene
+                  {askPin ? 'Or scan the QR code: no PIN needed' : 'Same nickname = Same team/scene'}
                 </span>
               )}
               {showProblem && error ? <span className="join-msg__bad"> {error}</span> : null}

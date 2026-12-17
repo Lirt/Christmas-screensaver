@@ -1,4 +1,4 @@
-// Navy toolbar next to the selected item (PhonePortrait.dc.html): effects, forward, back, duplicate, delete.
+// Navy toolbar next to the selected item: effects, forward, back, duplicate, delete.
 import { useSceneStore } from '../sync';
 import { useEditor } from './editorStore';
 import { bringForward, duplicateItem, removeItem, sendBackward } from './actions';

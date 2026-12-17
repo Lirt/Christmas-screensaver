@@ -1,6 +1,5 @@
 // MCP server (docs/spec/architecture.md): POST /mcp/:key, stateless Streamable HTTP.
 // Also serves GET /api/scenes/:id/prompt (the "Copy AI prompt" text, built in agent-text.ts).
-import vm from 'node:vm';
 import type { Express, NextFunction, Request, Response } from 'express';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
@@ -33,8 +32,11 @@ import {
   guide,
   itemName,
   nearestAnchor,
+  sketchPathD,
+  strokesOf,
 } from './agent-text';
 import type { PromptType } from './agent-text';
+import { checkCode, checkTixy } from './code-check';
 import { getBase, getSticker, searchStickers, listStickers, stickerAspect, svgAspect } from './content';
 import { RateLimitedError, applyOps, getScene, getSceneByKey, getSceneItems, newItemId, nextZ, touchAgent } from './ops';
 import { editingOpen, getPickedLayer, getVoteState, requireSceneKey } from './state';
@@ -118,49 +120,6 @@ function normaliseAt(at: unknown): At {
     return s;
   }
   return at as At;
-}
-
-// ---------- compile checks (never run user code) ----------
-
-function syntaxMessage(e: unknown, lineOffset = 0): string {
-  const err = e as Error;
-  const stack = String(err.stack ?? '');
-  const m = /^item\.js:(\d+)\n(.*)\n/m.exec(stack);
-  const msg = err.message;
-  if (m) return `Syntax error at line ${Math.max(1, Number(m[1]) - lineOffset)}: ${msg} (near: ${m[2].trim().slice(0, 100)})`;
-  return `Syntax error: ${msg}`;
-}
-
-/** Compile-only check of a `draw` program. Returns an error message or null. */
-function checkCode(code: string): string | null {
-  const bytes = Buffer.byteLength(code, 'utf8');
-  if (bytes > MAX_CODE_BYTES) return `Code is ${bytes} bytes, the limit is ${MAX_CODE_BYTES}.`;
-  if (!code.trim()) return 'Code is empty.';
-  try {
-    new vm.Script(`${code}\n;typeof draw`, { filename: 'item.js' });
-  } catch (e) {
-    const hint = /\b(import|export)\b/.test(code) ? ' Do not use import/export: write plain top-level code and function draw(ctx, t, w, h).' : '';
-    return syntaxMessage(e) + hint;
-  }
-  if (!/\bfunction\s+draw\b|\b(?:const|let|var)\s+draw\b|(?:^|[^.\w])draw\s*=[^=]/m.test(code)) {
-    return 'The code must define function draw(ctx, t, w, h). See get_guide topic "code".';
-  }
-  return null;
-}
-
-/** Compile-only check of a tixy expression. Returns an error message or null. */
-function checkTixy(expr: string): string | null {
-  if (!expr.trim()) return 'Expression is empty.';
-  if (expr.length > MAX_TIXY_EXPR_CHARS) return `Expression is ${expr.length} characters, the limit is ${MAX_TIXY_EXPR_CHARS}.`;
-  if (/^\s*(\(?\s*t\s*(,\s*\w+\s*)*\)?\s*=>|function\b)/.test(expr)) {
-    return 'Give only the expression body (it uses t, i, x, y directly), not a function or arrow function. Example: sin(t + x/3) * cos(y/3 + t).';
-  }
-  try {
-    new vm.Script(`(function (t, i, x, y) { with (Math) { return (\n${expr}\n); } })`, { filename: 'item.js' });
-  } catch (e) {
-    return `Syntax error in the expression: ${(e as Error).message}. It must be ONE expression using t, i, x, y (Math functions are in scope), e.g. sin(t + x/3). See get_guide topic "tixy".`;
-  }
-  return null;
 }
 
 // ---------- the per-request server ----------
@@ -294,26 +253,6 @@ function addedSummary(kind: string, name: string, id: string, p: { x: number; y:
 }
 
 type SketchItem = Extract<Item, { kind: 'sketch' }>;
-
-/** Every stroke of a sketch (multi-stroke sketches keep them in `strokes`; `points` is the first stroke). */
-function strokesOf(d: SketchItem['data']): (readonly (readonly [number, number])[])[] {
-  return d.strokes?.length ? d.strokes : d.points.length ? [d.points] : [];
-}
-
-/**
- * All strokes as one SVG path `d` (one subpath per stroke) in item-local coordinates: origin = top-left of the item,
- * viewBox "0 0 w h". Points are stored in `data.box`; the renderer stretches that box to the item's w x h (the same
- * mapping is applied here; identical unless the user resized the sketch out of proportion).
- */
-function sketchPathD(s: SketchItem): string {
-  const bw = s.data.box?.[0] || s.w || 1;
-  const bh = s.data.box?.[1] || s.h || 1;
-  const kx = s.w / bw;
-  const ky = s.h / bh;
-  return strokesOf(s.data)
-    .map((st) => st.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${r1(x * kx)} ${r1(y * ky)}`).join(' '))
-    .join(' ');
-}
 
 const UPDATABLE_NOTE =
   'Only the fields you pass change. If you pass only width (or only height), the other follows the aspect ratio.';

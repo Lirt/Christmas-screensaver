@@ -420,7 +420,7 @@ export function sketchParts(item: SketchItem) {
   return { d, fs, vw, vh, bw, bh };
 }
 
-export const SKETCH_LABEL = 'Ask your AI to make it nice';
+export const SKETCH_LABEL = 'Make it nice with AI';
 
 export function SketchView({ item }: { item: SketchItem }) {
   const { d, fs, bw, bh } = sketchParts(item);

@@ -1,11 +1,13 @@
-// POST /api/join: find or create a scene by nickname (docs/spec/architecture.md).
+// GET /api/join: is a user PIN needed? POST /api/join: find or create a scene by nickname (docs/spec/architecture.md).
 import type { Express } from 'express';
 import { customAlphabet, nanoid } from 'nanoid';
 import { JOIN_NEW_BURST, JOIN_NEW_PER_MINUTE, JoinRequestSchema, MAX_SCENES, SCENE_KEY_LENGTH, nameKey } from '@shared';
-import type { JoinResponse } from '@shared';
+import { USER_PIN } from '../config';
+import type { JoinInfoResponse, JoinResponse } from '@shared';
 import { db, nextSeq, transaction } from '../db';
 import { rowToScene } from '../ops';
 import { countEditors, touchEditor } from '../state';
+import { checkUserPin } from '../user-pin';
 
 // No look-alike characters (0/O, 1/l/I): keys get typed and read aloud sometimes.
 const newKey = customAlphabet('23456789abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ', SCENE_KEY_LENGTH);
@@ -35,10 +37,21 @@ function takeJoinToken(): number {
 type Row = Parameters<typeof rowToScene>[0];
 
 export function register(app: Express): void {
+  app.get('/api/join', (_req, res) => {
+    const body: JoinInfoResponse = { pinRequired: USER_PIN !== null };
+    res.set('Cache-Control', 'no-store').json(body);
+  });
+
   app.post('/api/join', (req, res) => {
     const parsed = JoinRequestSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: 'invalid_nickname', message: parsed.error.issues[0]?.message });
+      return;
+    }
+    const pin = checkUserPin(parsed.data.pin, req.ip ?? 'unknown');
+    if (!pin.ok) {
+      if (pin.retryAfterMs) res.set('Retry-After', String(Math.ceil(pin.retryAfterMs / 1000)));
+      res.status(pin.status).json({ error: pin.error, message: pin.message, retryAfterMs: pin.retryAfterMs });
       return;
     }
     const nickname = parsed.data.nickname;

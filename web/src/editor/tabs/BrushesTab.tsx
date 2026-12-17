@@ -6,6 +6,7 @@ import { useSceneStore } from '../../sync';
 import { useEditor } from '../editorStore';
 import { PAINT_BRUSHES, brushDef, paintBrush, resolvePrefs, useBrushPrefs, type BrushId } from '../brushes/brushStore';
 import { createBrushTool } from '../brushes/tool';
+import { SketchAi } from '../ai/SketchAi';
 import { SketchHint } from './SketchHint';
 import '../brushes/brushes.css';
 
@@ -102,8 +103,9 @@ export function PenTab() {
     <div className="br-tab" aria-disabled={readOnly || undefined}>
       <div className="br-help">Scribble a rough picture with one finger. Strokes close together join one sketch.</div>
       <SketchHint id={hintId} />
+      {hintId ? <SketchAi id={hintId} /> : null}
       <div className="br-help br-help--ai">
-        Then ask your AI agent: <b>make my sketch nice</b>
+        Or ask your own AI agent: <b>make my sketch nice</b>
       </div>
       <Paused />
     </div>

@@ -167,7 +167,10 @@ export interface ApiError { error: string; message?: string }
 
 export interface HealthResponse { ok: true; seq: number }
 
-export interface JoinRequest { nickname: string }
+/** GET /api/join: what the join screen must ask for. */
+export interface JoinInfoResponse { pinRequired: boolean }
+/** `pin`: the 8-digit user PIN, only when the server was started with USER_PIN (401 pin_required / wrong_pin). */
+export interface JoinRequest { nickname: string; pin?: string }
 export interface JoinResponse {
   scene: Scene;
   /** Secret scene key: send as X-Scene-Key; MCP URL is /mcp/<key>. */
@@ -188,7 +191,38 @@ export interface ScenePollResponse {
   deleted: string[];
   rev: number;
   voteState: VoteState;
+  ai: AiInfo;
 }
+
+// ---------- Built-in AI (docs/spec/architecture.md "Built-in AI") ----------
+
+/** none = no AI service configured on this server, off = switched off by the admin. */
+export type AiState = 'none' | 'off' | 'on';
+/** `left`: how many generations this scene may still start. */
+export interface AiInfo { state: AiState; left: number }
+
+export interface AiTixy { expr: string; cols: number; rows: number; shape: TixyShape; colors: [string, string] }
+
+/** POST /api/scenes/:id/ai. `current` = the thing to change ("make it blue"), `problem` = its runtime error. */
+export type AiRequest =
+  | { kind: 'svg'; prompt: string; sketch: { w: number; h: number; data: SketchData } }
+  | { kind: 'code'; prompt: string; box: { w: number; h: number }; current?: { code: string; problem?: string } }
+  | { kind: 'tixy'; prompt: string; current?: AiTixy & { problem?: string } };
+
+export type AiResult =
+  | { kind: 'svg'; svg: string }
+  | { kind: 'code'; code: string }
+  | ({ kind: 'tixy' } & AiTixy);
+
+export interface AiStartResponse { jobId: string; ai: AiInfo }
+/** GET /api/scenes/:id/ai/:jobId. `error` is a sentence for the user. */
+export type AiJobResponse =
+  | { status: 'running' }
+  | { status: 'done'; result: AiResult }
+  | { status: 'error'; error: string };
+
+/** GET / POST /api/admin/ai. */
+export interface AdminAiResponse { state: AiState; used: number; max: number }
 
 export interface ItemStatusRequest { status: string | null }
 
@@ -201,6 +235,8 @@ export interface WallPollResponse {
   /** Ids of every scene that exists now: the wall drops cached scenes that are not listed (removed by the admin). */
   sceneIds: string[];
   publicUrl: string;
+  /** Joining needs the user PIN (the PIN itself only goes to the admin: AdminMeResponse). */
+  pinRequired: boolean;
   /** Number of ballots cast, so the wall can show it while voting is open. */
   ballotCount?: number;
 }
@@ -255,7 +291,11 @@ export interface AdminHideRequest { hidden: boolean }
 export interface AdminVoteRequest { state: VoteState }
 export interface AdminVoteResponse { state: VoteState }
 /** GET /api/admin/me: used by the wall to know whether to show the PIN screen. */
-export interface AdminMeResponse { admin: boolean }
+export interface AdminMeResponse {
+  admin: boolean;
+  /** The user PIN for the QR code: only for a logged-in admin, only when the server has one. */
+  userPin?: string;
+}
 /** GET /api/admin/export (admin cookie): everything, as a downloadable JSON. Scene keys are never included. */
 export interface AdminExport {
   exportedAt: number;
