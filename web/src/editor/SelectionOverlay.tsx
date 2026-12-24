@@ -1,13 +1,13 @@
-// Selection box with a resize handle (bottom-right, keeps aspect), a rotate handle (above) and four small side
-// handles (stretch only the width or only the height, the opposite edge stays put), drawn in the Stage overlay,
-// i.e. in stage coordinates. Sizes are divided by the view scale so they stay the same on screen. A tilted item
-// (tiltX/tiltY) keeps its handles on the flat, untilted box; only the dashed outline shows the tilt.
+// Selection box with a resize handle (bottom-right, or another corner when that one is out of view; keeps aspect), a
+// rotate handle (above) and four small side handles (stretch only the width or only the height, the opposite edge stays
+// put), drawn in the Stage overlay, i.e. in stage coordinates. Sizes are divided by the view scale so they stay the same
+// on screen. A tilted item (tiltX/tiltY) keeps its handles on the flat, untilted box; only the dashed outline shows the tilt.
 import { useRef, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { MAX_ITEM_SIZE, STAGE_H, STAGE_W, clamp, type Item } from '@shared';
 import { setDragPreview, useSceneStore } from '../sync';
-import { clientToStagePoint, useEditor } from './editorStore';
+import { clientToStagePoint, useEditor, type Rect } from './editorStore';
 import { MIN_ITEM_SIZE, normRot, sizeFor, updateItem } from './actions';
-import { hasTilt, tiltCss } from '../stage';
+import { hasTilt, tiltCss, type ViewTransform } from '../stage';
 
 type Side = 'l' | 'r' | 't' | 'b';
 type Drag = {
@@ -18,6 +18,8 @@ type Drag = {
   p0: { x: number; y: number };
   d0: number;
   a0: number;
+  /** The corner the resize handle is on: it stays there during the drag. */
+  corner: Corner;
 };
 
 const isSide = (k: Drag['kind']): k is Side => k === 'l' || k === 'r' || k === 't' || k === 'b';
@@ -28,13 +30,45 @@ function sideCursor(side: Side, rot: number): string {
   return a < 22.5 || a >= 157.5 ? 'ew-resize' : a < 67.5 ? 'nwse-resize' : a < 112.5 ? 'ns-resize' : 'nesw-resize';
 }
 
+/** Corners for the resize handle, in order of preference: sign of x and y from the item's centre. */
+const CORNERS = [
+  [1, 1],
+  [-1, 1],
+  [1, -1],
+  [-1, -1],
+] as const;
+type Corner = (typeof CORNERS)[number];
+/** The handle's centre must be this far inside the visible area (px) to count as reachable. */
+const CORNER_ROOM = 14;
+
+/**
+ * The corner that gets the resize handle: bottom-right, unless that is off the screen or under the panel (an item low
+ * in the scene on a phone) and another corner is in view. Without this only the side handles are in reach, and they
+ * squash the picture. `out`: how far outside the corner the handle's centre sits (stage px). `top`: height of the top
+ * row on phones, which covers the scene (px).
+ */
+function resizeCorner(item: Item, view: ViewTransform, vp: Rect, out: number, top: number): Corner {
+  const r = ((item.rot || 0) * Math.PI) / 180;
+  const inView = ([sx, sy]: Corner) => {
+    const dx = sx * (item.w / 2 + out);
+    const dy = sy * (item.h / 2 + out);
+    const x = view.tx + (item.x + dx * Math.cos(r) - dy * Math.sin(r)) * view.scale;
+    const y = view.ty + (item.y + dx * Math.sin(r) + dy * Math.cos(r)) * view.scale;
+    return x >= vp.x0 + CORNER_ROOM && x <= vp.x1 - CORNER_ROOM && y >= vp.y0 + top + CORNER_ROOM && y <= vp.y1 - CORNER_ROOM;
+  };
+  return CORNERS.find(inView) ?? CORNERS[0];
+}
+
 /** Side to show handles on only when the item is at least this big on screen (px), so it stays easy to grab. */
 const SIDE_MIN_EDGE = 64;
 const SIDE_MIN_ACROSS = 40;
 
 export function SelectionOverlay() {
   const id = useEditor((s) => s.selectedId);
-  const scale = useEditor((s) => s.view.scale);
+  const view = useEditor((s) => s.view);
+  const vp = useEditor((s) => s.viewport);
+  const layout = useEditor((s) => s.layout);
+  const scale = view.scale;
   const readOnly = useEditor((s) => s.readOnly);
   const toolOn = useEditor((s) => s.sceneTool != null);
   const item = useSceneStore((s) => (id ? s.items[id] : undefined));
@@ -57,6 +91,7 @@ export function SelectionOverlay() {
       p0: p,
       d0: Math.max(1, Math.hypot(p.x - item0.x, p.y - item0.y)),
       a0: Math.atan2(p.y - item0.y, p.x - item0.x),
+      corner,
     };
     useEditor.getState().setGesture(isSide(kind) ? 'resize' : kind);
   };
@@ -127,6 +162,8 @@ export function SelectionOverlay() {
   const minSide = Math.min(item.w, item.h) / k; // screen px
   const out = Math.max(4, 22 - minSide / 2 + 6) * k;
   const border = 2.5 * k;
+  const corner = drag.current?.corner ?? resizeCorner(item, view, vp, border * 2 + out, layout === 'portrait' ? 56 : 0);
+  const cornerOut = -hit / 2 - border * 2 - out;
   const stem = 30 * k;
   const handlers = (kind: Drag['kind']) => ({
     onPointerDown: start(kind),
@@ -204,7 +241,13 @@ export function SelectionOverlay() {
           <div
             className="ed-sel-hit ed-sel-hit--resize"
             aria-label="Resize"
-            style={{ width: hit, height: hit, right: -hit / 2 - border * 2 - out, bottom: -hit / 2 - border * 2 - out }}
+            style={{
+              width: hit,
+              height: hit,
+              [corner[0] > 0 ? 'right' : 'left']: cornerOut,
+              [corner[1] > 0 ? 'bottom' : 'top']: cornerOut,
+              cursor: sideCursor('r', (item.rot || 0) + (corner[0] === corner[1] ? 45 : -45)),
+            }}
             {...handlers('resize')}
           >
             <div className="ed-sel-handle" style={{ width: handle, height: handle, borderWidth: border }} />
