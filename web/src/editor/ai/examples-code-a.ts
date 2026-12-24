@@ -93,39 +93,57 @@ function draw(ctx, t, w, h) {
 
 const CODE_AURORA = `// Aurora borealis: three soft curtains of green, teal and pink light that wave slowly across the sky.
 // Helpers: lerp, ease, spring, loop, noise, rand, TAU, PALETTE
-const STEP = 6;
+// Speed: a curtain is a row of tall rays, and hundreds of tall gradients are slow to paint. So one ray per curtain is
+// painted once, kept as a fill pattern, and then stamped side by side on whole canvas pixels.
+const STEP = 6, CELL = STEP * 2; // width of a ray, and the room it gets in the pattern
 // per curtain: colour, base height (0..1), ray length (0..1), speed, brightness
 const CURTAINS = [
   ['90,224,143', 0.62, 0.5, 0.22, 1],
   ['54,209,196', 0.5, 0.42, 0.3, 0.9],
   ['255,122,200', 0.7, 0.34, 0.18, 0.75],
 ];
+let rays = null; // the pattern: one ray per curtain, side by side
+let kx = 0, ky = 0; // canvas pixels per unit when it was painted
 
 function draw(ctx, t, w, h) {
+  if (kx !== ctx.canvas.width / w || ky !== ctx.canvas.height / h) paintRays(ctx, w, h);
+  ctx.fillStyle = rays;
   for (let n = 0; n < CURTAINS.length; n++) {
-    const [rgb, base, len, sp, bright] = CURTAINS[n];
-    const L = h * len;
-    // bright lower edge, fading upwards; moved with the wave through translate
-    const g = ctx.createLinearGradient(0, L * 0.14, 0, -L);
+    const [, base, len, sp, bright] = CURTAINS[n];
+    const from = Math.ceil(n * CELL * kx), tall = Math.floor(h * len * 1.14 * ky); // where this ray is in the pattern
+    for (let x = 0; x < w; x += STEP) {
+      const wave = Math.sin(x * 0.011 + t * sp * 2 + n * 2.1) * h * 0.09 + Math.sin(x * 0.026 - t * sp * 3 + n) * h * 0.03;
+      const a = noise(x * 0.011 + n * 5, t * sp, n * 3.3); // slow shimmer along the curtain
+      const streaks = 0.55 + 0.45 * noise(x * 0.09, t * 0.5, n); // fine vertical streaks
+      const k = Math.max(0, a * 2 - 0.4) * bright * streaks;
+      if (k < 0.02) continue;
+      ctx.globalAlpha = Math.min(1, k);
+      // from here in canvas pixels; the rays overlap a little, which gives thin bright lines
+      const left = Math.round(x * kx), right = Math.round((x + STEP) * kx) + Math.round(0.6 * kx);
+      ctx.setTransform(1, 0, 0, 1, left - from, Math.round((h * (base - len) + wave) * ky));
+      ctx.fillRect(from, 0, right - left, tall);
+    }
+  }
+}
+
+// Paints the rays in the top left corner, keeps them as a pattern and wipes the canvas.
+function paintRays(ctx, w, h) {
+  kx = ctx.canvas.width / w;
+  ky = ctx.canvas.height / h;
+  for (let n = 0; n < CURTAINS.length; n++) {
+    const [rgb, , len] = CURTAINS[n];
+    const L = h * len * 1.14;
+    // bright lower edge, fading upwards
+    const g = ctx.createLinearGradient(0, L, 0, 0);
     g.addColorStop(0, 'rgba(' + rgb + ',0)');
     g.addColorStop(0.12, 'rgba(' + rgb + ',1)');
     g.addColorStop(0.35, 'rgba(' + rgb + ',0.45)');
     g.addColorStop(1, 'rgba(' + rgb + ',0)');
     ctx.fillStyle = g;
-    for (let x = -STEP; x < w + STEP; x += STEP) {
-      const wave = Math.sin(x * 0.011 + t * sp * 2 + n * 2.1) * h * 0.09 + Math.sin(x * 0.026 - t * sp * 3 + n) * h * 0.03;
-      const a = noise(x * 0.011 + n * 5, t * sp, n * 3.3); // slow shimmer along the curtain
-      const rays = 0.55 + 0.45 * noise(x * 0.09, t * 0.5, n); // fine vertical streaks
-      const k = Math.max(0, a * 2 - 0.4) * bright * rays;
-      if (k < 0.02) continue;
-      ctx.globalAlpha = Math.min(1, k);
-      ctx.save();
-      ctx.translate(0, h * base + wave);
-      ctx.fillRect(x, -L, STEP + 0.6, L * 1.14);
-      ctx.restore();
-    }
+    ctx.fillRect(n * CELL, 0, CELL, L);
   }
-  ctx.globalAlpha = 1;
+  rays = ctx.createPattern(ctx.canvas, 'no-repeat');
+  ctx.clearRect(0, 0, w, h);
 }
 `;
 

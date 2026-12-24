@@ -145,11 +145,19 @@ function draw(ctx, t, w, h) {
 
 const CODE_SNOWSTORM = `// A blizzard: snow blown from left to right in gusts, with curly wind streaks.
 // Helpers: lerp, ease, spring, loop, noise, rand, TAU, PALETTE
+// Speed: many small outlines are slow to draw. So the soft blobs and the snow crystals are painted only once, in two
+// sizes, and then stamped for every flake. r: radius, half: half the side of the stamp, zoom: painted this much bigger
+// (crystals spin and change size, that keeps them crisp).
+const BLOBS = [{ r: 2.9, half: 7, zoom: 1 }, { r: 3.7, half: 9, zoom: 1 }];
+const CRYSTALS = [{ r: 4.5, half: 5.5, zoom: 2 }, { r: 8.5, half: 9.5, zoom: 2 }];
+let stamps = null; // all stamps side by side, as a fill pattern
+let k = 0; // canvas pixels per unit when the stamps were painted
+
 const R = rand(5);
 const FLAKES = [];
-for (let k = 0; k < 220; k++) {
+for (let n = 0; n < 220; n++) {
   const z = R(); // depth: 0 far, 1 near
-  FLAKES.push({ x: R(), y: R(), z, sp: 0.6 + R() * 0.8, wob: R() * TAU, star: R() < 0.14, spin: R() * TAU });
+  FLAKES.push({ x: R(), y: R(), z, r: 0.8 + z * z * 3.4, sp: 0.6 + R() * 0.8, wob: R() * TAU, star: R() < 0.14, spin: R() * TAU });
 }
 FLAKES.sort((a, b) => a.z - b.z);
 
@@ -158,36 +166,33 @@ const W = (t) => t * 0.5 + 0.55 * Math.sin(t * 0.7) / 0.7 * 0.5 + 0.35 * Math.si
 const V = (t) => 0.5 + 0.275 * Math.cos(t * 0.7) + 0.175 * Math.cos(t * 1.9 + 1);
 
 function draw(ctx, t, w, h) {
+  if (k !== ctx.canvas.width / w) paintStamps(ctx, w, h);
   const wind = W(t), v = V(t);
   const m = 20; // margin so flakes wrap off screen
-  // curved wind streaks
-  ctx.lineCap = 'round';
-  for (let k = 0; k < 5; k++) {
-    const p = loop(wind * 0.55 + k * 0.37, 1);
+  ctx.strokeStyle = PALETTE.snow;
+  // curved wind streaks, made of short pieces that fade in and out
+  for (let n = 0; n < 5; n++) {
+    const p = loop(wind * 0.55 + n * 0.37, 1);
     const x0 = lerp(-w * 0.6, w * 1.2, p);
-    const y0 = h * (0.15 + ((k * 0.29) % 0.8)) + p * h * 0.25;
-    const len = w * (0.35 + 0.15 * (k % 2));
-    const g = ctx.createLinearGradient(x0, 0, x0 + len, 0);
-    g.addColorStop(0, 'rgba(255,255,255,0)');
-    g.addColorStop(0.6, 'rgba(255,255,255,' + (0.2 + v * 0.3) + ')');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.strokeStyle = g;
-    ctx.lineWidth = 2 + (k % 3);
-    ctx.beginPath();
-    for (let j = 0; j <= 20; j++) {
-      const u = j / 20;
-      const x = x0 + u * len;
-      const y = y0 + u * len * 0.22 + Math.sin(u * 5 + k + t * 1.3) * h * 0.035;
-      j ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    const y0 = h * (0.15 + ((n * 0.29) % 0.8)) + p * h * 0.25;
+    const len = w * (0.35 + 0.15 * (n % 2));
+    if (x0 > w || x0 + len < 0) continue; // out of sight
+    const Y = (u) => y0 + u * len * 0.22 + Math.sin(u * 5 + n + t * 1.3) * h * 0.035;
+    const bright = 0.2 + v * 0.3;
+    ctx.lineWidth = 2 + (n % 3);
+    for (let j = 0; j < 24; j++) {
+      const a = j / 24, b = (j + 1) / 24;
+      ctx.globalAlpha = bright * Math.min(b / 0.6, (1 - a) / 0.4);
+      ctx.beginPath(); ctx.moveTo(x0 + a * len, Y(a)); ctx.lineTo(x0 + b * len, Y(b)); ctx.stroke();
     }
-    // a curl at the end of some streaks
-    if (k % 2 === 0) {
-      const ex = x0 + len, ey = y0 + len * 0.22 + Math.sin(5 + k + t * 1.3) * h * 0.035;
-      ctx.arc(ex, ey - 10, 10, Math.PI / 2, -Math.PI * 0.9, true);
+    // a faint curl at the end of some streaks
+    if (n % 2 === 0) {
+      ctx.globalAlpha = bright * 0.1;
+      ctx.beginPath(); ctx.arc(x0 + len, Y(1) - 10, 10, -Math.PI / 2, -Math.PI * 0.9, true); ctx.stroke();
     }
-    ctx.stroke();
   }
 
+  ctx.lineCap = 'round';
   for (const f of FLAKES) {
     const depth = 0.35 + f.z * 0.9;
     const travel = wind * f.sp * depth;
@@ -195,50 +200,77 @@ function draw(ctx, t, w, h) {
     let y = ((f.y + travel * 0.45 + t * 0.03 * depth) % 1) * (h + 2 * m) - m;
     y += Math.sin(t * 2 + f.wob) * 4 * depth;
     x += noise(f.wob, t * 0.5) * 12 - 6;
-    const r = 0.8 + f.z * f.z * 3.4;
     const a = 0.45 + f.z * 0.55;
     if (f.star) {
-      flake(ctx, x, y, r * 2 + 2, f.spin + t * (1 + f.sp), a);
+      const r = f.r * 2 + 2, s = CRYSTALS[r < 6 ? 0 : 1];
+      stamp(ctx, s, x, y, f.spin + t * (1 + f.sp), r / s.r, a);
     } else if (f.z > 0.72) {
       // near: a soft, blurry blob with a faint streak behind it (longer in a gust)
       const s = 4 + v * 22 * f.z;
-      ctx.strokeStyle = 'rgba(255,255,255,' + a * 0.22 + ')';
-      ctx.lineWidth = r;
+      ctx.globalAlpha = a * 0.22;
+      ctx.lineWidth = f.r;
       ctx.beginPath(); ctx.moveTo(x - s, y - s * 0.42); ctx.lineTo(x, y); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,' + a * 0.18 + ')';
-      ctx.beginPath(); ctx.arc(x, y, r * 2.1, 0, TAU); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,' + a * 0.3 + ')';
-      ctx.beginPath(); ctx.arc(x, y, r * 1.45, 0, TAU); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,' + a * 0.9 + ')';
-      ctx.beginPath(); ctx.arc(x, y, r * 0.85, 0, TAU); ctx.fill();
+      stamp(ctx, BLOBS[f.r < 3.3 ? 0 : 1], x, y, 0, 1, a);
     } else {
-      ctx.fillStyle = f.z < 0.3 ? 'rgba(230,246,255,' + a + ')' : 'rgba(255,255,255,' + a + ')';
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, TAU);
-      ctx.fill();
+      ctx.globalAlpha = a;
+      ctx.fillStyle = f.z < 0.3 ? PALETTE.snowBlue : PALETTE.snow;
+      ctx.beginPath(); ctx.arc(x, y, f.r, 0, TAU); ctx.fill();
     }
   }
 }
 
-function flake(ctx, x, y, r, a, alpha) {
+// Paints the stamps side by side in the top left corner, keeps them as a pattern and wipes the canvas.
+function paintStamps(ctx, w, h) {
+  k = ctx.canvas.width / w;
+  let left = 0;
   ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(a);
-  ctx.strokeStyle = 'rgba(255,255,255,' + alpha + ')';
+  for (const s of [...BLOBS, ...CRYSTALS]) {
+    s.px = Math.ceil(s.half * s.zoom * k); // half the side, in canvas pixels
+    s.mid = left + s.px;
+    left += s.px * 2;
+    ctx.setTransform(k * s.zoom, 0, 0, k * s.zoom, s.mid, s.px);
+    if (BLOBS.includes(s)) blob(ctx, s.r);
+    else crystal(ctx, s.r);
+  }
+  ctx.restore();
+  stamps = ctx.createPattern(ctx.canvas, 'no-repeat');
+  ctx.clearRect(0, 0, w, h);
+}
+
+function stamp(ctx, s, x, y, angle, size, alpha) {
+  ctx.save();
+  // in whole canvas pixels: a stamp that is not turned is then simply copied, which is fastest
+  ctx.setTransform(size / s.zoom, 0, 0, size / s.zoom, Math.round(x * k), Math.round(y * k));
+  if (angle) ctx.rotate(angle);
+  ctx.translate(-s.mid, -s.px);
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = stamps;
+  ctx.fillRect(s.mid - s.px, 0, s.px * 2, s.px * 2);
+  ctx.restore();
+}
+
+function blob(ctx, r) {
+  for (const [size, alpha] of [[2.1, 0.18], [1.45, 0.3], [0.85, 0.9]]) {
+    ctx.fillStyle = 'rgba(255,255,255,' + alpha + ')';
+    ctx.beginPath(); ctx.arc(0, 0, r * size, 0, TAU); ctx.fill();
+  }
+}
+
+function crystal(ctx, r) {
+  ctx.strokeStyle = PALETTE.snow;
+  ctx.lineCap = 'round';
   ctx.lineWidth = Math.max(1, r * 0.18);
   ctx.beginPath();
-  for (let k = 0; k < 6; k++) {
-    const c = Math.cos((k * TAU) / 6), s = Math.sin((k * TAU) / 6);
+  for (let n = 0; n < 6; n++) {
+    const a = (n * TAU) / 6, x = Math.cos(a) * r, y = Math.sin(a) * r;
     ctx.moveTo(0, 0);
-    ctx.lineTo(c * r, s * r);
-    const bx = c * r * 0.55, by = s * r * 0.55;
-    const c1 = Math.cos((k * TAU) / 6 + 0.9), s1 = Math.sin((k * TAU) / 6 + 0.9);
-    const c2 = Math.cos((k * TAU) / 6 - 0.9), s2 = Math.sin((k * TAU) / 6 - 0.9);
-    ctx.moveTo(bx, by); ctx.lineTo(bx + c1 * r * 0.35, by + s1 * r * 0.35);
-    ctx.moveTo(bx, by); ctx.lineTo(bx + c2 * r * 0.35, by + s2 * r * 0.35);
+    ctx.lineTo(x, y);
+    for (const twig of [a - 0.9, a + 0.9]) {
+      ctx.moveTo(x * 0.55, y * 0.55);
+      ctx.lineTo(x * 0.55 + Math.cos(twig) * r * 0.35, y * 0.55 + Math.sin(twig) * r * 0.35);
+    }
   }
   ctx.stroke();
-  ctx.restore();
 }
 `;
 

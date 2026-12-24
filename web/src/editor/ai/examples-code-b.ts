@@ -1021,7 +1021,113 @@ function draw(ctx, t, w, h) {
 }
 `;
 
+const CODE_CAMPFIRE = `// A crackling campfire: a pile of logs with flames in it and above it, and sparks that fly up.
+// Helpers: lerp, ease, spring, loop, noise, rand, TAU, PALETTE
+const R = rand(5);
+const SPARKS = []; // sideways -1..1, start, seconds to rise, size
+for (let k = 0; k < 18; k++) SPARKS.push([R() * 2 - 1, R(), 1.6 + R() * 1.8, 1.8 + R() * 2]);
+
+function draw(ctx, t, w, h) {
+  const s = Math.min(w / 320, h / 360);
+  ctx.translate(w / 2, h - 14 * s); // 0, 0 = the ground under the middle of the fire
+  ctx.scale(s, s);
+  const flick = noise(t * 3, 1.5) * 0.6 + noise(t * 9, 4.2) * 0.4; // 0..1
+
+  // warm light behind the fire
+  const g = ctx.createRadialGradient(0, -100, 20, 0, -100, 100);
+  g.addColorStop(0, 'rgba(255,190,80,' + (0.45 + flick * 0.25) + ')');
+  g.addColorStop(1, 'rgba(255,170,60,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(-100, -200, 200, 200);
+
+  // back logs lean on each other, the big fire burns in front of them
+  log(ctx, -104, -30, 34, -100, 28, flick);
+  log(ctx, 104, -30, -34, -100, 28, flick);
+  flames(ctx, t, 0, -32, 5, 76, 212, '#FF4E1F', 0);
+  flames(ctx, t, 0, -32, 4, 58, 164, '#FF8A1F', 5);
+  flames(ctx, t, 0, -32, 3, 42, 126, PALETTE.yellow, 10);
+  flames(ctx, t, 0, -32, 3, 24, 78, '#FFF4C2', 15);
+
+  // front logs, small flames lick out between them
+  log(ctx, 122, -18, -84, -46, 30, flick);
+  for (const side of [-1, 1]) {
+    flames(ctx, t, side * 56, -34, 3, 24, 84, '#FF8A1F', 20 + side);
+    flames(ctx, t, side * 56, -34, 3, 13, 54, PALETTE.yellow, 25 + side);
+  }
+  log(ctx, -122, -18, 84, -46, 30, flick);
+  cutEnd(ctx, 6, -19, 19, 19);
+
+  // sparks
+  for (const [side, start, secs, size] of SPARKS) {
+    const k = loop(t / secs + start, 1); // 0 = in the fire, 1 = gone
+    const x = side * 58 * (1 - k * 0.3) + Math.sin(t * 2.2 + start * 9) * 14 * k;
+    ctx.fillStyle = 'rgba(255,' + Math.round(215 - k * 120) + ',70,' + (1 - k) + ')';
+    ctx.beginPath();
+    ctx.arc(x, -70 - k * 260, size * (1 - k * 0.5), 0, TAU);
+    ctx.fill();
+  }
+}
+
+// n tongues of fire side by side: x, y = middle of the bottom, spread = half the width, tall = height
+function flames(ctx, t, x, y, n, spread, tall, col, seed) {
+  ctx.fillStyle = col;
+  ctx.beginPath();
+  for (let k = 0; k < n; k++) {
+    const u = (k / (n - 1)) * 2 - 1; // -1 left .. 1 right
+    const wd = spread / (n * 0.5 + 0.7); // half the width of one tongue
+    const fx = x + u * (spread - wd);
+    const high = tall * (1 - Math.abs(u) * 0.5) * (0.45 + 0.8 * noise(t * 2.2 + k * 0.7, seed + k * 1.3));
+    const tip = fx - u * wd * 0.5 + (noise(t * 1.6, k + seed * 2.3) - 0.5) * wd * 3; // the tip sways
+    const bend = Math.sin(t * 4 + k * 2 + seed) * wd * 0.35;
+    ctx.moveTo(fx, y + wd * 0.4);
+    ctx.bezierCurveTo(fx - wd * 1.5, y + wd * 0.4, fx - wd * 1.3, y - high * 0.45, fx - wd * 0.3 + bend, y - high * 0.62);
+    ctx.quadraticCurveTo(tip - wd * 0.1, y - high * 0.8, tip, y - high);
+    ctx.quadraticCurveTo(tip + wd * 0.5, y - high * 0.75, fx + wd * 0.65 + bend, y - high * 0.55);
+    ctx.bezierCurveTo(fx + wd * 1.4, y - high * 0.35, fx + wd * 1.5, y + wd * 0.4, fx, y + wd * 0.4);
+  }
+  ctx.fill();
+}
+
+// a log from its cut end (x0, y0) to its far end (x1, y1), d = thickness
+function log(ctx, x0, y0, x1, y1, d, glow) {
+  const len = Math.hypot(x1 - x0, y1 - y0), r = d / 2;
+  const up = x1 > x0 ? -1 : 1; // which side of the log is its top
+  ctx.save();
+  ctx.translate(x0, y0);
+  ctx.rotate(Math.atan2(y1 - y0, x1 - x0));
+  ctx.fillStyle = '#7A4A22';
+  ctx.beginPath(); ctx.roundRect(0, -r, len, d, [0, r, r, 0]); ctx.fill();
+  ctx.fillStyle = '#5A3416'; // shade below
+  ctx.beginPath(); ctx.roundRect(0, up < 0 ? r * 0.3 : -r, len, r * 0.7, 5); ctx.fill();
+  ctx.fillStyle = 'rgba(255,150,60,' + (0.35 + glow * 0.4) + ')'; // firelight on top
+  ctx.beginPath(); ctx.roundRect(len * 0.3, up * r * 0.72 - 2.5, len * 0.6, 5, 2.5); ctx.fill();
+  ctx.strokeStyle = '#4E2E14'; // bark
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(len * 0.16, -1); ctx.lineTo(len * 0.36, -1);
+  ctx.moveTo(len * 0.46, 3); ctx.lineTo(len * 0.58, 3);
+  ctx.stroke();
+  cutEnd(ctx, 0, 0, r * 0.62, r);
+  ctx.restore();
+}
+
+// the sawn end of a log with its rings
+function cutEnd(ctx, x, y, rx, ry) {
+  ctx.fillStyle = '#5A3416';
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#E2B47A';
+  ctx.beginPath(); ctx.ellipse(x, y, rx * 0.8, ry * 0.82, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#B07A40';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(x, y, rx * 0.48, ry * 0.5, 0, 0, TAU); ctx.stroke();
+  ctx.fillStyle = '#B07A40';
+  ctx.beginPath(); ctx.arc(x, y, 1.8, 0, TAU); ctx.fill();
+}
+`;
+
 export const CODE_EXAMPLES_B: CodeExample[] = [
+  { id: 'campfire', name: 'Campfire', code: CODE_CAMPFIRE, w: 320, h: 360 },
   { id: 'conveyor', name: 'Elf workshop conveyor belt', code: CODE_CONVEYOR, w: 480, h: 270 },
   { id: 'gingerbread', name: 'Dancing gingerbread man', code: CODE_GINGERBREAD, w: 280, h: 340 },
   { id: 'advent', name: 'Advent candles', code: CODE_ADVENT, w: 420, h: 320 },
