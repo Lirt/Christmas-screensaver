@@ -139,7 +139,7 @@ People scan a QR code and open the app on venue Wi-Fi or mobile data, so the fir
   ETag/304 and Content-Length are Express's own, computed on the compressed bytes. Images, fonts and MCP / streaming
   responses are never touched.
 - **Caching:** `/assets/*` (hashed names) `public, max-age=31536000, immutable`; icons and manifest `public, max-age=3600`;
-  `index.html` `no-cache`; `/content` 1 h + stale-while-revalidate (svg-static.ts); `/svg/...` immutable.
+  `index.html` `no-cache`; `/content` 1 h + stale-while-revalidate (svg-static.ts), but the editor always revalidates `stickers.json`, so new stickers show at once; `/svg/...` immutable.
 - **First paint:** `index.html` paints the phone background colour inline (no white flash before the CSS arrives) and
   preloads the three font files the first screen uses (Lilita One 400 latin, Nunito 700 and 800 latin: the build
   plugin `preloadFonts` finds their hashed names). The `@fontsource` CSS only declares unicode-range subsets, so a page
@@ -461,6 +461,6 @@ Files in `content/`, served at `/content/...`.
   `w` the usable width; for an area it is the centre of a `w` x `h` box. `resolveAt()` in `shared/anchors.ts` is the one
   placement code, used by both MCP and the editor.
 - **Stickers:** `content/stickers/<id>.svg` plus `stickers.json`, a list of `{ id, name, tags, sk, category, defaultWidth }`
-  (`sk`: Slovak search words with diacritics, never displayed). 139 stickers in the categories Characters, People, Animals, Decor, Food, Scenery, Geeky and Weather (the editor adds "All", the default, and "My creations"). The first eight entries are the headline stickers (tree, star, gift, snowman, reindeer, sleigh, gingerbread, laptop-santa-hat) so they show first under "All".
+  (`sk`: Slovak search words with diacritics, never displayed). 151 stickers in the categories Characters, People, Animals, Decor, Food, Scenery, Geeky and Weather (the editor adds "All", the default, and "My creations"). The first eight entries are the headline stickers (tree, star, gift, snowman, reindeer, sleigh, gingerbread, laptop-santa-hat) so they show first under "All".
 - **Preview tool:** `content/preview.html` (open `/content/preview.html`) shows any base with its anchors drawn over it, and all stickers. Use it after changing content.
 - To swap or add a base: add the folder, add it to `index.json`. No code change.
