@@ -2447,6 +2447,327 @@
     "defaultWidth": 140
   },
   {
+    "id": "rum",
+    "name": "Rum",
+    "tags": [
+      "rum",
+      "bottle",
+      "drink",
+      "alcohol",
+      "spirits",
+      "pirate",
+      "cork",
+      "party",
+      "bar"
+    ],
+    "sk": [
+      "rum",
+      "fľaša rumu",
+      "fľaša",
+      "nápoj",
+      "alkohol",
+      "pirát"
+    ],
+    "category": "Food",
+    "defaultWidth": 100
+  },
+  {
+    "id": "champagne",
+    "name": "Champagne",
+    "tags": [
+      "champagne",
+      "bottle",
+      "sparkling wine",
+      "prosecco",
+      "drink",
+      "alcohol",
+      "cork",
+      "pop",
+      "party",
+      "new year",
+      "celebration"
+    ],
+    "sk": [
+      "šampanské",
+      "fľaša šampanského",
+      "sekt",
+      "šumivé víno",
+      "nápoj",
+      "alkohol",
+      "oslava",
+      "Silvester",
+      "Nový rok"
+    ],
+    "category": "Food",
+    "defaultWidth": 120
+  },
+  {
+    "id": "champagne-toast",
+    "name": "Cheers",
+    "tags": [
+      "champagne",
+      "glasses",
+      "flutes",
+      "cheers",
+      "toast",
+      "clink",
+      "sparkling wine",
+      "drink",
+      "alcohol",
+      "party",
+      "new year",
+      "celebration"
+    ],
+    "sk": [
+      "prípitok",
+      "na zdravie",
+      "šampanské",
+      "sekt",
+      "poháre",
+      "nápoj",
+      "alkohol",
+      "oslava",
+      "Silvester",
+      "Nový rok"
+    ],
+    "category": "Food",
+    "defaultWidth": 180
+  },
+  {
+    "id": "beer",
+    "name": "Beer mug",
+    "tags": [
+      "beer",
+      "mug",
+      "lager",
+      "pint",
+      "foam",
+      "drink",
+      "alcohol",
+      "pub",
+      "cheers",
+      "party"
+    ],
+    "sk": [
+      "pivo",
+      "krígeľ",
+      "pivko",
+      "pena",
+      "nápoj",
+      "alkohol",
+      "krčma"
+    ],
+    "category": "Food",
+    "defaultWidth": 130
+  },
+  {
+    "id": "red-wine",
+    "name": "Red wine",
+    "tags": [
+      "red wine",
+      "wine",
+      "glass",
+      "drink",
+      "alcohol",
+      "bow",
+      "christmas dinner",
+      "toast",
+      "party"
+    ],
+    "sk": [
+      "červené víno",
+      "víno",
+      "pohár vína",
+      "nápoj",
+      "alkohol",
+      "prípitok"
+    ],
+    "category": "Food",
+    "defaultWidth": 100
+  },
+  {
+    "id": "eggnog",
+    "name": "Eggnog",
+    "tags": [
+      "eggnog",
+      "egg nog",
+      "cream",
+      "nutmeg",
+      "candy cane",
+      "glass",
+      "drink",
+      "alcohol",
+      "christmas"
+    ],
+    "sk": [
+      "vaječný likér",
+      "vaječný koňak",
+      "šľahačka",
+      "muškátový oriešok",
+      "nápoj",
+      "alkohol"
+    ],
+    "category": "Food",
+    "defaultWidth": 130
+  },
+  {
+    "id": "whisky",
+    "name": "Whisky",
+    "tags": [
+      "whisky",
+      "whiskey",
+      "bourbon",
+      "on the rocks",
+      "ice",
+      "tumbler",
+      "glass",
+      "drink",
+      "alcohol",
+      "spirits",
+      "bar"
+    ],
+    "sk": [
+      "whisky",
+      "pálenka",
+      "pohárik",
+      "ľad",
+      "nápoj",
+      "alkohol"
+    ],
+    "category": "Food",
+    "defaultWidth": 120
+  },
+  {
+    "id": "cocktail",
+    "name": "Cocktail",
+    "tags": [
+      "cocktail",
+      "martini",
+      "cosmopolitan",
+      "umbrella",
+      "lime",
+      "glass",
+      "drink",
+      "alcohol",
+      "bar",
+      "party",
+      "beach"
+    ],
+    "sk": [
+      "kokteil",
+      "koktail",
+      "miešaný nápoj",
+      "dáždniček",
+      "limetka",
+      "alkohol",
+      "oslava"
+    ],
+    "category": "Food",
+    "defaultWidth": 150
+  },
+  {
+    "id": "tea",
+    "name": "Tea",
+    "tags": [
+      "tea",
+      "cup",
+      "saucer",
+      "tea bag",
+      "hot drink",
+      "steam",
+      "cosy",
+      "breakfast"
+    ],
+    "sk": [
+      "čaj",
+      "šálka čaju",
+      "šálka",
+      "čajové vrecúško",
+      "horúci nápoj"
+    ],
+    "category": "Food",
+    "defaultWidth": 140
+  },
+  {
+    "id": "coffee",
+    "name": "Coffee",
+    "tags": [
+      "coffee",
+      "takeaway",
+      "paper cup",
+      "latte",
+      "cappuccino",
+      "espresso",
+      "beans",
+      "caffeine",
+      "hot drink",
+      "steam"
+    ],
+    "sk": [
+      "káva",
+      "kávička",
+      "káva so sebou",
+      "téglik",
+      "kofeín",
+      "horúci nápoj"
+    ],
+    "category": "Food",
+    "defaultWidth": 120
+  },
+  {
+    "id": "lemonade",
+    "name": "Lemonade",
+    "tags": [
+      "lemonade",
+      "lemon",
+      "soda",
+      "soft drink",
+      "straw",
+      "ice",
+      "mint",
+      "glass",
+      "summer"
+    ],
+    "sk": [
+      "limonáda",
+      "citronáda",
+      "malinovka",
+      "citrón",
+      "slamka",
+      "ľad",
+      "nealko",
+      "nápoj"
+    ],
+    "category": "Food",
+    "defaultWidth": 110
+  },
+  {
+    "id": "juice-box",
+    "name": "Juice box",
+    "tags": [
+      "juice",
+      "orange juice",
+      "orange",
+      "carton",
+      "soft drink",
+      "straw",
+      "kids",
+      "fruit"
+    ],
+    "sk": [
+      "džús",
+      "pomarančový džús",
+      "šťava",
+      "pomaranč",
+      "krabička",
+      "slamka",
+      "nealko",
+      "nápoj"
+    ],
+    "category": "Food",
+    "defaultWidth": 100
+  },
+  {
     "id": "rubber-duck",
     "name": "Rubber debugging duck",
     "tags": [

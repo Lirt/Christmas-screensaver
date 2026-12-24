@@ -72,13 +72,15 @@ export function Wall({ onOpenVoting }: { onOpenVoting?: () => void }) {
       // The rev bump from this admin's own hide/unhide is not an edit.
       return at > (hideToggledAt[id] ?? 0) + WALL_POLL_MS * 2;
     };
+    const address = feed.publicUrl || location.origin;
     return {
       feed,
       scenes,
       shown: scenes.filter((w) => !!w.scene.baseId && !isHidden(w.scene.id)),
       isHidden,
       isUpdated,
-      joinUrl: joinUrlWithPin(feed.publicUrl || location.origin, userPin),
+      address,
+      joinUrl: joinUrlWithPin(address, userPin),
     };
   }, [feed, hideOverride, hideToggledAt, removed, now, userPin]);
 
@@ -130,7 +132,8 @@ export function Wall({ onOpenVoting }: { onOpenVoting?: () => void }) {
                 style={{
                   gridTemplateColumns: `repeat(${grid.cols}, ${grid.tileW}px)`,
                   gridAutoRows: `${grid.tileH}px`,
-                }}
+                  '--tile-h': `${grid.tileH}px`,
+                } as React.CSSProperties}
               >
                 {data.shown.map((ws) => (
                   <WallTile

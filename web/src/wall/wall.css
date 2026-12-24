@@ -396,7 +396,8 @@
   }
 }
 
-/* QR tile */
+/* QR tile. Its text is sized from --tile-h (set by <Wall/>), not in cqh: TV browsers are often too old for container
+   units (a 2020 Samsung has Chrome 94) and the address must be readable there. */
 .wall-qr-tile {
   display: flex;
   align-items: center;
@@ -424,21 +425,28 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 1cqh;
+  gap: calc(0.0086 * var(--tile-h));
 }
 .wall-qr-tile__title {
   font-family: var(--font-head);
-  font-size: max(11px, 12.5cqh);
+  font-size: max(11px, calc(0.107 * var(--tile-h)));
   line-height: 1.05;
 }
-.wall-qr-tile__sub {
-  font-size: max(9px, 7.4cqh);
+.wall-qr-tile__sub,
+.wall-qr-tile__url {
+  font-size: max(9px, calc(0.0635 * var(--tile-h)));
   font-weight: 700;
   color: var(--ink-2);
 }
+.wall-qr-tile__url {
+  font-weight: 800;
+  color: var(--navy);
+  overflow-wrap: anywhere;
+}
 /* many scenes = small tiles: drop the text before it overflows, the QR code matters most */
 @container (max-height: 110px) {
-  .wall-qr-tile__sub {
+  .wall-qr-tile__sub,
+  .wall-qr-tile__url {
     display: none;
   }
 }
@@ -593,7 +601,14 @@
   font-size: calc(20 * var(--u));
   line-height: 1;
 }
-
+.wall-qr-corner__url {
+  max-width: calc(150 * var(--u));
+  font-size: calc(14 * var(--u));
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
 .wall-qr-corner__pin {
   font-size: calc(14 * var(--u));
   font-weight: 800;

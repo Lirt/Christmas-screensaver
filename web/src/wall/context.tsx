@@ -13,7 +13,9 @@ export interface WallData {
   isHidden: (id: string) => boolean;
   /** Changed within WALL_UPDATED_GLOW_MS. */
   isUpdated: (id: string) => boolean;
-  /** URL for the QR code (feed.publicUrl, or this origin before the first poll), with the user PIN once logged in. */
+  /** The app's address (feed.publicUrl, or this origin before the first poll), without the PIN: the text next to the QR code. */
+  address: string;
+  /** URL for the QR code: `address`, with the user PIN once logged in. */
   joinUrl: string;
 }
 

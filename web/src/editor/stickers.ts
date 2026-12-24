@@ -9,7 +9,9 @@ let loading: Promise<Sticker[]> | null = null;
 export function loadStickers(): Promise<Sticker[]> {
   if (cache) return Promise.resolve(cache);
   if (!loading) {
-    loading = fetch(STICKERS_URL)
+    // no-cache: ask the server every time (a 304 when nothing changed). The file may be cached for an hour, and new
+    // stickers would stay invisible on phones that already have the old list.
+    loading = fetch(STICKERS_URL, { cache: 'no-cache' })
       .then((r) => {
         if (!r.ok) throw new Error(`stickers.json: HTTP ${r.status}`);
         return r.json() as Promise<Sticker[]>;

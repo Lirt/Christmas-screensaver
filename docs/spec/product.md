@@ -61,7 +61,7 @@ Adding something never selects it. Tapping an item on the scene selects it and o
   select it first; then a drag that starts on the selected item moves it. A finger drag that starts on an item that is
   not selected pans the view, exactly like a drag on empty space (it only pans when zoomed in; at whole view nothing
   happens), and never selects or moves that item. On empty space a tap deselects. Drawing tools still own one-finger input.
-- **Handles on the selected item:** a corner handle resizes (keeps the shape), side handles stretch one way, a handle above rotates (snaps to 90 degrees, Shift for 15). A tilted item keeps its handles on its flat (untilted) box, shown as a faint dotted frame; the dashed selection outline follows the tilt. Tilt is set only in the Edit tab.
+- **Handles on the selected item:** a corner handle resizes (keeps the shape; bottom-right, or another corner when that one is off the screen or under the panel, so a phone always offers it when any corner is in view), side handles stretch one way, a handle above rotates (snaps to 90 degrees, Shift for 15). A tilted item keeps its handles on its flat (untilted) box, shown as a faint dotted frame; the dashed selection outline follows the tilt. Tilt is set only in the Edit tab.
 - **Floating toolbar** next to the selected item: effects, forward, back, copy, delete. Size, turn, order, copy and delete live here and on the handles, not in the Edit tab.
 - **Order:** forward moves an item above the next item that overlaps it in the layer; if nothing covers it, it moves to the bottom of the next layer up (and says so).
 - **Layer for new things:** until you pick a layer, stickers use a natural layer (moon, cloud, snowflake, star,
@@ -128,6 +128,9 @@ unless the agent names a layer. Code errors show up in the scene state so the ag
 - **Grid:** all tiles at once, no scrolling. The column count that gives the biggest 16:9 tiles is chosen. Each tile
   is the live scene with a nickname pill and an eye button. The last tile is the **QR tile** "Join the wall". Hidden
   scenes and scenes without a base leave the grid.
+- **Address as text:** the QR tile and the tour's corner print the app's address next to the code for people who cannot
+  scan: `http://192.168.1.20:3000`, or just `xmas.example.com` for an https address. The PIN is never part of it. Tiles too small for
+  readable text show only the QR code.
 - **Updated:** a tile whose scene changed glows with an "Updated" badge for 20 seconds. The admin's own hide/unhide does not count.
 - **Side menu** "Elves N" (foldable, 260 to 320 px wide so nicknames fit; at most 46% of a narrow screen): every nickname. Click to focus (click again to go back), the eye hides or shows,
   the bin removes the scene for good. Logged in and with the built-in AI configured, a line on top shows the wishes used
