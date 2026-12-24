@@ -128,6 +128,9 @@ unless the agent names a layer. Code errors show up in the scene state so the ag
 - **Grid:** all tiles at once, no scrolling. The column count that gives the biggest 16:9 tiles is chosen. Each tile
   is the live scene with a nickname pill and an eye button. The last tile is the **QR tile** "Join the wall". Hidden
   scenes and scenes without a base leave the grid.
+- **Address as text:** the QR tile and the tour's corner print the app's address next to the code for people who cannot
+  scan: `http://192.168.1.20:3000`, or just `xmas.example.com` for an https address. The PIN is never part of it. Tiles too small for
+  readable text show only the QR code.
 - **Updated:** a tile whose scene changed glows with an "Updated" badge for 20 seconds. The admin's own hide/unhide does not count.
 - **Side menu** "Elves N" (foldable, 260 to 320 px wide so nicknames fit; at most 46% of a narrow screen): every nickname. Click to focus (click again to go back), the eye hides or shows,
   the bin removes the scene for good. Logged in and with the built-in AI configured, a line on top shows the wishes used
